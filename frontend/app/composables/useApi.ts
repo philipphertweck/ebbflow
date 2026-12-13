@@ -11,6 +11,8 @@ export function useApi() {
       $fetch<Schemas['SyncStarted']>(`/api/connections/${connectionId}/sync`, { method: 'POST', body }),
     syncRun: (runId: number) => $fetch<Schemas['SyncRunOut']>(`/api/sync-runs/${runId}`),
     answer: (runId: number, body: Schemas['AnswerIn']) =>
-      $fetch(`/api/sync-runs/${runId}/answer`, { method: 'POST', body })
+      $fetch(`/api/sync-runs/${runId}/answer`, { method: 'POST', body }),
+    patchAccount: (id: number, body: Schemas['AccountPatch']) =>
+      $fetch<Schemas['AccountOut']>(`/api/accounts/${id}`, { method: 'PATCH', body })
   }
 }
