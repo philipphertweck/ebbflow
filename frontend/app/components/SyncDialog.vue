@@ -26,45 +26,42 @@ function clearSecrets() {
   for (const key of Object.keys(secrets)) secrets[key] = ''
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-let inflight = false
-
-function stopPolling() {
-  clearInterval(timer)
-  timer = undefined
-}
-
-async function poll() {
-  if (inflight || !run.value) return
-  inflight = true
-  try {
-    run.value = await api.syncRun(run.value.id)
-    if (!isLive(run.value.status)) {
-      stopPolling()
-      emit('finished')
-    }
-  } catch (e) {
-    if (errorStatus(e) === 404) stopPolling() // run is gone; other errors are transient
-  } finally {
-    inflight = false
+const poller = createRunPoller({
+  fetchRun: () => api.syncRun(run.value!.id),
+  onUpdate: (r) => {
+    run.value = r
+    if (!isLive(r.status)) emit('finished')
   }
-}
+})
 
-function startPolling() {
-  timer ??= setInterval(poll, 1000)
+async function resumeLiveRun() {
+  // Another tab or an earlier dialog already started a sync: pick up its live run.
+  try {
+    const live = (await api.connections()).find(c => c.id === props.connection.id)
+    const r = live ? liveRun(live) : null
+    if (r) {
+      run.value = r
+      poller.start()
+    }
+  } catch {
+    // keep the 409 message
+  }
 }
 
 async function start() {
   busy.value = true
   startError.value = ''
   try {
-    const { run_id } = await api.startSync(props.connection.id, { secrets: { ...secrets } })
+    // the PIN is never kept, whether the start worked or not
+    const { run_id } = await startSyncAndClear(secrets, body =>
+      api.startSync(props.connection.id, { secrets: body })
+    )
     run.value = await api.syncRun(run_id)
-    if (isLive(run.value.status)) startPolling()
+    if (isLive(run.value.status)) poller.start() // no-op when the dialog was closed meanwhile
   } catch (e) {
     startError.value = startErrorText(errorStatus(e))
+    if (errorStatus(e) === 409) await resumeLiveRun()
   } finally {
-    clearSecrets() // the PIN is never kept, whether the start worked or not
     busy.value = false
   }
 }
@@ -88,11 +85,15 @@ function close() {
   emit('close')
 }
 
+watch(() => run.value?.status, () => {
+  answerError.value = ''
+})
+
 onMounted(() => {
-  if (run.value && isLive(run.value.status)) startPolling()
+  if (run.value && isLive(run.value.status)) poller.start()
 })
 onBeforeUnmount(() => {
-  stopPolling()
+  poller.stop()
   clearSecrets()
 })
 </script>
@@ -121,9 +122,9 @@ onBeforeUnmount(() => {
             class="space-y-2"
             @submit.prevent="sendAnswer"
           >
-            <UInput v-model="answerText" autocomplete="off" required class="w-full" />
+            <UInput v-model="answerText" autocomplete="off" required :disabled="busy" class="w-full" />
             <UAlert v-if="answerError" color="error" :title="answerError" />
-            <UButton type="submit" :loading="busy">Send</UButton>
+            <UButton type="submit" :loading="busy" :disabled="busy">Send</UButton>
           </form>
         </template>
       </div>

@@ -32,3 +32,15 @@ export function syncStatusLabel(run: SyncRunOut): {
 export function startErrorText(status: number): string {
   return status === 409 ? 'A sync is already running' : 'Could not start the sync'
 }
+
+// Runs `start` with a copy of the secrets and always empties the secrets afterwards.
+export async function startSyncAndClear<T>(
+  secrets: Record<string, string>,
+  start: (copy: Record<string, string>) => Promise<T>
+): Promise<T> {
+  try {
+    return await start({ ...secrets })
+  } finally {
+    for (const key of Object.keys(secrets)) secrets[key] = ''
+  }
+}
