@@ -8,19 +8,13 @@ from ebbflow.main import create_app
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    with TestClient(create_app()) as c:
-        yield c
-
-
-@pytest.fixture
 def client_with_dead_db() -> Iterator[TestClient]:
     app = create_app()
-    app.dependency_overrides[get_engine] = lambda: make_engine(
-        "postgresql+psycopg://x:x@127.0.0.1:1/x"
-    )
+    dead_engine = make_engine("postgresql+psycopg://x:x@127.0.0.1:1/x")
+    app.dependency_overrides[get_engine] = lambda: dead_engine
     with TestClient(app) as c:
         yield c
+    dead_engine.dispose()
 
 
 def test_health_ok(client: TestClient) -> None:

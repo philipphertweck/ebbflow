@@ -28,3 +28,7 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+filterwarnings = [
+    # Starlette's TestClient prefers httpx2; httpx still works.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
