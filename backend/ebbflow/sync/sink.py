@@ -1,0 +1,72 @@
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ebbflow.domain import AccountInfo, TransactionRow
+from ebbflow.keys import assign_keys
+from ebbflow.models.banking import Account
+from ebbflow.storage import store_balance, store_transactions, upsert_account
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+class DbSink:
+    def __init__(self, session: Session, connection_id: int) -> None:
+        self._session = session
+        self._connection_id = connection_id
+        self._account_ids: dict[str, int] = {}
+        self._infos: list[AccountInfo] = []
+        self._balance_only: set[str] = set()
+        self._new_transactions = 0
+        self._notes: list[str] = []
+
+    def account(self, info: AccountInfo) -> None:
+        account = upsert_account(self._session, self._connection_id, info)
+        self._account_ids[info.external_id] = account.id
+        self._infos.append(info)
+
+    def balance(self, external_id: str, day: date, amount: Decimal) -> None:
+        store_balance(self._session, self._account_ids[external_id], day, amount)
+
+    def transactions(self, external_id: str, rows: list[TransactionRow], available: bool) -> None:
+        account_id = self._account_ids[external_id]
+        self._new_transactions += store_transactions(self._session, account_id, assign_keys(rows))
+        account = self._session.get(Account, account_id)
+        assert account is not None
+        account.transactions_available = available
+        if not available:
+            self._balance_only.add(external_id)
+        self._session.commit()
+
+    def note(self, text: str) -> None:
+        self._notes.append(text)
+
+    def account_id(self, external_id: str) -> int | None:
+        if external_id in self._account_ids:
+            return self._account_ids[external_id]
+        # A connector may ask for the window before announcing the account.
+        return self._session.scalar(
+            select(Account.id).where(
+                Account.connection_id == self._connection_id, Account.external_id == external_id
+            )
+        )
+
+    def summary(self) -> str:
+        parts = [
+            _plural(len(self._infos), "account"),
+            _plural(self._new_transactions, "new transaction"),
+        ]
+        balance_only = len(self._balance_only)
+        no_balance = sum(1 for i in self._infos if not i.supports_balance)
+        if balance_only:
+            parts.append(f"{_plural(balance_only, 'account')} balance only")
+        if no_balance:
+            parts.append(f"{_plural(no_balance, 'account')} without balance")
+        text = ", ".join(parts)
+        if self._notes:
+            text += ". " + " ".join(self._notes)
+        return text
