@@ -11,12 +11,13 @@ async function waitForBackend() {
 }
 
 // The failure states stop containers, so the order matters.
-test.describe.configure({ mode: 'serial' })
+test.describe.configure({ mode: 'serial', timeout: 60_000 })
 
 test.afterAll(async () => {
-  compose('start db backend')
+  // --wait blocks until db is healthy; the backend has no restart policy, so it must start after it.
+  compose('up -d --wait db backend')
   await waitForBackend()
-})
+}, { timeout: 120_000 })
 
 test('all up: backend and database are running', async ({ page }) => {
   await page.goto('/')
