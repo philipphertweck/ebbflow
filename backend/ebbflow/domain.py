@@ -64,5 +64,7 @@ class TransactionRow:
     counterparty_name: str | None
     counterparty_iban: str | None
     purpose: str | None
+    # Must be JSON-safe: str, int/float, bool, None, list, dict only (no Decimal or date;
+    # connectors stringify those).
     raw: dict[str, Any]
     bank_id: str | None = None

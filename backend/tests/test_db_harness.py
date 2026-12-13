@@ -1,16 +1,19 @@
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from ebbflow.db import get_engine
 from ebbflow.models.banking import Connection
 from ebbflow.models.base import Base
-from tests.conftest import check_resettable
+from tests.conftest import BACKEND_DIR, check_resettable
 
 
 def test_migrations_applied(db_session: Session) -> None:
     version = db_session.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0002"
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    assert version == ScriptDirectory.from_config(cfg).get_current_head()
 
 
 def test_writes_are_rolled_back_part1(db_session: Session) -> None:

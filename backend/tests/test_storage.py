@@ -68,3 +68,10 @@ def test_since_for(db_session: Session) -> None:
     assert since_for(db_session, account.id, today) == date(2025, 12, 13)
     store_transactions(db_session, account.id, [("k", row(date(2026, 12, 1)))])
     assert since_for(db_session, account.id, today) == date(2026, 11, 17)
+
+
+def test_store_transactions_chunks_large_batches(db_session: Session) -> None:
+    account = upsert_account(db_session, make_connection(db_session).id, info())
+    keyed = [(f"k{i}", row()) for i in range(2500)]
+    assert store_transactions(db_session, account.id, keyed) == 2500
+    assert store_transactions(db_session, account.id, keyed) == 0

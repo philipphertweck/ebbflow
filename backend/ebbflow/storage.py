@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from ebbflow.models.banking import Account, BalanceSnapshot, Transaction
 
 FIRST_SYNC_DAYS = 365
 RESYNC_OVERLAP_DAYS = 14
+CHUNK_SIZE = 1000  # 10 params/row; keeps each INSERT far below the 65535 bind limit
 
 
 def upsert_account(session: Session, connection_id: int, info: AccountInfo) -> Account:
@@ -34,19 +35,17 @@ def upsert_account(session: Session, connection_id: int, info: AccountInfo) -> A
 
 
 def store_balance(session: Session, account_id: int, day: date, amount: Decimal) -> None:
+    stmt = insert(BalanceSnapshot).values(account_id=account_id, date=day, balance=amount)
     session.execute(
-        delete(BalanceSnapshot).where(
-            BalanceSnapshot.account_id == account_id, BalanceSnapshot.date == day
+        stmt.on_conflict_do_update(
+            index_elements=["account_id", "date"], set_={"balance": stmt.excluded.balance}
         )
     )
-    session.add(BalanceSnapshot(account_id=account_id, date=day, balance=amount))
-    session.flush()
 
 
 def store_transactions(
     session: Session, account_id: int, keyed_rows: list[tuple[str, TransactionRow]]
 ) -> int:
-    # shortcut: one multi-row INSERT, breaks past ~6.5k rows (65535 params); chunk if needed.
     if not keyed_rows:
         return 0
     values = [
@@ -64,13 +63,16 @@ def store_transactions(
         }
         for key, row in keyed_rows
     ]
-    stmt = (
-        insert(Transaction)
-        .values(values)
-        .on_conflict_do_nothing(index_elements=["account_id", "external_key"])
-        .returning(Transaction.id)
-    )
-    return len(session.execute(stmt).all())
+    inserted = 0
+    for i in range(0, len(values), CHUNK_SIZE):
+        stmt = (
+            insert(Transaction)
+            .values(values[i : i + CHUNK_SIZE])
+            .on_conflict_do_nothing(index_elements=["account_id", "external_key"])
+            .returning(Transaction.id)
+        )
+        inserted += len(session.execute(stmt).all())
+    return inserted
 
 
 def since_for(session: Session, account_id: int | None, today: date) -> date:
