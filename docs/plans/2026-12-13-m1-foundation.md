@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Python 3.13, PostgreSQL 17, Nuxt 4.
-- All compose port bindings are `127.0.0.1:<port>:<port>`; nothing binds `0.0.0.0` (no login until milestone 7).
+- All compose port bindings start with `127.0.0.1:`; nothing binds `0.0.0.0` (no login until milestone 7). Postgres is published on host port 5442 (5432 is often taken by other local projects).
 - Backend runs as one worker process (`uvicorn --workers 1`).
 - Config comes from environment variables with prefix `EBBFLOW_`.
 - Frontend API types are generated from the backend's OpenAPI schema, never written by hand.
@@ -69,7 +69,7 @@ docs/ROADMAP.md              status of milestone 1
 
 **Interfaces:**
 - Produces:
-  - `ebbflow.config.Settings(BaseSettings)` with `env_prefix="EBBFLOW_"`: `database_url: str = "postgresql+psycopg://ebbflow:ebbflow@127.0.0.1:5432/ebbflow"`, `enable_demo_connector: bool = False`
+  - `ebbflow.config.Settings(BaseSettings)` with `env_prefix="EBBFLOW_"`: `database_url: str = "postgresql+psycopg://ebbflow:ebbflow@127.0.0.1:5442/ebbflow"`, `enable_demo_connector: bool = False`
   - `ebbflow.config.get_settings() -> Settings` (cached)
   - `ebbflow.db.make_engine(url: str) -> Engine` (sets `connect_args={"connect_timeout": 2}`, `pool_pre_ping=True`)
   - `ebbflow.db.get_engine() -> Engine` (cached, from settings)
@@ -79,7 +79,7 @@ docs/ROADMAP.md              status of milestone 1
   - `ebbflow.main.create_app() -> FastAPI`, `ebbflow.main.app`
 
 - [ ] **Step 1:** `uv init` the backend project (Python 3.13); dependencies `fastapi`, `uvicorn[standard]`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings`; dev group `pytest`, `httpx`, `ruff`, `mypy`. Configure ruff (line length 100) and mypy (`strict = true`, pydantic plugin) in `pyproject.toml`.
-- [ ] **Step 2:** Add the `db` service to `docker-compose.yml`: `postgres:17`, user/password/db `ebbflow`, port `127.0.0.1:5432:5432`, named volume, healthcheck `pg_isready`, and mount `docker/postgres/init.sql` (`CREATE DATABASE ebbflow_test;`) into `/docker-entrypoint-initdb.d/`. Start it: `docker compose up -d db`.
+- [ ] **Step 2:** Add the `db` service to `docker-compose.yml`: `postgres:17`, user/password/db `ebbflow`, port `127.0.0.1:5442:5432`, named volume, healthcheck `pg_isready`, and mount `docker/postgres/init.sql` (`CREATE DATABASE ebbflow_test;`) into `/docker-entrypoint-initdb.d/`. Start it: `docker compose up -d db`.
 - [ ] **Step 3: Write the failing tests** in `backend/tests/test_health.py`:
 
 ```python
@@ -109,7 +109,7 @@ def test_health_reports_unreachable_database(client_with_dead_db):
 **Interfaces:**
 - Consumes: `get_settings()`, `make_engine()`, `get_engine()`, `get_session()`, `create_app()` from Task 1
 - Produces (pytest fixtures in `conftest.py`):
-  - `test_database_url` (session): from `EBBFLOW_TEST_DATABASE_URL`, default `postgresql+psycopg://ebbflow:ebbflow@127.0.0.1:5432/ebbflow_test`
+  - `test_database_url` (session): from `EBBFLOW_TEST_DATABASE_URL`, default `postgresql+psycopg://ebbflow:ebbflow@127.0.0.1:5442/ebbflow_test`
   - `migrated_engine` (session): engine on the test DB after `alembic upgrade head`
   - `db_session` (function): `Session` bound to a connection whose outer transaction is rolled back after the test (`join_transaction_mode="create_savepoint"`)
   - `client` (function): `TestClient` with `get_session` overridden to yield `db_session` and `get_engine` overridden to `migrated_engine`
