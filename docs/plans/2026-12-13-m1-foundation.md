@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Python 3.13, PostgreSQL 17, Nuxt 4.
-- All compose port bindings start with `127.0.0.1:`; nothing binds `0.0.0.0` (no login until milestone 7). Postgres is published on host port 5442 (5432 is often taken by other local projects).
+- All compose port bindings start with `127.0.0.1:`; nothing binds `0.0.0.0` (no login until milestone 7). Postgres is published on host port 5442 and the backend on host port 8010 (5432 and 8000 are often taken by other local projects); the frontend stays on 3000. Local dev runs the backend with `--port 8010`.
 - Backend runs as one worker process (`uvicorn --workers 1`).
 - Config comes from environment variables with prefix `EBBFLOW_`.
 - Frontend API types are generated from the backend's OpenAPI schema, never written by hand.
@@ -146,7 +146,7 @@ def test_writes_are_rolled_back_part2(db_session):
 - Produces:
   - `python -m ebbflow.openapi_export <path>` writes `create_app().openapi()` as pretty JSON (sorted keys, trailing newline)
   - `pnpm gen:api` = `openapi-typescript openapi.json -o app/types/api.d.ts`; `HealthResponse` type = `components["schemas"]["HealthResponse"]`
-  - `runtimeConfig.backendUrl` (env `NUXT_BACKEND_URL`, default `http://127.0.0.1:8000`)
+  - `runtimeConfig.backendUrl` (env `NUXT_BACKEND_URL`, default `http://127.0.0.1:8010`)
   - `server/api/[...path].ts`: forwards `/api/**` to `${backendUrl}/api/**` (`proxyRequest`); if the backend is unreachable, responds 502
   - `healthLabel(health: HealthResponse | null): { tone: "success" | "warning" | "error"; text: string }`
   - `frontend/package.json` scripts: `dev`, `build`, `lint`, `typecheck`, `test:unit`, `test:e2e`, `gen:api`
@@ -176,7 +176,7 @@ expect(healthLabel(null))
 
 **Interfaces:**
 - Consumes: everything above
-- Produces: `docker compose up --build` serves the frontend on `http://127.0.0.1:3000` and the backend on `http://127.0.0.1:8000`
+- Produces: `docker compose up --build` serves the frontend on `http://127.0.0.1:3000` and the backend on `http://127.0.0.1:8010` (compose `127.0.0.1:8010:8000`; inside the compose network the backend stays on port 8000)
   - `backend` image: uv-based, runs `alembic upgrade head && uvicorn ebbflow.main:app --host 0.0.0.0 --port 8000 --workers 1` (0.0.0.0 inside the container only; the host binding is 127.0.0.1); env `EBBFLOW_DATABASE_URL` points at `db`; `depends_on: db: condition: service_healthy`
   - `frontend` image: multi-stage Nuxt build, `node .output/server/index.mjs`, env `NUXT_BACKEND_URL=http://backend:8000`
   - `scripts/check-compose-ports.sh`: exits 1 and names the offending line if any port mapping in `docker-compose.yml` does not start with `127.0.0.1:`
@@ -184,7 +184,7 @@ expect(healthLabel(null))
 - [ ] **Step 1: Write the failing e2e test** `frontend/tests/e2e/health.spec.ts`: open `/`, expect text "Backend and database are running". `playwright.config.ts` uses `baseURL` from `E2E_BASE_URL` (default `http://127.0.0.1:3000`) and does not start servers itself.
 - [ ] **Step 2:** `docker compose down -v && docker compose up --build -d` → fails (no images).
 - [ ] **Step 3:** Write both Dockerfiles and the compose services.
-- [ ] **Step 4:** `docker compose down -v && docker compose up --build -d`, wait for `curl -fs http://127.0.0.1:8000/api/health`, then `pnpm test:e2e` → PASS (fresh volume proves migrations run on start).
+- [ ] **Step 4:** `docker compose down -v && docker compose up --build -d`, wait for `curl -fs http://127.0.0.1:8010/api/health`, then `pnpm test:e2e` → PASS (fresh volume proves migrations run on start).
 - [ ] **Step 5:** Write `check-compose-ports.sh`; verify it passes on the real file and fails on a temp copy with `"5432:5432"`.
 - [ ] **Step 6:** Commit `feat: compose stack, containers and e2e test`.
 
