@@ -28,9 +28,11 @@ class DbSink:
         account = upsert_account(self._session, self._connection_id, info)
         self._account_ids[info.external_id] = account.id
         self._infos.append(info)
+        self._session.commit()
 
     def balance(self, external_id: str, day: date, amount: Decimal) -> None:
         store_balance(self._session, self._account_ids[external_id], day, amount)
+        self._session.commit()
 
     def transactions(self, external_id: str, rows: list[TransactionRow], available: bool) -> None:
         account_id = self._account_ids[external_id]

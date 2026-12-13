@@ -23,6 +23,12 @@ _ACTIVE = [
 ]
 
 
+def _unexpected(exc: BaseException) -> str:
+    # Short on purpose: driver detail lines (e.g. psycopg DETAIL) can carry row values.
+    first = scrubber.scrub((str(exc).splitlines() or [""])[0])
+    return f"Unexpected error: {type(exc).__name__}: {first}"[:500]
+
+
 class SyncAlreadyRunning(Exception):
     pass
 
@@ -64,11 +70,11 @@ class _Challenge:
             live.answered.clear()
             live.awaiting_input = True
         rt._set_status(self._run_id, SyncStatus.AWAITING_INPUT, message)
-        got = live.answered.wait(rt._approval_timeout)
+        live.answered.wait(rt._approval_timeout)
         with rt._lock:
             live.awaiting_input = False
             answer = live.answer
-        if not got or answer is None:
+        if answer is None:
             raise ChallengeTimeout("No answer within 5 minutes")
         rt._set_status(self._run_id, SyncStatus.RUNNING, None)
         return answer
@@ -88,6 +94,7 @@ class SyncRuntime:
         self._poll_interval = poll_interval
         self._lock = threading.Lock()
         self._live: dict[int, _Live] = {}  # run id -> live state
+        self._threads: dict[int, threading.Thread] = {}  # kept after finish, for join()
 
     def start(self, connection_id: int, secrets: dict[str, str]) -> int:
         with self._lock, self._sf() as session:
@@ -119,7 +126,16 @@ class SyncRuntime:
                 name=f"sync-{run_id}",
             )
             self._live[run_id] = live
-            live.thread.start()
+            self._threads[run_id] = live.thread
+            try:
+                live.thread.start()
+            except BaseException:
+                self._live.pop(run_id, None)
+                self._threads.pop(run_id, None)
+                for value in secrets.values():
+                    scrubber.unregister(value)
+                self._set_status(run_id, SyncStatus.FAILED, None, "Could not start sync", True)
+                raise
             return run_id
 
     def answer(self, run_id: int, text: str) -> None:
@@ -133,9 +149,9 @@ class SyncRuntime:
 
     def join(self, run_id: int, timeout: float) -> None:
         with self._lock:
-            live = self._live.get(run_id)
-        if live is not None and live.thread is not None:
-            live.thread.join(timeout)
+            thread = self._threads.get(run_id)
+        if thread is not None:
+            thread.join(timeout)
 
     def _set_status(
         self,
@@ -145,7 +161,11 @@ class SyncRuntime:
         error: str | None = None,
         finished: bool = False,
     ) -> None:
-        values: dict[str, object] = {"status": status.value, "message": message, "error": error}
+        values: dict[str, object] = {
+            "status": status.value,
+            "message": None if message is None else scrubber.scrub(message),
+            "error": None if error is None else scrubber.scrub(error),
+        }
         if finished:
             values["finished_at"] = datetime.now(UTC)
         with self._sf() as session:
@@ -176,19 +196,27 @@ class SyncRuntime:
                     error = scrubber.scrub(str(exc))
                 except Exception as exc:
                     log.exception("sync run %s failed unexpectedly", run_id)
-                    error = f"Unexpected error: {scrubber.scrub(str(exc))}"
+                    error = _unexpected(exc)
         except Exception as exc:
             log.exception("sync run %s failed unexpectedly", run_id)
             status, message = SyncStatus.FAILED, None
-            error = f"Unexpected error: {scrubber.scrub(str(exc))}"
+            error = _unexpected(exc)
         finally:
+            with self._lock:  # before the final write, so a client seeing "done" can restart
+                self._live.pop(run_id, None)
             try:
-                self._set_status(run_id, status, message, error, finished=True)
+                try:
+                    self._set_status(run_id, status, message, error, finished=True)
+                except Exception:
+                    log.exception("could not store final status of sync run %s", run_id)
+                    self._set_status(
+                        run_id, SyncStatus.FAILED, None, "Could not store result", True
+                    )
+            except Exception:
+                log.exception("could not mark sync run %s as failed", run_id)
             finally:
                 for value in secret_values:
                     scrubber.unregister(value)
-                with self._lock:
-                    self._live.pop(run_id, None)
 
 
 def mark_interrupted(session_factory: sessionmaker[Session]) -> int:

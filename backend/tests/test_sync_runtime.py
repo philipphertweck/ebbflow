@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ebbflow.connectors.base import SyncError
 from ebbflow.domain import AccountInfo, AccountKind, TransactionRow
 from ebbflow.keys import assign_keys
-from ebbflow.models.banking import Account, Connection, SyncRun, Transaction
+from ebbflow.models.banking import Account, BalanceSnapshot, Connection, SyncRun, Transaction
 from ebbflow.secrets import install_log_scrubbing
 from ebbflow.storage import store_transactions, upsert_account
 from ebbflow.sync.runtime import (
@@ -52,6 +52,12 @@ def run_row(sf: sessionmaker[Session], run_id: int) -> SyncRun:
         return run
 
 
+def join(rt: SyncRuntime, run_id: int) -> None:
+    rt.join(run_id, 5)
+    thread = rt._threads[run_id]
+    assert not thread.is_alive(), "sync thread hung"
+
+
 def wait_status(sf: sessionmaker[Session], run_id: int, status: str) -> None:
     for _ in range(300):
         if run_row(sf, run_id).status == status:
@@ -66,7 +72,7 @@ def test_successful_run_stores_everything_and_summary(
     fake = FakeConnector()
     rt = make_runtime(fake)
     run_id = rt.start(conn_id, {"pin": "1234pin"})
-    rt.join(run_id, 5)
+    join(rt, run_id)
     run = run_row(committed_db, run_id)
     assert run.status == "done"
     assert run.message == "2 accounts, 3 new transactions"
@@ -84,7 +90,7 @@ def test_resync_adds_no_duplicates(
     rt = make_runtime(fake)
     for _ in range(2):
         run_id = rt.start(conn_id, {})
-        rt.join(run_id, 5)
+        join(rt, run_id)
     # first run: 365 days back; second: latest booking (2026-12-02) minus 14 days
     assert fake.since_seen["acc-1"] == date(2026, 11, 18)
     assert run_row(committed_db, run_id).message == "2 accounts, 0 new transactions"
@@ -101,7 +107,7 @@ def test_awaiting_approval_status_visible_then_done(
     wait_status(committed_db, run_id, "awaiting_approval")
     assert run_row(committed_db, run_id).message == "Approve in your banking app"
     gate.set()
-    rt.join(run_id, 5)
+    join(rt, run_id)
     assert run_row(committed_db, run_id).status == "done"
 
 
@@ -113,7 +119,7 @@ def test_ask_answer_roundtrip(
     run_id = rt.start(conn_id, {})
     wait_status(committed_db, run_id, "awaiting_input")
     rt.answer(run_id, "123456")
-    rt.join(run_id, 5)
+    join(rt, run_id)
     assert fake.answer_received == "123456"
     assert run_row(committed_db, run_id).status == "done"
     with pytest.raises(NoPendingQuestion):
@@ -125,7 +131,7 @@ def test_ask_timeout_fails_run(
 ) -> None:
     rt = make_runtime(FakeConnector(ask_question="Enter TAN"))
     run_id = rt.start(conn_id, {})
-    rt.join(run_id, 5)
+    join(rt, run_id)
     run = run_row(committed_db, run_id)
     assert run.status == "failed"
     assert run.error == "No answer within 5 minutes"
@@ -143,7 +149,7 @@ def test_approval_timeout_fails_run(
 ) -> None:
     rt = make_runtime(FakeConnector(approval_gate=threading.Event()))
     run_id = rt.start(conn_id, {})
-    rt.join(run_id, 5)
+    join(rt, run_id)
     run = run_row(committed_db, run_id)
     assert run.status == "failed"
     assert "No approval" in (run.error or "")
@@ -158,8 +164,8 @@ def test_second_start_raises_already_running(
     with pytest.raises(SyncAlreadyRunning):
         rt.start(conn_id, {})
     gate.set()
-    rt.join(run_id, 5)
-    rt.join(rt.start(conn_id, {}), 5)  # allowed again once finished
+    join(rt, run_id)
+    join(rt, rt.start(conn_id, {}))  # allowed again once finished
 
 
 def test_stale_db_row_blocks_start(
@@ -182,7 +188,7 @@ def test_failure_keeps_earlier_accounts(
 ) -> None:
     rt = make_runtime(FakeConnector(fail_on_account=1))
     run_id = rt.start(conn_id, {})
-    rt.join(run_id, 5)
+    join(rt, run_id)
     run = run_row(committed_db, run_id)
     assert (run.status, run.error) == ("failed", "boom")
     with committed_db() as s:
@@ -194,8 +200,8 @@ def test_unexpected_error_is_prefixed(
 ) -> None:
     rt = make_runtime(FakeConnector(fail_on_account=0, fail_with=ValueError("bad")))
     run_id = rt.start(conn_id, {})
-    rt.join(run_id, 5)
-    assert run_row(committed_db, run_id).error == "Unexpected error: bad"
+    join(rt, run_id)
+    assert run_row(committed_db, run_id).error == "Unexpected error: ValueError: bad"
 
 
 def test_secret_never_stored(
@@ -210,12 +216,12 @@ def test_secret_never_stored(
         FakeConnector(fail_on_account=1, fail_with=SyncError(f"login failed for {secret}"))
     )
     run_id = rt.start(conn_id, {"pin": secret})
-    rt.join(run_id, 5)
+    join(rt, run_id)
     assert run_row(committed_db, run_id).error == "login failed for ***"
     rt2 = make_runtime(FakeConnector(fail_on_account=0, fail_with=ValueError(f"crash {secret}")))
     run2 = rt2.start(conn_id, {"pin": secret})
-    rt2.join(run2, 5)
-    assert run_row(committed_db, run2).error == "Unexpected error: crash ***"
+    join(rt2, run2)
+    assert run_row(committed_db, run2).error == "Unexpected error: ValueError: crash ***"
     with committed_db() as s:
         for table in s.execute(
             text("select tablename from pg_tables where schemaname='public'")
@@ -278,3 +284,53 @@ def test_summary_variants(committed_db: sessionmaker[Session], conn_id: int) -> 
             "3 accounts, 1 new transaction, 1 account balance only, "
             "1 account without balance. Credit card skipped."
         )
+
+
+def test_balance_only_account_persisted(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    rt = make_runtime(FakeConnector(balance_only_last=True))
+    run_id = rt.start(conn_id, {})
+    join(rt, run_id)
+    with committed_db() as s:
+        assert len(s.scalars(select(Account)).all()) == 2
+        assert len(s.scalars(select(BalanceSnapshot)).all()) == 2
+
+
+def dump_all(sf: sessionmaker[Session]) -> list[str]:
+    with sf() as s:
+        out: list[str] = []
+        for table in s.execute(
+            text("select tablename from pg_tables where schemaname='public'")
+        ).scalars():
+            out += s.execute(text(f'select t::text from "{table}" t')).scalars().all()
+        return out
+
+
+def test_status_text_is_scrubbed_mid_run_and_after(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    secret = "4711secret"
+    rt = make_runtime(FakeConnector(ask_question=f"enter TAN for {secret}", note=f"{secret} note"))
+    run_id = rt.start(conn_id, {"pin": secret})
+    wait_status(committed_db, run_id, "awaiting_input")
+    assert not any(secret in r for r in dump_all(committed_db))
+    assert run_row(committed_db, run_id).message == "enter TAN for ***"
+    rt.answer(run_id, "1")
+    join(rt, run_id)
+    assert not any(secret in r for r in dump_all(committed_db))
+    assert run_row(committed_db, run_id).message.endswith("*** note")  # type: ignore[union-attr]
+
+
+def test_db_error_does_not_leak_row_values(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    sentinel = "SENTINEL-IBAN-DE00"
+    rt = make_runtime(FakeConnector(bad_row_purpose=sentinel))
+    run_id = rt.start(conn_id, {})
+    join(rt, run_id)
+    run = run_row(committed_db, run_id)
+    assert run.status == "failed"
+    assert (run.error or "").startswith("Unexpected error: ")
+    assert sentinel not in (run.error or "")
+    assert len(run.error or "") <= 500

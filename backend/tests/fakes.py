@@ -27,12 +27,18 @@ class FakeConnector:
         ask_question: str | None = None,
         fail_on_account: int | None = None,
         fail_with: Exception | None = None,
+        balance_only_last: bool = False,
+        note: str | None = None,
+        bad_row_purpose: str | None = None,
     ) -> None:
         self.credential_fields = [
             Field("login", "Login", "text", False),
             Field("pin", "PIN", "password", True),
         ]
         self.accounts = accounts
+        self.balance_only_last = balance_only_last
+        self.note = note
+        self.bad_row_purpose = bad_row_purpose
         self.rows_per_account = rows_per_account or [2, 1][:accounts] + [0] * max(accounts - 2, 0)
         self.approval_gate = approval_gate
         self.call_approval = call_approval or approval_gate is not None
@@ -65,6 +71,8 @@ class FakeConnector:
             )
             self.since_seen[ext] = since_for(ext)
             sink.balance(ext, date(2026, 12, 1), Decimal("100.00"))
+            if self.balance_only_last and i == self.accounts - 1:
+                continue  # e.g. a fixed-term account: balance only, no transactions call
             if self.fail_on_account == i:
                 raise self.fail_with
             rows = [
@@ -80,4 +88,20 @@ class FakeConnector:
                 )
                 for j in range(self.rows_per_account[i])
             ]
+            if self.bad_row_purpose is not None:
+                # 4-letter currency overflows varchar(3) in the DB
+                rows = [
+                    TransactionRow(
+                        date(2026, 12, 1),
+                        None,
+                        Decimal("-1.00"),
+                        "EURO",
+                        None,
+                        None,
+                        self.bad_row_purpose,
+                        {},
+                    )
+                ]
             sink.transactions(ext, rows, True)
+        if self.note is not None:
+            sink.note(self.note)

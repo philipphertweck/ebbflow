@@ -8,7 +8,12 @@ from ebbflow.config import get_settings
 
 
 def make_engine(url: str) -> Engine:
-    return create_engine(url, connect_args={"connect_timeout": 2}, pool_pre_ping=True)
+    return create_engine(
+        url,
+        connect_args={"connect_timeout": 2},
+        pool_pre_ping=True,
+        hide_parameters=True,  # keep bound values (IBANs, purposes) out of exception text
+    )
 
 
 @lru_cache
