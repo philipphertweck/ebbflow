@@ -8,7 +8,7 @@ done when its tests pass in CI.
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
-| 1 | **Foundation** | Backend (FastAPI), frontend (Nuxt 4) and Postgres start with `docker compose up`; frontend shows backend health; lint, type checks and one test per app run in CI | in progress: [plan](plans/2026-12-13-m1-foundation.md) |
+| 1 | **Foundation** | Backend (FastAPI), frontend (Nuxt 4) and Postgres start with `docker compose up`; frontend shows backend health; lint, type checks and one test per app run in CI | done: [plan](plans/2026-12-13-m1-foundation.md) |
 | 2 | **DKB connector (FinTS)** | User enters login + PIN, approves in the DKB app; accounts and transactions are stored without duplicates on re-sync; frontend lists them in a table | planned |
 | 3 | Trade Republic connector (`pytr`) | Cash account transactions and portfolio positions are synced | planned |
 | 4 | Categorization | Rule-based categories, rules learned from user corrections, shared default rules for German merchants | planned |

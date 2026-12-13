@@ -5,7 +5,7 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is in progress; see [docs/ROADMAP.md](docs/ROADMAP.md). No bank connectors yet.
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is next; see [docs/ROADMAP.md](docs/ROADMAP.md). No bank connectors yet.
 
 ## Planned
 
