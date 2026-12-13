@@ -14,10 +14,11 @@ async function waitForBackend() {
 test.describe.configure({ mode: 'serial', timeout: 60_000 })
 
 test.afterAll(async () => {
+  test.setTimeout(120_000)
   // --wait blocks until db is healthy; the backend has no restart policy, so it must start after it.
   compose('up -d --wait db backend')
   await waitForBackend()
-}, { timeout: 120_000 })
+})
 
 test('all up: backend and database are running', async ({ page }) => {
   await page.goto('/')
