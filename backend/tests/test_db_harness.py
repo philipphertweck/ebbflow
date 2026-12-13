@@ -3,13 +3,14 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from ebbflow.db import get_engine
+from ebbflow.models.banking import Connection
 from ebbflow.models.base import Base
 from tests.conftest import check_resettable
 
 
 def test_migrations_applied(db_session: Session) -> None:
     version = db_session.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0001_baseline"
+    assert version == "0002"
 
 
 def test_writes_are_rolled_back_part1(db_session: Session) -> None:
@@ -42,3 +43,14 @@ def test_reset_guard_rejects_non_test_databases(name: str | None) -> None:
 
 def test_reset_guard_accepts_test_database() -> None:
     check_resettable("ebbflow_test")
+
+
+def test_committed_db_truncates_part1(committed_db: sessionmaker[Session]) -> None:
+    with committed_db() as session:
+        session.add(Connection(connector_id="dkb", label="x", fields={}))
+        session.commit()
+
+
+def test_committed_db_truncates_part2(committed_db: sessionmaker[Session]) -> None:
+    with committed_db() as session:
+        assert session.query(Connection).count() == 0
