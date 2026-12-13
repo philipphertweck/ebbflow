@@ -102,3 +102,34 @@ def test_install_is_idempotent() -> None:
     first = logging.getLogRecordFactory()
     create_app()
     assert logging.getLogRecordFactory() is first
+
+
+def test_bad_format_args_are_scrubbed(
+    late_handler: _ListHandler, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log = logging.getLogger("ebbflow.sync")
+    log.error("x", "4711pin")  # noqa: PLE1205
+    log.error("%d", "4711pin")
+    assert "4711pin" not in "".join(late_handler.out)
+    assert "4711pin" not in capsys.readouterr().err
+
+
+def test_unprintable_arg_does_not_crash(late_handler: _ListHandler) -> None:
+    class Bad:
+        def __str__(self) -> str:
+            raise RuntimeError("boom")
+
+        __repr__ = __str__
+
+    logging.getLogger("ebbflow.sync").error("x %s", Bad())
+    assert late_handler.out
+
+
+def test_stack_info_scrubbed(late_handler: _ListHandler) -> None:
+    logging.getLogger("ebbflow.sync").error("x", stack_info=True)
+    # the test source line below is part of the captured stack
+    secret_in_stack = "4711pin"  # noqa: F841
+    record = logging.getLogger("ebbflow.sync").makeRecord(
+        "n", logging.ERROR, "f", 1, "x", None, None, sinfo="stack 4711pin"
+    )
+    assert "4711pin" not in (record.stack_info or "")

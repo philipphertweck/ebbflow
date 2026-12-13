@@ -32,3 +32,11 @@ def test_bank_id_wins() -> None:
 
 def test_key_changes_with_amount() -> None:
     assert assign_keys([_row("-5.00")])[0][0] != assign_keys([_row("-5.01")])[0][0]
+
+
+def test_key_format_is_pinned() -> None:
+    # Stored keys must stay stable across releases; changing this value is a breaking change.
+    assert (
+        assign_keys([_row()])[0][0]
+        == "f44d64365378f28998c8cc1929111e0a80ece7cfdbe391bca58ea55bfbc1ba63"
+    )

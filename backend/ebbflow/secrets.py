@@ -38,9 +38,15 @@ def _scrubbing_factory(old: Callable[..., logging.LogRecord]) -> Callable[..., l
         record = old(*args, **kwargs)
         try:
             record.msg = scrubber.scrub(record.getMessage())
-            record.args = None
-        except (TypeError, ValueError, KeyError):
-            pass  # bad format args: leave it to the handler's usual error reporting
+        except Exception:  # noqa: BLE001  fail closed: never raise, never keep raw msg/args
+            try:
+                record.msg = scrubber.scrub(f"{record.msg!s} (unformattable args: {record.args!r})")
+            except Exception:  # noqa: BLE001
+                try:
+                    record.msg = scrubber.scrub(str(record.msg))
+                except Exception:  # noqa: BLE001
+                    record.msg = "<unprintable log message>"
+        record.args = None
         if record.exc_info and record.exc_info[0] is not None:
             record.exc_text = scrubber.scrub(_formatter.formatException(record.exc_info))
             record.exc_info = None
