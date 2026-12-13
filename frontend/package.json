@@ -1,0 +1,36 @@
+{
+  "name": "frontend",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "nuxt typecheck",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "gen:api": "openapi-typescript openapi.json -o app/types/api.d.ts"
+  },
+  "dependencies": {
+    "@nuxt/ui": "^4.13.2",
+    "nuxt": "^4.7.1",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/test-utils": "^4.5.0",
+    "@playwright/test": "^1.66.0",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.17.0",
+    "happy-dom": "^21.0.4",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}
