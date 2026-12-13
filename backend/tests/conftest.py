@@ -21,6 +21,13 @@ from ebbflow.db import get_engine, get_session, get_sessionmaker, make_engine
 from ebbflow.main import create_app
 from ebbflow.models.base import Base
 
+
+def check_resettable(database: str | None) -> None:
+    """The schema reset is destructive: only ever run it against a *_test database."""
+    if not database or not database.endswith("_test"):
+        raise RuntimeError(f"refusing to reset database {database!r}: name must end with '_test'")
+
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -37,7 +44,7 @@ def migrated_engine(test_database_url: str) -> Iterator[Engine]:
     get_engine.cache_clear()
     get_sessionmaker.cache_clear()
     engine = make_engine(test_database_url)
-    assert engine.url.database != "ebbflow", "refusing to reset the dev database"
+    check_resettable(engine.url.database)
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE"))
         conn.execute(text("CREATE SCHEMA public"))
@@ -45,6 +52,7 @@ def migrated_engine(test_database_url: str) -> Iterator[Engine]:
     cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
     command.upgrade(cfg, "head")
     yield engine
+    get_engine().dispose()
     engine.dispose()
 
 
@@ -64,6 +72,7 @@ def committed_db(migrated_engine: Engine) -> Iterator[sessionmaker[Session]]:
     names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
     if names:
         with migrated_engine.begin() as conn:
+            conn.execute(text("SET LOCAL lock_timeout = '5s'"))
             conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
 
 

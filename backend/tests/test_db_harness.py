@@ -1,8 +1,10 @@
+import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from ebbflow.db import get_engine
 from ebbflow.models.base import Base
+from tests.conftest import check_resettable
 
 
 def test_migrations_applied(db_session: Session) -> None:
@@ -30,3 +32,13 @@ def test_naming_convention() -> None:
 
 def test_committed_db_is_bound_to_test_database(committed_db: sessionmaker[Session]) -> None:
     assert committed_db.kw["bind"].url.database == "ebbflow_test"
+
+
+@pytest.mark.parametrize("name", ["ebbflow", "ebbflow_dev", None])
+def test_reset_guard_rejects_non_test_databases(name: str | None) -> None:
+    with pytest.raises(RuntimeError):
+        check_resettable(name)
+
+
+def test_reset_guard_accepts_test_database() -> None:
+    check_resettable("ebbflow_test")
