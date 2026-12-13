@@ -19,4 +19,4 @@ done when its tests pass in CI.
 
 ## Open prerequisites
 
-- [ ] FinTS product registration for "Ebbflow" (needed for milestone 2; the maintainer registers once, the number becomes a release secret): https://www.fints.org/de/hersteller/produktregistrierung
+- [ ] FinTS product registration for "Ebbflow" (submitted 2026-12-13, waiting for the number; needed for milestone 2; the maintainer registers once, the number becomes a release secret): https://www.fints.org/de/hersteller/produktregistrierung
