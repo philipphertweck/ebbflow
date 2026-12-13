@@ -16,5 +16,22 @@ services:
       timeout: 3s
       retries: 10
 
+  backend:
+    build: ./backend
+    environment:
+      EBBFLOW_DATABASE_URL: postgresql+psycopg://ebbflow:ebbflow@db:5432/ebbflow
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      NUXT_BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   db-data:
