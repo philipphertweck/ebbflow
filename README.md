@@ -2,10 +2,10 @@
 
 **Open-source personal finance you host yourself.**
 
-Ebbflow pulls in your bank and broker accounts, categorizes your spending, shows where your money
-goes and forecasts what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
+Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
+money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: early planning. Nothing to install yet.
+> Status: milestone 1 (foundation) is in progress; see [docs/ROADMAP.md](docs/ROADMAP.md). No bank connectors yet.
 
 ## Planned
 
