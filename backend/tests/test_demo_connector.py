@@ -157,9 +157,9 @@ def test_approval_needs_three_seconds() -> None:
 
 
 def test_registered_only_when_enabled() -> None:
-    assert available_connectors(Settings(enable_demo_connector=False)) == {}
+    assert list(available_connectors(Settings(enable_demo_connector=False))) == ["dkb"]
     on = available_connectors(Settings(enable_demo_connector=True))
-    assert list(on) == ["demo"] and on["demo"].name == "Demo bank"
+    assert list(on) == ["dkb", "demo"] and on["demo"].name == "Demo bank"
 
 
 def test_demo_full_run_through_runtime(committed_db: sessionmaker[Session]) -> None:
