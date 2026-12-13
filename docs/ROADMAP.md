@@ -19,4 +19,4 @@ done when its tests pass in CI.
 
 ## Open prerequisites
 
-- [ ] FinTS product registration (needed for milestone 2): https://www.hbci-zka.de/register/prod_register.htm
+- [ ] FinTS product registration (needed for milestone 2): https://www.fints.org/de/hersteller/produktregistrierung

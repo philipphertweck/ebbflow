@@ -35,8 +35,8 @@ using commercial bank aggregators (finAPI, Tink, …) as additional connectors.
 
 ## Constraints
 
-- FinTS (DKB) needs a product ID from the Deutsche Kreditwirtschaft (free, up to two weeks):
-  https://www.hbci-zka.de/register/prod_register.htm. Each self-hoster registers their own; it is
+- FinTS (DKB) needs a product ID from the Deutsche Kreditwirtschaft (free; form from the page below, sent to registrierung@hbci-zka.de; usually 10–15 working days):
+  https://www.fints.org/de/hersteller/produktregistrierung. Each self-hoster registers their own; it is
   read from `EBBFLOW_FINTS_PRODUCT_ID`.
 - Trade Republic and Scalable Capital have no official API. Trade Republic goes through `pytr`
   (unofficial, may break); Scalable through a bot or its AI-assistant (MCP) interface, not yet verified.
