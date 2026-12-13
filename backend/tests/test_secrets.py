@@ -133,3 +133,13 @@ def test_stack_info_scrubbed(late_handler: _ListHandler) -> None:
         "n", logging.ERROR, "f", 1, "x", None, None, sinfo="stack 4711pin"
     )
     assert "4711pin" not in (record.stack_info or "")
+
+
+def test_scrubber_refcount() -> None:
+    s = SecretScrubber()
+    s.register("4711pin")
+    s.register("4711pin")
+    s.unregister("4711pin")
+    assert s.scrub("pin 4711pin") == "pin ***"
+    s.unregister("4711pin")
+    assert s.scrub("pin 4711pin") == "pin 4711pin"

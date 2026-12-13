@@ -7,15 +7,19 @@ from typing import Any
 class SecretScrubber:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._values: set[str] = set()
+        self._values: dict[str, int] = {}
 
     def register(self, value: str) -> None:
         with self._lock:
-            self._values.add(value)
+            self._values[value] = self._values.get(value, 0) + 1
 
     def unregister(self, value: str) -> None:
         with self._lock:
-            self._values.discard(value)
+            count = self._values.get(value, 0) - 1
+            if count > 0:
+                self._values[value] = count
+            else:
+                self._values.pop(value, None)
 
     def scrub(self, text: str) -> str:
         with self._lock:
