@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from ebbflow.domain import AccountKind, SyncStatus
 
@@ -53,7 +53,7 @@ class SyncStarted(BaseModel):
 
 
 class AnswerIn(BaseModel):
-    text: str
+    text: str = Field(max_length=256)
 
 
 class AccountOut(BaseModel):

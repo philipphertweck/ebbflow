@@ -135,6 +135,7 @@
       "AnswerIn": {
         "properties": {
           "text": {
+            "maxLength": 256,
             "title": "Text",
             "type": "string"
           }

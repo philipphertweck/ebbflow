@@ -18,6 +18,13 @@ from ebbflow.models.banking import Connection, SyncRun
 from ebbflow.sync.runtime import SyncAlreadyRunning, SyncRuntime
 
 router = APIRouter()
+
+
+def invalid(where: str, name: str, msg: str) -> HTTPException:
+    # Same list shape as FastAPI validation errors (and the OpenAPI schema); names only, never values.
+    return HTTPException(422, [{"loc": ["body", where, name], "msg": msg, "type": "value_error"}])
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
@@ -43,16 +50,16 @@ def create_connection(
 ) -> ConnectionOut:
     connector = connectors.get(body.connector_id)
     if connector is None:
-        raise HTTPException(422, "Unknown connector")
+        raise invalid("connector_id", body.connector_id, "Unknown connector")
     plain = {f.name for f in connector.credential_fields if not f.secret}
     secret = {f.name for f in connector.credential_fields if f.secret}
     for name in body.fields:
         if name in secret:
-            raise HTTPException(422, f"Secret field must not be stored: {name}")
+            raise invalid("fields", name, "Secret field must not be stored")
         if name not in plain:
-            raise HTTPException(422, f"Unknown field: {name}")
+            raise invalid("fields", name, "Unexpected field")
     for name in sorted(plain - body.fields.keys()):
-        raise HTTPException(422, f"Missing field: {name}")
+        raise invalid("fields", name, "Missing field")
     c = Connection(connector_id=body.connector_id, label=body.label, fields=body.fields)
     session.add(c)
     session.commit()
@@ -80,9 +87,9 @@ def start_sync(
     expected = {f.name for f in connector.credential_fields if f.secret}
     # Only names go into messages, never values (the PIN must not be echoed).
     for name in sorted(expected - body.secrets.keys()):
-        raise HTTPException(422, f"Missing secret field: {name}")
+        raise invalid("secrets", name, "Missing field")
     for name in sorted(body.secrets.keys() - expected):
-        raise HTTPException(422, f"Unexpected secret field: {name}")
+        raise invalid("secrets", name, "Unexpected field")
     try:
         return SyncStarted(run_id=runtime.start(connection_id, body.secrets))
     except SyncAlreadyRunning:

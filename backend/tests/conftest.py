@@ -15,6 +15,7 @@ TEST_DATABASE_URL = os.environ.get(
 )
 # Point the app at the test DB at import time, before any ebbflow module can cache the dev engine.
 os.environ["EBBFLOW_DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["EBBFLOW_ALLOWED_HOSTS"] = "localhost,127.0.0.1,backend,testserver"
 
 from ebbflow.config import get_settings
 from ebbflow.db import get_engine, get_session, get_sessionmaker, make_engine

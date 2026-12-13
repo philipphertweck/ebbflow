@@ -63,7 +63,7 @@ def test_start_sync_missing_secret_422(
     cid = _conn(committed_db)
     r = client.post(f"/api/connections/{cid}/sync", json={"secrets": {}})
     assert r.status_code == 422
-    assert "pin" in r.json()["detail"]
+    assert r.json()["detail"][0]["loc"] == ["body", "secrets", "pin"]
 
 
 def test_start_sync_extra_secret_422(
@@ -73,6 +73,7 @@ def test_start_sync_extra_secret_422(
     cid = _conn(committed_db)
     r = client.post(f"/api/connections/{cid}/sync", json={"secrets": {"pin": "1", "x": "2"}})
     assert r.status_code == 422
+    assert r.json()["detail"][0]["loc"] == ["body", "secrets", "x"]
 
 
 def test_validation_error_does_not_echo_input(

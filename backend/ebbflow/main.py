@@ -1,10 +1,12 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ebbflow.api import accounts, connections, connectors, health, sync_runs, transactions
 from ebbflow.config import get_settings
@@ -41,6 +43,23 @@ async def validation_error_handler(_: Request, exc: RequestValidationError) -> J
 def create_app() -> FastAPI:
     install_log_scrubbing()
     app = FastAPI(title="Ebbflow", lifespan=lifespan)
+    hosts = get_settings().allowed_hosts
+
+    @app.middleware("http")
+    async def reject_cross_origin(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        # CSRF: the API has no auth, so refuse state-changing requests from other sites.
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            origin = request.headers.get("origin")
+            cross = request.headers.get("sec-fetch-site") == "cross-site"
+            if cross or (origin is not None and urlsplit(origin).hostname not in hosts):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Cross-origin request rejected"}
+                )
+        return await call_next(request)
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
     for module in (health, connectors, connections, sync_runs, accounts, transactions):
         app.include_router(module.router, prefix="/api")

@@ -26,7 +26,6 @@ def make_sync_client(
     committed_db: sessionmaker[Session],
 ) -> Iterator[Callable[[FakeConnector], tuple[TestClient, SyncRuntime]]]:
     """Client on the real (committing) session plus a SyncRuntime around the given fake."""
-    clients: list[TestClient] = []
 
     def make(fake: FakeConnector) -> tuple[TestClient, SyncRuntime]:
         runtime = SyncRuntime(
@@ -35,9 +34,7 @@ def make_sync_client(
         app = create_app()
         app.dependency_overrides[get_connectors] = lambda: {"fake": fake}
         app.dependency_overrides[get_runtime] = lambda: runtime
-        c = TestClient(app)
-        clients.append(c)
-        return c, runtime
+        return TestClient(app), runtime
 
     yield make
 

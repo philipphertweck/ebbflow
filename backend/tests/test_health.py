@@ -35,4 +35,5 @@ def test_startup_survives_failing_mark_interrupted(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr("ebbflow.main.mark_interrupted", boom)
     with TestClient(create_app()) as c:
+        assert c.app.state.runtime is not None  # type: ignore[attr-defined]
         assert c.get("/api/health").status_code in (200, 503)

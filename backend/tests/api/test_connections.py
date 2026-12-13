@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from ebbflow.models.banking import Connection
@@ -45,7 +45,7 @@ def test_create_connection_missing_field_422(fake_client: TestClient) -> None:
         "/api/connections", json={"connector_id": "fake", "label": "x", "fields": {}}
     )
     assert r.status_code == 422
-    assert "login" in r.json()["detail"]
+    assert r.json()["detail"][0]["loc"] == ["body", "fields", "login"]
 
 
 def test_create_connection_rejects_secret_field_422(fake_client: TestClient) -> None:
@@ -61,15 +61,15 @@ def test_create_connection_rejects_secret_field_422(fake_client: TestClient) -> 
     assert "4711pin" not in r.text
 
 
-def test_client_shares_rolled_back_session(fake_client: TestClient, db_session: Session) -> None:
+def test_client_shares_rolled_back_session(
+    fake_client: TestClient, db_session: Session, migrated_engine: Engine
+) -> None:
     r = fake_client.post(
         "/api/connections",
         json={"connector_id": "fake", "label": "Shared", "fields": {"login": "u"}},
     )
     assert r.status_code == 201
     assert db_session.scalars(select(Connection.label)).all() == ["Shared"]
-
-
-def test_rolled_back_session_leaves_no_rows(db_session: Session) -> None:
-    # Runs after the test above: its connection must have been rolled back.
-    assert db_session.scalars(select(Connection)).all() == []
+    # Not committed: a separate connection outside the fixture's transaction sees nothing.
+    with migrated_engine.connect() as other:
+        assert other.execute(text("SELECT count(*) FROM connection")).scalar_one() == 0
