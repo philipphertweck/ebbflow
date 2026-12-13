@@ -22,7 +22,7 @@ First connectors: DKB, Trade Republic, Scalable Capital.
 Prerequisites: Docker, [uv](https://docs.astral.sh/uv/), pnpm 10 and Node 22.
 
 ```sh
-docker compose up -d db                      # Postgres on 127.0.0.1:5442
+docker compose up -d --wait db                   # Postgres on 127.0.0.1:5442
 (cd backend && uv sync && uv run alembic upgrade head)   # create the schema
 ```
 
@@ -45,6 +45,9 @@ Tests and checks (from the repository root):
 # end to end: needs the full compose stack running and a one-time `pnpm exec playwright install chromium`
 (cd frontend && pnpm test:e2e)
 ```
+
+The e2e suite needs the full compose stack (`docker compose up --build -d --wait`) and no local
+uvicorn on port 8010. It stops and restarts the compose `db` and `backend` containers while it runs.
 
 The frontend's API types are generated from the backend's OpenAPI schema. After changing an
 endpoint, regenerate and commit both files:
