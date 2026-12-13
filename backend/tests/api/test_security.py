@@ -27,3 +27,32 @@ def test_same_origin_post_allowed(fake_client: TestClient) -> None:
         headers={"Origin": "http://localhost:3000"},
     )
     assert r.status_code == 201
+
+
+def test_same_site_other_port_rejected(fake_client: TestClient) -> None:
+    r = fake_client.post(
+        "/api/connections",
+        json={"connector_id": "fake", "label": "x", "fields": {"login": "u"}},
+        headers={"Origin": "http://localhost:5173", "Sec-Fetch-Site": "same-site"},
+    )
+    assert r.status_code == 403
+
+
+def test_origin_null_rejected(fake_client: TestClient) -> None:
+    r = fake_client.post("/api/connections", json={}, headers={"Origin": "null"})
+    assert r.status_code == 403
+
+
+def test_text_plain_post_rejected(fake_client: TestClient) -> None:
+    r = fake_client.post("/api/connections", content="{}", headers={"Content-Type": "text/plain"})
+    assert r.status_code == 415
+    assert r.json() == {"detail": "Content-Type must be application/json"}
+
+
+def test_json_with_charset_allowed(fake_client: TestClient) -> None:
+    r = fake_client.post(
+        "/api/connections",
+        content='{"connector_id":"fake","label":"x","fields":{"login":"u"}}',
+        headers={"Content-Type": "application/json; charset=utf-8"},
+    )
+    assert r.status_code == 201

@@ -52,10 +52,21 @@ def create_app() -> FastAPI:
         # CSRF: the API has no auth, so refuse state-changing requests from other sites.
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
             origin = request.headers.get("origin")
-            cross = request.headers.get("sec-fetch-site") == "cross-site"
-            if cross or (origin is not None and urlsplit(origin).hostname not in hosts):
+            fetch_site = request.headers.get("sec-fetch-site")
+            if (
+                (fetch_site is not None and fetch_site not in ("same-origin", "none"))
+                or origin == "null"
+                or (origin is not None and urlsplit(origin).hostname not in hosts)
+            ):
                 return JSONResponse(
                     status_code=403, content={"detail": "Cross-origin request rejected"}
+                )
+            # A cross-origin JSON request needs a CORS preflight, and we configure no CORS.
+            # Every mutating endpoint takes a JSON body, so no exemption for empty bodies.
+            media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+            if media_type != "application/json":
+                return JSONResponse(
+                    status_code=415, content={"detail": "Content-Type must be application/json"}
                 )
         return await call_next(request)
 
