@@ -15,9 +15,11 @@ from ebbflow.connectors.dkb.mapping import rows_from_camt, rows_from_mt940
 from ebbflow.connectors.dkb.tan import choose_tan_mechanism
 from ebbflow.domain import TransactionRow
 
-# python-fints logs whole FinTS messages at DEBUG, with the PIN FinTS-escaped (?+ ?: ?' ??), which
-# the exact-match scrubber would miss. Keep it quiet.
-logging.getLogger("fints").setLevel(logging.WARNING)
+# python-fints logs whole FinTS messages at DEBUG (PIN FinTS-escaped, which the exact-match scrubber
+# would miss) and bank responses with account data at WARNING/ERROR. Silence it completely.
+_fints_log = logging.getLogger("fints")
+_fints_log.setLevel(logging.CRITICAL + 1)
+_fints_log.propagate = False
 
 APPROVAL_MESSAGE = "Please approve in the DKB app"
 Approve = Callable[[str, Callable[[], bool]], None]
@@ -70,6 +72,8 @@ class _Session:
             return not isinstance(new, NeedTANResponse)
 
         self._approve(APPROVAL_MESSAGE, poll)
+        if isinstance(current[0], NeedTANResponse):
+            raise SyncError("No approval")
         return current[0]
 
     def accounts(self) -> list[FintsAccount]:
@@ -103,7 +107,7 @@ class _Session:
         return result
 
     def max_history_days(self) -> int | None:
-        # Only the camt parameter (HICAZS1) is typed in python-fints; HIKAZS is not exposed.
+        # HICAZS (camt) also clamps MT940 accounts. Only the camt parameter (HICAZS1) is typed in python-fints; HIKAZS is not exposed.
         seg = self._client.bpd.find_segment_first("HICAZS")
         days = getattr(getattr(seg, "parameter", None), "storage_duration", None)
         return int(days) if days else None

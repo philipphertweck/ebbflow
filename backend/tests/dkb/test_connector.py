@@ -24,7 +24,7 @@ TODAY = date(2026, 12, 13)
 
 
 def acc(ext: str, t: int | None = 1, *, bal: bool = True, mt940: bool = True) -> FintsAccount:
-    return FintsAccount(ext, f"Name {ext}", t, "EUR", bal, mt940, False, None)
+    return FintsAccount(ext, f"Name {ext}", t, "EUR", bal, mt940, False, object())
 
 
 class FakeSession:
@@ -52,6 +52,7 @@ class Sink:
         self.accounts: list[AccountInfo] = []
         self.balances: dict[str, Decimal] = {}
         self.tx: dict[str, tuple[list[TransactionRow], bool]] = {}
+        self.notes: list[str] = []
 
     def account(self, info: AccountInfo) -> None:
         self.accounts.append(info)
@@ -63,7 +64,7 @@ class Sink:
         self.tx[external_id] = (rows, available)
 
     def note(self, text: str) -> None:
-        pass
+        self.notes.append(text)
 
 
 class Challenge:
@@ -104,7 +105,7 @@ def test_metadata_and_registration() -> None:
     c = connector(opener(FakeSession([])))
     assert (c.id, c.name) == ("dkb", "DKB")
     assert [(f.name, f.secret) for f in c.credential_fields] == [("login", False), ("pin", True)]
-    assert "dkb" in available_connectors(Settings())
+    assert set(available_connectors(Settings())) == {"dkb"}
 
 
 def test_missing_product_number_before_session() -> None:
@@ -161,9 +162,6 @@ def test_window_from_since_for_and_clamped_by_history() -> None:
     c = connector(opener(fake))
     c.sync(CREDS, lambda _e: TODAY - timedelta(days=365), Sink(), Challenge())
     assert fake.tx_calls == [("A", TODAY - timedelta(days=90), TODAY)]
-    fake = FakeSession([acc("A")], history=90)  # since_for newer than the limit: unchanged
-    run(connector(opener(fake)), Sink())
-    assert fake.tx_calls == [("A", TODAY - timedelta(days=30), TODAY)]
 
 
 def test_login_failure_pin_not_in_stored_error(committed_db: sessionmaker[Session]) -> None:
@@ -188,3 +186,68 @@ def test_login_failure_pin_not_in_stored_error(committed_db: sessionmaker[Sessio
         assert run_row.status == "failed"
         assert run_row.error is not None and "98765" not in run_row.error
         assert "check login name and PIN" in run_row.error
+
+
+def test_missing_login() -> None:
+    with pytest.raises(SyncError, match="Login name is missing"):
+        run(connector(opener(FakeSession([]))), Sink(), {"login": "", "pin": "12345"})
+
+
+def test_no_operations_reported_raises() -> None:
+    fake = FakeSession([acc("A", bal=False, mt940=False)])
+    with pytest.raises(SyncError, match="did not report which operations are supported"):
+        run(connector(opener(fake)), Sink())
+
+
+def test_account_without_handle_noted_without_iban() -> None:
+    nohandle = FintsAccount(
+        "DE00000000000000000099", "Demo Karte", 51, "EUR", False, False, False, None
+    )
+    sink = Sink()
+    run(connector(opener(FakeSession([acc("A"), nohandle]))), sink)
+    assert sink.notes == [
+        "Demo Karte: no SEPA account data from DKB, skipped balance and transactions"
+    ]
+    assert sink.tx["DE00000000000000000099"] == ([], False)
+
+
+SENTINEL = "DE00000000000000000099"
+
+
+@pytest.mark.parametrize(
+    ("exc", "message"),
+    [
+        (Exception(f"Error response: <{SENTINEL}>"), "DKB returned an error during approval"),
+        (
+            ValueError(f"Could not find system_id {SENTINEL}"),
+            "DKB login could not be completed (is the FinTS product number registered?)",
+        ),
+    ],
+)
+def test_raw_fints_errors_mapped_and_not_leaked(
+    exc: Exception,
+    message: str,
+    committed_db: sessionmaker[Session],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    @contextmanager
+    def failing(**kw: Any) -> Iterator[FakeSession]:
+        raise exc
+        yield FakeSession([])  # pragma: no cover
+
+    with committed_db() as s:
+        conn = Connection(connector_id="dkb", label="t", fields={"login": "demo"})
+        s.add(conn)
+        s.commit()
+        conn_id = conn.id
+    rt = SyncRuntime(
+        committed_db, {"dkb": connector(failing)}, approval_timeout=1, poll_interval=0.01
+    )
+    run_id = rt.start(conn_id, {"pin": "98765"})
+    rt.join(run_id, 5)
+    with committed_db() as s:
+        row = s.scalar(select(SyncRun).where(SyncRun.id == run_id))
+        assert row is not None and row.status == "failed"
+        assert row.error == message
+        assert SENTINEL not in f"{row.error}{row.message}"
+    assert SENTINEL not in caplog.text

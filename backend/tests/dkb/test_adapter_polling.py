@@ -43,6 +43,7 @@ class FakeClient:
         self.args = (blz, login, pin, url, kw)
         self.init_tan_response: Any = None
         self.polls = 0
+        self.issued: list[Any] = []
         self.calls: list[str] = []
         self.mech: str | None = None
         self.bpd = SimpleNamespace(find_segment_first=lambda _n: None)
@@ -69,9 +70,13 @@ class FakeClient:
     def send_tan(self, resp: Any, tan: Any) -> Any:
         assert tan is None
         self.calls.append("send_tan")
-        resp.left = getattr(resp, "left", 2) - 1
-        if resp.left > 0:
-            return resp
+        assert not self.issued or resp is self.issued[-1]  # the stored response is polled next
+        left = getattr(resp, "left", 2) - 1
+        if left > 0:
+            new = Need()
+            new.left = left  # type: ignore[attr-defined]
+            self.issued.append(new)
+            return new
         return FakeClient.xml_result if FakeClient.xml_result is not None else []
 
     def get_information(self) -> dict[str, Any]:
@@ -167,10 +172,19 @@ def test_init_approval_polled_then_session_opens() -> None:
 def test_second_approval_during_transactions() -> None:
     FakeClient.init_polls = 0
     FakeClient.tx_polls = 1
+    tx = SimpleNamespace(
+        data={
+            "date": date(2026, 1, 2),
+            "amount": SimpleNamespace(amount=Decimal("-7.00")),
+            "purpose": "second",
+        }
+    )
+    FakeClient.xml_result = [tx]
     msgs, approve = approve_collector()
     with open_it(approve) as s:
         [a] = s.accounts()
-        assert s.transactions(a, date(2026, 1, 1), date(2026, 1, 2)) == []
+        rows = s.transactions(a, date(2026, 1, 1), date(2026, 1, 2))
+    assert [(r.amount, r.purpose) for r in rows] == [(Decimal("-7.00"), "second")]
     assert msgs == ["Please approve in the DKB app"]
 
 
@@ -201,6 +215,13 @@ def test_non_decoupled_tan_raises() -> None:
 
 def test_fints_debug_logging_suppressed(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
-    logging.getLogger("fints.connection").debug("PIN ?+secret")
-    assert "secret" not in caplog.text
-    assert logging.getLogger("fints").level == logging.WARNING
+    log = logging.getLogger("fints.client")
+    log.debug("PIN ?+secret")
+    log.warning("response DE00000000000000000099")
+    log.error("response DE00000000000000000099")
+    assert "secret" not in caplog.text and "DE00000000000000000099" not in caplog.text
+
+
+def test_approve_returning_without_approval_raises() -> None:
+    with pytest.raises(SyncError, match="No approval"), open_it(lambda _m, _p: None):
+        pass

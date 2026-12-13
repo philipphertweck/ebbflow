@@ -48,6 +48,9 @@ class DkbConnector:
         product_id = self._settings.fints_product_id
         if not product_id:
             raise SyncError("FinTS product number not configured")
+        login = credentials.get("login", "")
+        if not login:
+            raise SyncError("Login name is missing")
         pin = credentials.get("pin", "")
         if len(pin) < _MIN_PIN:
             raise SyncError("PIN is too short")
@@ -55,7 +58,7 @@ class DkbConnector:
             with self._open(
                 blz=BLZ,
                 url=URL,
-                login=credentials.get("login", ""),
+                login=login,
                 pin=pin,
                 product_id=product_id,
                 approve=challenge.await_approval,
@@ -69,16 +72,32 @@ class DkbConnector:
             raise SyncError("Could not reach DKB") from None
         except FinTSError:  # never echo the text: it may carry request data
             raise SyncError("DKB returned an error") from None
+        except Exception as exc:
+            # Raw python-fints errors; the first can carry the bank response repr (account data).
+            if type(exc) is Exception and str(exc).startswith("Error response:"):
+                raise SyncError("DKB returned an error during approval") from None
+            if isinstance(exc, ValueError) and "system_id" in str(exc):
+                raise SyncError(
+                    "DKB login could not be completed (is the FinTS product number registered?)"
+                ) from None
+            raise
 
     def _sync_accounts(
         self, session: FintsSession, since_for: Callable[[str], date], sink: SyncSink
     ) -> None:
         today = self._today()
         history = session.max_history_days()
-        for acc in session.accounts():
+        accounts = session.accounts()
+        if not any(a.supports_balance or a.supports_mt940 or a.supports_camt for a in accounts):
+            raise SyncError("DKB did not report which operations are supported")
+        for acc in accounts:
             kind = kind_from_fints_type(acc.fints_type)
             has_tx = acc.supports_mt940 or acc.supports_camt
             name = acc.name or kind.value.replace("_", " ").title()
+            if acc.handle is None:
+                sink.note(
+                    f"{name}: no SEPA account data from DKB, skipped balance and transactions"
+                )
             sink.account(
                 AccountInfo(acc.external_id, name, kind, acc.currency, acc.supports_balance, has_tx)
             )
