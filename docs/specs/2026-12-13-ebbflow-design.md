@@ -35,9 +35,19 @@ using commercial bank aggregators (finAPI, Tink, …) as additional connectors.
 
 ## Constraints
 
-- FinTS (DKB) needs a product ID from the Deutsche Kreditwirtschaft (free; form from the page below, sent to registrierung@hbci-zka.de; usually 10–15 working days):
-  https://www.fints.org/de/hersteller/produktregistrierung. Each self-hoster registers their own; it is
-  read from `EBBFLOW_FINTS_PRODUCT_ID`.
+- FinTS needs a product registration number from the Deutsche Kreditwirtschaft (free; form at
+  https://www.fints.org/de/hersteller/produktregistrierung, sent to registrierung@hbci-zka.de;
+  usually 10–15 working days). Per the DK FAQ, the number belongs to the application users
+  recognize by name, so **Ebbflow registers once as a product**; self-hosters do not register.
+  - The number is never committed. It is a GitHub environment secret that the release workflow builds
+    into the official Docker image (the approach other open-source FinTS apps use).
+  - The backend reads it from `EBBFLOW_FINTS_PRODUCT_ID`, which the official image sets. People
+    building from source or running a fork set their own registered number.
+  - Library registration numbers (e.g. for `python-fints`) must not be used in production, per the FAQ.
+- FinTS is German-only. It reaches most classic German banks (Sparkassen, Volks- und
+  Raiffeisenbanken, Sparda, DKB, …); neobanks and brokers (N26, Trade Republic, Scalable) mostly do
+  not offer it. The official FinTS bank list is only available to registered products. Users outside
+  Germany are served by PSD2 providers such as Enable Banking (later connector).
 - Trade Republic and Scalable Capital have no official API. Trade Republic goes through `pytr`
   (unofficial, may break); Scalable through a bot or its AI-assistant (MCP) interface, not yet verified.
 - License AGPL-3.0.
