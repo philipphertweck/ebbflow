@@ -1,5 +1,7 @@
 import logging
 import threading
+from collections.abc import Callable
+from typing import Any
 
 
 class SecretScrubber:
@@ -28,22 +30,30 @@ class SecretScrubber:
 scrubber = SecretScrubber()
 
 
-class ScrubbingFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = scrubber.scrub(record.getMessage())
-        record.args = None
-        return True
+_formatter = logging.Formatter()
 
 
-def _add(target: logging.Filterer) -> None:
-    if not any(isinstance(f, ScrubbingFilter) for f in target.filters):
-        target.addFilter(ScrubbingFilter())
+def _scrubbing_factory(old: Callable[..., logging.LogRecord]) -> Callable[..., logging.LogRecord]:
+    def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
+        record = old(*args, **kwargs)
+        try:
+            record.msg = scrubber.scrub(record.getMessage())
+            record.args = None
+        except (TypeError, ValueError, KeyError):
+            pass  # bad format args: leave it to the handler's usual error reporting
+        if record.exc_info and record.exc_info[0] is not None:
+            record.exc_text = scrubber.scrub(_formatter.formatException(record.exc_info))
+            record.exc_info = None
+        if record.stack_info:
+            record.stack_info = scrubber.scrub(record.stack_info)
+        return record
+
+    factory._ebbflow_scrubbing = True  # type: ignore[attr-defined]
+    return factory
 
 
 def install_log_scrubbing() -> None:
-    root = logging.getLogger()
-    _add(root)
-    for h in root.handlers:
-        _add(h)
-    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
-        _add(logging.getLogger(name))
+    """Scrub at record creation so no logger, handler or formatter can bypass it. Idempotent."""
+    current = logging.getLogRecordFactory()
+    if not getattr(current, "_ebbflow_scrubbing", False):
+        logging.setLogRecordFactory(_scrubbing_factory(current))
