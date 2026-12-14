@@ -11,6 +11,7 @@ const editing = ref<AccountOut | null>(null)
       <li
         v-for="a in accounts"
         :key="a.id"
+        :data-testid="`account-${a.id}`"
         class="flex items-center justify-between rounded-lg border border-default p-4"
       >
         <div>

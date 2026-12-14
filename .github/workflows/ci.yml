@@ -84,6 +84,9 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    # Job-wide: health.spec restarts the backend through docker compose, which must keep the demo bank on.
+    env:
+      EBBFLOW_ENABLE_DEMO_CONNECTOR: "true"
     steps:
       - uses: actions/checkout@v4
       - run: scripts/check-compose-ports.sh
