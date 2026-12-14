@@ -54,7 +54,7 @@ test('connect the demo bank and sync, with a reload during the approval', async 
 
   // The dialog resumes the live run by itself after a reload.
   await page.reload()
-  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page)).toContainText(`Sync ${label}`)
   await expect(dialog(page).getByText(/Enter the TAN/)).toBeVisible()
   await answerTan(page)
   await expect(dialog(page).getByText(/4 accounts/)).toBeVisible()

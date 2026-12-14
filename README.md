@@ -49,7 +49,7 @@ Tests and checks (from the repository root):
 The e2e suite needs the full compose stack with the demo bank switched on
 (`EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d --wait`) and no local uvicorn on
 port 8010. It stops and restarts the compose `db` and `backend` containers while it runs.
-Export the same variable in the shell that runs `pnpm test:e2e`: the suite restarts the backend through
+Export the same variable in the shell that runs `pnpm test:e2e` (or put it in `.env`, which compose reads too): the suite restarts the backend through
 `docker compose`, which would otherwise bring it back with the demo bank off. `pnpm test:e2e` also
 writes demo connections, accounts and transactions into the running stack's database, so run it
 against a dev stack, not one that holds your real bank data.
@@ -92,7 +92,7 @@ Backend and frontend only answer to known host names. To open Ebbflow under anot
 name or IP), add that name to both, in `.env`:
 
 ```sh
-EBBFLOW_ALLOWED_HOSTS=localhost,127.0.0.1,backend,my-host   # backend; keep `backend`
+EBBFLOW_ALLOWED_HOSTS=localhost,127.0.0.1,backend,my-host   # backend; keep `127.0.0.1` (healthcheck) and `backend` (proxy)
 NUXT_ALLOWED_HOSTS=localhost,127.0.0.1,my-host              # frontend
 ```
 

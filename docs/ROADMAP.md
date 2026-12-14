@@ -14,7 +14,7 @@ done when its tests pass in CI.
 | 4 | Categorization | Rule-based categories, rules learned from user corrections, shared default rules for German merchants | planned |
 | 5 | Overviews | Spending per category and month, charts, account balances over time | planned |
 | 6 | Forecasts | Recurring payments (contracts, salary) detected; projected balance for month end and next 3 months | planned |
-| 7 | Login, mobile, remote access | User login, PWA, safe to reach over Tailscale | planned |
+| 7 | Login, mobile, remote access | User login (today there is none: host and origin checks only), PWA, safe to reach over Tailscale | planned |
 | 8 | More connectors and stored credentials | Scalable Capital (bot or MCP), encrypted stored credentials, CSV import | planned |
 
 ## Open prerequisites
@@ -36,7 +36,3 @@ done when its tests pass in CI.
 - camt entries without a status count as booked.
 - MT940 storage period is unknown, so the first 365-day sync is not clamped for those accounts.
 - Other python-fints errors that are not FinTS errors still reach the generic "Unexpected error" path; see what a real run produces.
-
-## Later
-
-- Authentication (the app has no login; host and origin checks only)
