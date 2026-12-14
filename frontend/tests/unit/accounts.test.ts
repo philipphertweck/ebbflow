@@ -32,6 +32,8 @@ describe('ACCOUNT_KIND_LABELS', () => {
 describe('accountNote', () => {
   it('balance only', () => expect(accountNote(acc({ transactions_available: false }))).toBe('balance only'))
   it('no balance', () => expect(accountNote(acc({ balance_available: false }))).toBe('no balance'))
+  it('neither', () =>
+    expect(accountNote(acc({ balance_available: false, transactions_available: false }))).toBe('no data'))
   it('none', () => expect(accountNote(acc())).toBeNull())
 })
 

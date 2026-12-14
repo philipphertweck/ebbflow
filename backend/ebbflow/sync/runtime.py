@@ -1,10 +1,11 @@
 import logging
 import threading
 import time
+import traceback
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ebbflow.connectors.base import ChallengeTimeout, Connector, SyncError
@@ -24,9 +25,22 @@ _ACTIVE = [
 
 
 def _unexpected(exc: BaseException) -> str:
-    # Short on purpose: driver detail lines (e.g. psycopg DETAIL) can carry row values.
-    first = scrubber.scrub((str(exc).splitlines() or [""])[0])
-    return f"Unexpected error: {type(exc).__name__}: {first}"[:500]
+    # Type only: the message of driver errors (SQL, row values) or bank errors can carry data.
+    return f"Unexpected error: {type(exc).__name__}"
+
+
+def _log_failure(what: str, exc: BaseException) -> None:
+    # Type and stack frames, never str(exc) (SQLAlchemy errors embed statement and parameters).
+    log.error(
+        "%s: %s\n%s", what, type(exc).__name__, "".join(traceback.format_tb(exc.__traceback__))
+    )
+
+
+def _duration(seconds: float) -> str:
+    if seconds >= 60 and seconds % 60 == 0:
+        minutes = int(seconds // 60)
+        return f"{minutes} minute" + ("" if minutes == 1 else "s")
+    return f"{seconds:g} second" + ("" if seconds == 1 else "s")
 
 
 class SyncAlreadyRunning(Exception):
@@ -58,7 +72,7 @@ class _Challenge:
         deadline = time.monotonic() + rt._approval_timeout
         while not is_approved():
             if time.monotonic() >= deadline:
-                raise ChallengeTimeout("No approval within 5 minutes")
+                raise ChallengeTimeout(f"No approval within {_duration(rt._approval_timeout)}")
             time.sleep(rt._poll_interval)
         rt._set_status(self._run_id, SyncStatus.RUNNING, None)
 
@@ -75,7 +89,7 @@ class _Challenge:
             live.awaiting_input = False
             answer = live.answer
         if answer is None:
-            raise ChallengeTimeout("No answer within 5 minutes")
+            raise ChallengeTimeout(f"No answer within {_duration(rt._approval_timeout)}")
         rt._set_status(self._run_id, SyncStatus.RUNNING, None)
         return answer
 
@@ -101,15 +115,19 @@ class SyncRuntime:
             connection = session.get(Connection, connection_id)
             if connection is None or connection.connector_id not in self._connectors:
                 raise LookupError(f"unknown connection or connector: {connection_id}")
-            busy = session.scalar(
-                select(SyncRun.id)
-                .where(SyncRun.connection_id == connection_id, SyncRun.status.in_(_ACTIVE))
-                .limit(1)
-            )
-            if busy is not None or any(
-                v.connection_id == connection_id for v in self._live.values()
-            ):
+            if any(v.connection_id == connection_id for v in self._live.values()):
                 raise SyncAlreadyRunning(f"connection {connection_id} is already syncing")
+            # Single worker: _live is authoritative. An active row without a live run is a leftover
+            # (mark_interrupted failed at startup, or the final writes failed); don't block on it.
+            session.execute(
+                update(SyncRun)
+                .where(SyncRun.connection_id == connection_id, SyncRun.status.in_(_ACTIVE))
+                .values(
+                    status=SyncStatus.FAILED.value,
+                    error="Interrupted: the backend restarted",
+                    finished_at=datetime.now(UTC),
+                )
+            )
             run = SyncRun(connection_id=connection_id, status=SyncStatus.RUNNING.value)
             session.add(run)
             session.commit()
@@ -194,11 +212,11 @@ class SyncRuntime:
                     status, message = SyncStatus.DONE, sink.summary()
                 except SyncError as exc:
                     error = scrubber.scrub(str(exc))
-                except Exception as exc:
-                    log.exception("sync run %s failed unexpectedly", run_id)
+                except Exception as exc:  # noqa: BLE001 - logged by _log_failure
+                    _log_failure(f"sync run {run_id} failed unexpectedly", exc)
                     error = _unexpected(exc)
-        except Exception as exc:
-            log.exception("sync run %s failed unexpectedly", run_id)
+        except Exception as exc:  # noqa: BLE001 - logged by _log_failure
+            _log_failure(f"sync run {run_id} failed unexpectedly", exc)
             status, message = SyncStatus.FAILED, None
             error = _unexpected(exc)
         finally:
@@ -207,13 +225,13 @@ class SyncRuntime:
             try:
                 try:
                     self._set_status(run_id, status, message, error, finished=True)
-                except Exception:
-                    log.exception("could not store final status of sync run %s", run_id)
+                except Exception as exc:  # noqa: BLE001 - logged by _log_failure
+                    _log_failure(f"could not store final status of sync run {run_id}", exc)
                     self._set_status(
                         run_id, SyncStatus.FAILED, None, "Could not store result", True
                     )
-            except Exception:
-                log.exception("could not mark sync run %s as failed", run_id)
+            except Exception as exc:  # noqa: BLE001 - logged by _log_failure
+                _log_failure(f"could not mark sync run {run_id} as failed", exc)
             finally:
                 for value in secret_values:
                     scrubber.unregister(value)

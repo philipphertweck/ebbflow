@@ -22,6 +22,7 @@ _fints_log.setLevel(logging.CRITICAL + 1)
 _fints_log.propagate = False
 
 APPROVAL_MESSAGE = "Please approve in the DKB app"
+_MAX_BANK_TEXT = 200
 Approve = Callable[[str, Callable[[], bool]], None]
 
 
@@ -55,9 +56,26 @@ class _Session:
     def __init__(self, client: Any, approve: Approve) -> None:
         self._client = client
         self._approve = approve
+        self._rejection: str | None = None
+
+    def record(self, _segment: Any, response: Any) -> None:
+        """python-fints response callback. python-fints swallows most 9xxx errors (the resume
+        functions return []/None), so note them here. Only code and text, never `parameters`."""
+        code = str(response.code)
+        if code.startswith("9"):
+            self._rejection = f"{code} {str(response.text)[:_MAX_BANK_TEXT]}"
+
+    def _check(self) -> None:
+        if self._rejection is not None:
+            raise SyncError(f"DKB rejected the request: {self._rejection}")
 
     def resolve(self, response: Any) -> Any:
         """Poll a decoupled TAN challenge until approved; returns the resumed result."""
+        result = self._resolve(response)
+        self._check()
+        return result
+
+    def _resolve(self, response: Any) -> Any:
         if not isinstance(response, NeedTANResponse):
             return response
         if not response.decoupled:
@@ -126,6 +144,23 @@ class _Session:
         return [row for xml in booked for row in rows_from_camt(xml)]
 
 
+def _select_tan_medium(client: Any) -> None:
+    """Mirrors fints.utils.minimal_interactive_cli_bootstrap; must run before the standing dialog."""
+    if client.selected_tan_medium is not None or not client.is_tan_media_required():
+        return
+    result = client.get_tan_media()  # None without a HITAB answer, else (usage option, media)
+    media = [] if result is None else list(result[1])
+    if len(media) == 1:
+        client.set_tan_medium(media[0])
+    elif media:
+        names = ", ".join(str(m.tan_medium_name) for m in media)
+        raise SyncError(f"DKB offers several TAN media, Ebbflow cannot choose: {names}")
+    else:
+        client.selected_tan_medium = ""  # as the library does when the bank lists none
+    # get_tan_media() opens its own dialog, whose challenge would otherwise be polled later.
+    client.init_tan_response = None
+
+
 @contextmanager
 def _open(
     blz: str, url: str, login: str, pin: str, product_id: str, approve: Approve
@@ -133,8 +168,12 @@ def _open(
     client = FinTS3PinTanClient(blz, login, pin, url, product_id=product_id)
     client.fetch_tan_mechanisms()
     client.set_tan_mechanism(choose_tan_mechanism(client.get_tan_mechanisms()))
+    _select_tan_medium(client)
+    session = _Session(client, approve)
+    # After the setup calls above (the library tolerates 9xxx there); dialog init and end use
+    # internal sends, which never reach callbacks.
+    client.add_response_callback(session.record)
     with client:  # __enter__ returns None; keep using `client`
-        session = _Session(client, approve)
         session.resolve(client.init_tan_response)
         yield session
 

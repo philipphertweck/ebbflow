@@ -4,9 +4,11 @@ from datetime import date, timedelta
 
 from fints.exceptions import (
     FinTSClientPINError,
+    FinTSClientTemporaryAuthError,
     FinTSConnectionError,
     FinTSDialogInitError,
     FinTSError,
+    FinTSSCARequiredError,
 )
 
 from ebbflow.config import Settings
@@ -66,6 +68,13 @@ class DkbConnector:
                 self._sync_accounts(session, since_for, sink)
         except SyncError:
             raise
+        except FinTSClientTemporaryAuthError:
+            raise SyncError(
+                "DKB has temporarily locked the login (too many attempts?) "
+                "- unlock it in the DKB app or online banking"
+            ) from None
+        except FinTSSCARequiredError:
+            raise SyncError("DKB requires a strong authentication that was not completed") from None
         except (FinTSClientPINError, FinTSDialogInitError):
             raise SyncError("DKB rejected the login (check login name and PIN)") from None
         except FinTSConnectionError:

@@ -81,6 +81,7 @@ def since_for(session: Session, account_id: int | None, today: date) -> date:
         latest = session.scalar(
             select(func.max(Transaction.booking_date)).where(Transaction.account_id == account_id)
         )
+    floor = today - timedelta(days=FIRST_SYNC_DAYS)  # banks keep ~a year; don't ask for more
     if latest is None:
-        return today - timedelta(days=FIRST_SYNC_DAYS)
-    return latest - timedelta(days=RESYNC_OVERLAP_DAYS)
+        return floor
+    return max(latest - timedelta(days=RESYNC_OVERLAP_DAYS), floor)

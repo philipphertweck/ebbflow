@@ -5,7 +5,11 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from fints.exceptions import FinTSClientPINError
+from fints.exceptions import (
+    FinTSClientPINError,
+    FinTSClientTemporaryAuthError,
+    FinTSSCARequiredError,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -255,3 +259,30 @@ def test_raw_fints_errors_mapped_and_not_leaked(
         assert row.error == message
         assert SENTINEL not in f"{row.error}{row.message}"
     assert SENTINEL not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("exc", "message"),
+    [
+        (
+            FinTSClientTemporaryAuthError("locked"),
+            (
+                "DKB has temporarily locked the login (too many attempts?) "
+                "- unlock it in the DKB app or online banking"
+            ),
+        ),
+        (
+            FinTSSCARequiredError("sca"),
+            "DKB requires a strong authentication that was not completed",
+        ),
+    ],
+)
+def test_lock_and_sca_errors_mapped(exc: Exception, message: str) -> None:
+    @contextmanager
+    def failing(**kw: Any) -> Iterator[FakeSession]:
+        raise exc
+        yield FakeSession([])  # pragma: no cover
+
+    with pytest.raises(SyncError) as err:
+        run(connector(failing), Sink())
+    assert str(err.value) == message

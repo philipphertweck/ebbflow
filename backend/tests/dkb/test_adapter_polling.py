@@ -9,9 +9,15 @@ from typing import Any, ClassVar
 import pytest
 from fints.client import FinTSOperations, NeedTANResponse
 from fints.models import SEPAAccount
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
 
+from ebbflow.config import Settings
 from ebbflow.connectors.base import SyncError
 from ebbflow.connectors.dkb import adapter
+from ebbflow.connectors.dkb.connector import DkbConnector
+from ebbflow.models.banking import Account, BalanceSnapshot, Connection, SyncRun
+from ebbflow.sync.runtime import SyncRuntime
 
 
 class Need(NeedTANResponse):  # type: ignore[misc]  # fints is untyped (Any)
@@ -20,7 +26,10 @@ class Need(NeedTANResponse):  # type: ignore[misc]  # fints is untyped (Any)
 
 
 IBAN = "DE00000000000000000001"
+IBAN2 = "DE00000000000000000002"
 SEPA = SEPAAccount(IBAN, "DEMODEXXXXX", "123", None, "12030000")
+SEPA2 = SEPAAccount(IBAN2, "DEMODEXXXXX", "456", None, "12030000")
+SENTINEL = "PARAM-SENTINEL-4711"
 OPS = {
     FinTSOperations.GET_BALANCE: True,
     FinTSOperations.GET_TRANSACTIONS: True,
@@ -38,6 +47,12 @@ class FakeClient:
     decoupled = True
     xml_result: ClassVar[Any] = None
     ops: ClassVar[dict[Any, bool]] = OPS
+    two_accounts = False
+    reject_iban = IBAN
+    # operation -> (code, text): the fake bank answers it with that 9xxx and a fall-through result
+    reject: ClassVar[dict[str, tuple[str, str]]] = {}
+    media_required = False
+    media: ClassVar[Any] = []  # what get_tan_media() returns as list; None = no HITAB segment
 
     def __init__(self, blz: str, login: str, pin: str, url: str, **kw: Any) -> None:
         self.args = (blz, login, pin, url, kw)
@@ -46,6 +61,8 @@ class FakeClient:
         self.issued: list[Any] = []
         self.calls: list[str] = []
         self.mech: str | None = None
+        self.selected_tan_medium: str | None = None
+        self.callbacks: list[Callable[[Any, Any], None]] = []
         self.bpd = SimpleNamespace(find_segment_first=lambda _n: None)
         FakeClient.instances.append(self)
 
@@ -57,6 +74,30 @@ class FakeClient:
 
     def set_tan_mechanism(self, sf: str) -> None:
         self.mech = sf
+
+    def add_response_callback(self, cb: Callable[[Any, Any], None]) -> None:
+        self.callbacks.append(cb)
+
+    def fire(self, code: str, text: str) -> None:
+        """Like python-fints: every response line goes to the callbacks as (segment, response)."""
+        response = SimpleNamespace(code=code, text=text, parameters=[SENTINEL])
+        for cb in self.callbacks:
+            cb(None, response)
+
+    def reject_if(self, op: str) -> None:
+        if op in FakeClient.reject:
+            self.fire(*FakeClient.reject[op])
+
+    def is_tan_media_required(self) -> bool:
+        return FakeClient.media_required
+
+    def get_tan_media(self) -> Any:
+        self.calls.append("get_tan_media")
+        self.init_tan_response = Need()  # a closed dialog's challenge, as the library leaves it
+        return None if FakeClient.media is None else ("usage", FakeClient.media)
+
+    def set_tan_medium(self, medium: Any) -> None:
+        self.selected_tan_medium = medium.tan_medium_name
 
     def __enter__(self) -> None:
         self.calls.append("enter")
@@ -72,6 +113,8 @@ class FakeClient:
         self.calls.append("send_tan")
         assert not self.issued or resp is self.issued[-1]  # the stored response is polled next
         left = getattr(resp, "left", 2) - 1
+        if left <= 0:
+            self.reject_if("send_tan")
         if left > 0:
             new = Need()
             new.left = left
@@ -80,21 +123,21 @@ class FakeClient:
         return FakeClient.xml_result if FakeClient.xml_result is not None else []
 
     def get_information(self) -> dict[str, Any]:
-        return {
-            "accounts": [
-                {
-                    "iban": IBAN,
-                    "account_number": "123",
-                    "type": 1,
-                    "currency": "EUR",
-                    "product_name": "Demo Girokonto",
-                    "supported_operations": FakeClient.ops,
-                }
-            ]
-        }
+        accounts = [
+            {
+                "iban": iban,
+                "account_number": number,
+                "type": 1,
+                "currency": "EUR",
+                "product_name": "Demo Girokonto",
+                "supported_operations": FakeClient.ops,
+            }
+            for iban, number in ([(IBAN, "123")] + ([(IBAN2, "456")] * FakeClient.two_accounts))
+        ]
+        return {"accounts": accounts}
 
     def get_sepa_accounts(self) -> list[SEPAAccount]:
-        return [SEPA]
+        return [SEPA, SEPA2] if FakeClient.two_accounts else [SEPA]
 
     def get_transactions_xml(self, a: SEPAAccount, s: date, e: date) -> Any:
         self.calls.append("get_transactions_xml")
@@ -108,6 +151,9 @@ class FakeClient:
         return result
 
     def get_balance(self, a: SEPAAccount) -> Any:
+        if "get_balance" in FakeClient.reject:
+            self.reject_if("get_balance")
+            return None
         return SimpleNamespace(amount=SimpleNamespace(amount=Decimal("5.00")))
 
     def get_transactions(
@@ -115,6 +161,9 @@ class FakeClient:
     ) -> Any:
         assert include_pending is False
         self.calls.append("get_transactions")
+        if "get_transactions" in FakeClient.reject and a.iban == FakeClient.reject_iban:
+            self.reject_if("get_transactions")
+            return []
         if FakeClient.tx_polls:
             FakeClient.tx_polls = 0
             return Need()
@@ -129,6 +178,11 @@ def fake_client(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeClient.decoupled = True
     FakeClient.xml_result = None
     FakeClient.ops = OPS
+    FakeClient.two_accounts = False
+    FakeClient.reject = {}
+    FakeClient.reject_iban = IBAN
+    FakeClient.media_required = False
+    FakeClient.media = []
     monkeypatch.setattr(adapter, "FinTS3PinTanClient", FakeClient)
 
 
@@ -225,3 +279,124 @@ def test_fints_debug_logging_suppressed(caplog: pytest.LogCaptureFixture) -> Non
 def test_approve_returning_without_approval_raises() -> None:
     with pytest.raises(SyncError, match="No approval"), open_it(lambda _m, _p: None):
         pass
+
+
+def test_rejected_transactions_fail_without_bank_parameters() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.reject = {"get_transactions": ("9210", "Konto gesperrt")}
+    with open_it(lambda _m, _p: None) as s:
+        [a] = s.accounts()
+        with pytest.raises(SyncError) as err:
+            s.transactions(a, date(2026, 1, 1), date(2026, 1, 2))
+    assert str(err.value) == "DKB rejected the request: 9210 Konto gesperrt"
+    assert SENTINEL not in str(err.value)
+
+
+def test_rejected_balance_fails() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.reject = {"get_balance": ("9800", "Auftrag abgelehnt")}
+    with open_it(lambda _m, _p: None) as s:
+        [a] = s.accounts()
+        with pytest.raises(SyncError, match="rejected the request: 9800 Auftrag abgelehnt"):
+            s.balance(a)
+
+
+def test_declined_approval_during_transactions_fails() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.tx_polls = 1
+    FakeClient.reject = {"send_tan": ("9050", "TAN abgelehnt")}
+    _, approve = approve_collector()
+    with open_it(approve) as s:
+        [a] = s.accounts()
+        with pytest.raises(SyncError, match="rejected the request: 9050 TAN abgelehnt"):
+            s.transactions(a, date(2026, 1, 1), date(2026, 1, 2))
+
+
+def test_declined_approval_at_login_fails() -> None:
+    FakeClient.reject = {"send_tan": ("9050", "TAN abgelehnt")}
+    _, approve = approve_collector()
+    with pytest.raises(SyncError, match="rejected the request: 9050"), open_it(approve):
+        pass
+
+
+def test_rejection_reports_last_code_truncated_and_ignores_warnings() -> None:
+    FakeClient.init_polls = 0
+    with open_it(lambda _m, _p: None) as s:
+        client = FakeClient.instances[0]
+        client.fire("3050", "UPD nicht mehr aktuell")  # a warning is not a rejection
+        assert s.accounts()
+        client.fire("9050", "Die Nachricht enthaelt Fehler")
+        client.fire("9210", "x" * 500)
+        with pytest.raises(SyncError) as err:
+            s.max_history_days()
+            [a] = s.accounts()
+            s.balance(a)
+    assert str(err.value) == "DKB rejected the request: 9210 " + "x" * 200
+
+
+def test_rejected_transactions_keep_earlier_accounts_stored(
+    committed_db: sessionmaker[Session],
+) -> None:
+    FakeClient.init_polls = 0
+    FakeClient.two_accounts = True
+    FakeClient.reject_iban = IBAN2
+    FakeClient.reject = {"get_transactions": ("9210", "Konto gesperrt")}
+    with committed_db() as s:
+        conn = Connection(connector_id="dkb", label="t", fields={"login": "demo"})
+        s.add(conn)
+        s.commit()
+        conn_id = conn.id
+    connector = DkbConnector(Settings(fints_product_id="P", enable_demo_connector=False))
+    rt = SyncRuntime(committed_db, {"dkb": connector}, approval_timeout=1, poll_interval=0.01)
+    run_id = rt.start(conn_id, {"pin": "12345"})
+    rt.join(run_id, 5)
+    with committed_db() as s:
+        run = s.get(SyncRun, run_id)
+        assert run is not None
+        assert (run.status, run.error) == (
+            "failed",
+            "DKB rejected the request: 9210 Konto gesperrt",
+        )
+        assert len(s.scalars(select(Account)).all()) == 2
+        assert len(s.scalars(select(BalanceSnapshot)).all()) == 2
+
+
+class Medium:
+    def __init__(self, name: str) -> None:
+        self.tan_medium_name = name
+
+
+def test_no_media_needed_skips_media_lookup() -> None:
+    FakeClient.init_polls = 0
+    with open_it(lambda _m, _p: None):
+        pass
+    assert "get_tan_media" not in FakeClient.instances[0].calls
+
+
+def test_single_medium_is_selected_before_the_dialog_and_stale_challenge_dropped() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.media_required = True
+    FakeClient.media = [Medium("iPhone")]
+    with open_it(lambda _m, _p: None):
+        pass
+    client = FakeClient.instances[0]
+    assert client.selected_tan_medium == "iPhone"
+    assert client.calls == ["get_tan_media", "enter", "exit"]  # stale challenge never polled
+
+
+@pytest.mark.parametrize("media", [[], None])
+def test_no_media_listed_uses_empty_name(media: Any) -> None:
+    FakeClient.init_polls = 0
+    FakeClient.media_required = True
+    FakeClient.media = media
+    with open_it(lambda _m, _p: None):
+        pass
+    assert FakeClient.instances[0].selected_tan_medium == ""
+
+
+def test_several_media_fail_naming_them() -> None:
+    FakeClient.media_required = True
+    FakeClient.media = [Medium("iPhone"), Medium("iPad")]
+    with pytest.raises(SyncError, match="iPhone, iPad"), open_it(lambda _m, _p: None):
+        pass
+    assert "enter" not in FakeClient.instances[0].calls

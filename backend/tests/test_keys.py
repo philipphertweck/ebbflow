@@ -40,3 +40,17 @@ def test_key_format_is_pinned() -> None:
         assign_keys([_row()])[0][0]
         == "f44d64365378f28998c8cc1929111e0a80ece7cfdbe391bca58ea55bfbc1ba63"
     )
+
+
+def test_repeated_bank_id_is_hashed_and_both_rows_get_distinct_keys() -> None:
+    rows = [_row("-1.00", "REF1"), _row("-2.00", "REF1"), _row("-3.00", "OTHER")]
+    keys = [k for k, _ in assign_keys(rows)]
+    assert keys[2] == "OTHER"
+    assert "REF1" not in keys[:2] and len(set(keys)) == 3
+    assert keys == [k for k, _ in assign_keys(rows)]
+
+
+def test_placeholder_bank_ids_fall_back_to_hash() -> None:
+    hashed = assign_keys([_row()])[0][0]
+    for placeholder in ["NONREF", "nonref", "NOTPROVIDED", "Not Provided", "-", "", "  "]:
+        assert assign_keys([_row(bank_id=placeholder)])[0][0] == hashed, placeholder

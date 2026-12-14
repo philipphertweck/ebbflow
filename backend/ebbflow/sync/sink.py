@@ -20,7 +20,6 @@ class DbSink:
         self._connection_id = connection_id
         self._account_ids: dict[str, int] = {}
         self._infos: list[AccountInfo] = []
-        self._balance_only: set[str] = set()
         self._new_transactions = 0
         self._notes: list[str] = []
 
@@ -40,8 +39,6 @@ class DbSink:
         account = self._session.get(Account, account_id)
         assert account is not None
         account.transactions_available = available
-        if not available:
-            self._balance_only.add(external_id)
         self._session.commit()
 
     def note(self, text: str) -> None:
@@ -62,7 +59,9 @@ class DbSink:
             _plural(len(self._infos), "account"),
             _plural(self._new_transactions, "new transaction"),
         ]
-        balance_only = len(self._balance_only)
+        balance_only = sum(
+            1 for i in self._infos if i.supports_balance and not i.supports_transactions
+        )
         no_balance = sum(1 for i in self._infos if not i.supports_balance)
         if balance_only:
             parts.append(f"{_plural(balance_only, 'account')} balance only")

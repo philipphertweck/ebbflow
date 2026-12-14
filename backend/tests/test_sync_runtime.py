@@ -19,6 +19,7 @@ from ebbflow.sync.runtime import (
     NoPendingQuestion,
     SyncAlreadyRunning,
     SyncRuntime,
+    _duration,
     mark_interrupted,
 )
 from ebbflow.sync.sink import DbSink
@@ -134,7 +135,7 @@ def test_ask_timeout_fails_run(
     join(rt, run_id)
     run = run_row(committed_db, run_id)
     assert run.status == "failed"
-    assert run.error == "No answer within 5 minutes"
+    assert run.error == "No answer within 0.5 seconds"
 
 
 def test_answer_without_question_raises(
@@ -168,14 +169,49 @@ def test_second_start_raises_already_running(
     join(rt, rt.start(conn_id, {}))  # allowed again once finished
 
 
-def test_stale_db_row_blocks_start(
+def test_stale_db_row_is_failed_and_does_not_block_start(
     committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
 ) -> None:
     with committed_db() as s:
-        s.add(SyncRun(connection_id=conn_id, status="running"))
+        stale = SyncRun(connection_id=conn_id, status="running")
+        finished = SyncRun(connection_id=conn_id, status="done", message="kept")
+        s.add_all([stale, finished])
         s.commit()
+        stale_id, finished_id = stale.id, finished.id
+    rt = make_runtime(FakeConnector())
+    run_id = rt.start(conn_id, {})
+    join(rt, run_id)
+    assert run_row(committed_db, run_id).status == "done"
+    old = run_row(committed_db, stale_id)
+    assert (old.status, old.error) == ("failed", "Interrupted: the backend restarted")
+    assert old.finished_at is not None
+    assert (
+        run_row(committed_db, finished_id).status,
+        run_row(committed_db, finished_id).message,
+    ) == (
+        "done",
+        "kept",
+    )
+
+
+def test_live_run_still_blocks_even_with_stale_row(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    gate = threading.Event()
+    rt = make_runtime(FakeConnector(approval_gate=gate))
+    run_id = rt.start(conn_id, {})
     with pytest.raises(SyncAlreadyRunning):
-        make_runtime(FakeConnector()).start(conn_id, {})
+        rt.start(conn_id, {})
+    assert run_row(committed_db, run_id).status != "failed"  # the live run was left alone
+    gate.set()
+    join(rt, run_id)
+
+
+def test_approval_timeout_message_is_derived() -> None:
+    assert _duration(300) == "5 minutes"
+    assert _duration(60) == "1 minute"
+    assert _duration(0.5) == "0.5 seconds"
+    assert _duration(1) == "1 second"
 
 
 def test_unknown_connection_raises_lookup_error(make_runtime: Callable[..., SyncRuntime]) -> None:
@@ -201,7 +237,7 @@ def test_unexpected_error_is_prefixed(
     rt = make_runtime(FakeConnector(fail_on_account=0, fail_with=ValueError("bad")))
     run_id = rt.start(conn_id, {})
     join(rt, run_id)
-    assert run_row(committed_db, run_id).error == "Unexpected error: ValueError: bad"
+    assert run_row(committed_db, run_id).error == "Unexpected error: ValueError"
 
 
 def test_secret_never_stored(
@@ -221,7 +257,7 @@ def test_secret_never_stored(
     rt2 = make_runtime(FakeConnector(fail_on_account=0, fail_with=ValueError(f"crash {secret}")))
     run2 = rt2.start(conn_id, {"pin": secret})
     join(rt2, run2)
-    assert run_row(committed_db, run2).error == "Unexpected error: ValueError: crash ***"
+    assert run_row(committed_db, run2).error == "Unexpected error: ValueError"
     with committed_db() as s:
         for table in s.execute(
             text("select tablename from pg_tables where schemaname='public'")
@@ -229,7 +265,7 @@ def test_secret_never_stored(
             dump = s.execute(text(f'select t::text from "{table}" t')).scalars().all()
             assert not any(secret in row for row in dump), table
     assert secret not in caplog.text
-    assert "Traceback" in caplog.text  # the unexpected error was logged, scrubbed
+    assert "ValueError" in caplog.text and "fakes.py" in caplog.text  # type + frames
 
 
 def test_mark_interrupted(committed_db: sessionmaker[Session], conn_id: int) -> None:
@@ -279,10 +315,12 @@ def test_summary_variants(committed_db: sessionmaker[Session], conn_id: int) -> 
         sink.transactions("b", [], False)  # bank refused transactions
         sink.account(info("c", balance=False))
         sink.transactions("c", [], True)
+        sink.account(info("d", balance=False, tx=False))  # nothing at all: not "balance only"
+        sink.transactions("d", [], False)
         sink.note("Credit card skipped.")
         assert sink.summary() == (
-            "3 accounts, 1 new transaction, 1 account balance only, "
-            "1 account without balance. Credit card skipped."
+            "4 accounts, 1 new transaction, 1 account balance only, "
+            "2 accounts without balance. Credit card skipped."
         )
 
 
@@ -323,8 +361,12 @@ def test_status_text_is_scrubbed_mid_run_and_after(
 
 
 def test_db_error_does_not_leak_row_values(
-    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+    committed_db: sessionmaker[Session],
+    conn_id: int,
+    make_runtime: Callable[..., SyncRuntime],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    caplog.set_level(logging.DEBUG)
     sentinel = "SENTINEL-IBAN-DE00"
     rt = make_runtime(FakeConnector(bad_row_purpose=sentinel))
     run_id = rt.start(conn_id, {})
@@ -332,5 +374,7 @@ def test_db_error_does_not_leak_row_values(
     run = run_row(committed_db, run_id)
     assert run.status == "failed"
     assert (run.error or "").startswith("Unexpected error: ")
+    assert run.error == "Unexpected error: DataError"
     assert sentinel not in (run.error or "")
-    assert len(run.error or "") <= 500
+    assert sentinel not in caplog.text  # SQLAlchemy puts statement and parameters in str(exc)
+    assert "DataError" in caplog.text

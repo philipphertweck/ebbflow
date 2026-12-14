@@ -17,6 +17,7 @@ export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
 }
 
 export function accountNote(a: AccountOut): string | null {
+  if (!a.balance_available && !a.transactions_available) return 'no data'
   if (!a.transactions_available) return 'balance only'
   if (!a.balance_available) return 'no balance'
   return null
