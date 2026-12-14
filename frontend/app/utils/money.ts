@@ -1,10 +1,12 @@
+import { intlLocale } from '~/utils/i18n'
+
 // Display only: the decimal string is converted to a Number for formatting, never for arithmetic.
-export function formatMoney(amount: string, currency: string): string {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(Number(amount))
+export function formatMoney(amount: string, currency: string, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), { style: 'currency', currency }).format(Number(amount))
 }
 
-// "2026-12-13" -> "13.12.2026". Date part only, so no timezone shift.
-export function formatBalanceDate(iso: string): string {
+// "2026-12-13" -> "13.12.2026" (de) / "13/12/2026" (en). Date part only, so no timezone shift.
+export function formatBalanceDate(iso: string, locale: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-')
-  return `${d}.${m}.${y}`
+  return locale === 'en' ? `${d}/${m}/${y}` : `${d}.${m}.${y}`
 }

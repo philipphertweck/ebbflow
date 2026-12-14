@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { locale } = useI18n()
 const PAGE = 50
 const ALL = 'all'
 const { data: accounts } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
@@ -44,12 +45,12 @@ watch(accountId, () => (offset.value = 0))
       </thead>
       <tbody>
         <tr v-for="t in page.items" :key="t.id" class="border-t border-default">
-          <td class="py-2">{{ formatBalanceDate(t.booking_date) }}</td>
+          <td class="py-2">{{ formatBalanceDate(t.booking_date, locale) }}</td>
           <td>{{ t.account_name }}</td>
           <td>{{ t.counterparty_name ?? '' }}</td>
           <td>{{ t.purpose ?? '' }}</td>
           <td class="text-right" :class="{ 'text-red-600': t.amount.startsWith('-') }">
-            {{ formatMoney(t.amount, t.currency) }}
+            {{ formatMoney(t.amount, t.currency, locale) }}
           </td>
         </tr>
       </tbody>

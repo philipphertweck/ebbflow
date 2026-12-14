@@ -1,0 +1,4 @@
+{
+  "nav": { "status": "Status", "connections": "Verbindungen", "accounts": "Konten", "transactions": "Umsätze" },
+  "lang": { "de": "Deutsch", "en": "English" }
+}

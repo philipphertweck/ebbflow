@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { data: accounts, refresh } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
+const { locale } = useI18n()
 const editing = ref<AccountOut | null>(null)
 </script>
 
@@ -22,9 +23,9 @@ const editing = ref<AccountOut | null>(null)
         </div>
         <div class="flex items-center gap-4">
           <div class="text-right">
-            <div class="font-semibold">{{ a.balance === null ? '–' : formatMoney(a.balance, a.currency) }}</div>
+            <div class="font-semibold">{{ a.balance === null ? '–' : formatMoney(a.balance, a.currency, locale) }}</div>
             <div v-if="a.balance !== null && a.balance_date" class="text-xs text-muted">
-              as of {{ formatBalanceDate(a.balance_date) }}
+              as of {{ formatBalanceDate(a.balance_date, locale) }}
             </div>
           </div>
           <UButton variant="outline" @click="editing = a">Edit</UButton>
