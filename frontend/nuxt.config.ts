@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     // Overridden by NUXT_BACKEND_URL
-    backendUrl: 'http://127.0.0.1:8010'
+    backendUrl: 'http://127.0.0.1:8010',
+    // Hosts the browser may use (DNS-rebinding guard); overridden by NUXT_ALLOWED_HOSTS
+    allowedHosts: 'localhost,127.0.0.1'
   }
 })

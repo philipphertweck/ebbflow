@@ -1,0 +1,70 @@
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any
+
+
+class AccountKind(StrEnum):
+    CURRENT = "current"
+    CREDIT_CARD = "credit_card"
+    INSTANT_SAVINGS = "instant_savings"
+    FIXED_TERM = "fixed_term"
+    SAVINGS = "savings"
+    LOAN = "loan"
+    DEPOT = "depot"
+    OTHER = "other"
+
+
+class SyncStatus(StrEnum):
+    RUNNING = "running"
+    AWAITING_APPROVAL = "awaiting_approval"
+    AWAITING_INPUT = "awaiting_input"
+    DONE = "done"
+    FAILED = "failed"
+
+
+# FinTS account type ranges (inclusive) -> kind.
+_FINTS_RANGES: tuple[tuple[int, int, AccountKind], ...] = (
+    (1, 9, AccountKind.CURRENT),
+    (10, 19, AccountKind.INSTANT_SAVINGS),
+    (20, 29, AccountKind.FIXED_TERM),
+    (30, 39, AccountKind.DEPOT),
+    (40, 49, AccountKind.LOAN),
+    (50, 59, AccountKind.CREDIT_CARD),
+    (60, 69, AccountKind.DEPOT),
+    (70, 79, AccountKind.SAVINGS),
+)
+
+
+def kind_from_fints_type(code: int | None) -> AccountKind:
+    if code is not None:
+        for low, high, kind in _FINTS_RANGES:
+            if low <= code <= high:
+                return kind
+    return AccountKind.OTHER
+
+
+@dataclass(frozen=True)
+class AccountInfo:
+    external_id: str
+    bank_name: str
+    kind: AccountKind
+    currency: str
+    supports_balance: bool
+    supports_transactions: bool
+
+
+@dataclass(frozen=True)
+class TransactionRow:
+    booking_date: date
+    value_date: date | None
+    amount: Decimal
+    currency: str
+    counterparty_name: str | None
+    counterparty_iban: str | None
+    purpose: str | None
+    # Must be JSON-safe: str, int/float, bool, None, list, dict only (no Decimal or date;
+    # connectors stringify those).
+    raw: dict[str, Any]
+    bank_id: str | None = None

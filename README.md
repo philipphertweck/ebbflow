@@ -5,7 +5,7 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is next; see [docs/ROADMAP.md](docs/ROADMAP.md). No bank connectors yet.
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
@@ -46,8 +46,13 @@ Tests and checks (from the repository root):
 (cd frontend && pnpm test:e2e)
 ```
 
-The e2e suite needs the full compose stack (`docker compose up --build -d --wait`) and no local
-uvicorn on port 8010. It stops and restarts the compose `db` and `backend` containers while it runs.
+The e2e suite needs the full compose stack with the demo bank switched on
+(`EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d --wait`) and no local uvicorn on
+port 8010. It stops and restarts the compose `db` and `backend` containers while it runs.
+Export the same variable in the shell that runs `pnpm test:e2e` (or put it in `.env`, which compose reads too): the suite restarts the backend through
+`docker compose`, which would otherwise bring it back with the demo bank off. `pnpm test:e2e` also
+writes demo connections, accounts and transactions into the running stack's database, so run it
+against a dev stack, not one that holds your real bank data.
 
 The frontend's API types are generated from the backend's OpenAPI schema. After changing an
 endpoint, regenerate and commit both files:
@@ -61,6 +66,39 @@ CI fails when they are out of date.
 
 Ebbflow has no login yet, so every published port is bound to `127.0.0.1` only. Keep it that way
 until authentication exists (`scripts/check-compose-ports.sh` enforces it for the compose file).
+
+## Connecting a bank
+
+Open the app on http://127.0.0.1:3000, go to **Connections**, choose **Connect a bank** and pick DKB.
+Enter your login name once; the PIN is asked for on every sync and never stored. Then press **Sync**.
+
+- **FinTS product number.** DKB only talks to registered FinTS products. Put your product number in
+  a `.env` file next to `docker-compose.yml` (it is git-ignored, never commit it):
+  `EBBFLOW_FINTS_PRODUCT_ID=<your product number>`. Without it a DKB sync fails with a clear message.
+- **Approvals.** Each sync needs two approvals in the DKB app (login and transactions). Approve each
+  within 5 minutes, otherwise the sync stops and you can start it again. The dialog resumes if you
+  reload the page.
+- **Accounts.** Giro, credit card, Tagesgeld and Festgeld should appear on **Accounts**. Festgeld may
+  show as "balance only" when the bank offers no transactions for it. You can rename an account and
+  set its kind (a kind you set is kept on later syncs). Re-syncing never creates duplicate transactions.
+- **Demo bank.** To try Ebbflow without a bank, start the stack with
+  `EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d` (or put it in `.env`). The demo
+  bank accepts any PIN except `0000` (wrong PIN), approves itself after 3 seconds and takes any
+  6 digits as the TAN.
+
+### Opening Ebbflow under another name
+
+Backend and frontend only answer to known host names. To open Ebbflow under another name (a LAN
+name or IP), add that name to both, in `.env`:
+
+```sh
+EBBFLOW_ALLOWED_HOSTS=localhost,127.0.0.1,backend,my-host   # backend; keep `127.0.0.1` (healthcheck) and `backend` (proxy)
+NUXT_ALLOWED_HOSTS=localhost,127.0.0.1,my-host              # frontend
+```
+
+You also have to publish the ports beyond `127.0.0.1` yourself, which is not recommended before
+authentication exists. Why the checks: Ebbflow has no login yet, so without them a website you visit
+could reach your local Ebbflow through your browser (DNS rebinding) and read your accounts.
 
 ## License
 

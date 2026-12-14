@@ -1,0 +1,46 @@
+import type { components } from '~/types/api'
+
+export type SyncRunOut = components['schemas']['SyncRunOut']
+export type SyncStatus = components['schemas']['SyncStatus']
+export type ConnectionOut = components['schemas']['ConnectionOut']
+
+export function isLive(status: SyncStatus): boolean {
+  return status === 'running' || status === 'awaiting_approval' || status === 'awaiting_input'
+}
+
+export function liveRun(conn: ConnectionOut): SyncRunOut | null {
+  return conn.last_run && isLive(conn.last_run.status) ? conn.last_run : null
+}
+
+export function syncStatusLabel(run: SyncRunOut): {
+  text: string
+  tone: 'info' | 'warning' | 'success' | 'error'
+} {
+  switch (run.status) {
+    case 'running':
+      return { text: 'Syncing…', tone: 'info' }
+    case 'awaiting_approval':
+    case 'awaiting_input':
+      return { text: run.message ?? '', tone: 'warning' }
+    case 'done':
+      return { text: run.message ?? 'Sync finished', tone: 'success' }
+    default:
+      return { text: run.error ?? 'Sync failed', tone: 'error' }
+  }
+}
+
+export function startErrorText(status: number): string {
+  return status === 409 ? 'A sync is already running' : 'Could not start the sync'
+}
+
+// Runs `start` with a copy of the secrets and always empties the secrets afterwards.
+export async function startSyncAndClear<T>(
+  secrets: Record<string, string>,
+  start: (copy: Record<string, string>) => Promise<T>
+): Promise<T> {
+  try {
+    return await start({ ...secrets })
+  } finally {
+    for (const key of Object.keys(secrets)) secrets[key] = ''
+  }
+}

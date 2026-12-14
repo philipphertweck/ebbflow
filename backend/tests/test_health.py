@@ -27,3 +27,13 @@ def test_health_reports_unreachable_database(client_with_dead_db: TestClient) ->
     r = client_with_dead_db.get("/api/health")
     assert r.status_code == 503
     assert r.json() == {"status": "degraded", "database": "unreachable"}
+
+
+def test_startup_survives_failing_mark_interrupted(monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(_: object) -> int:
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr("ebbflow.main.mark_interrupted", boom)
+    with TestClient(create_app()) as c:
+        assert c.app.state.runtime is not None  # type: ignore[attr-defined]
+        assert c.get("/api/health").status_code in (200, 503)

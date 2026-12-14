@@ -1,0 +1,114 @@
+import random
+import time
+from collections.abc import Callable
+from datetime import date, timedelta
+from decimal import Decimal
+
+from ebbflow.connectors.base import ChallengeHandler, Field, SyncError, SyncSink
+from ebbflow.domain import AccountInfo, AccountKind, TransactionRow
+
+_APPROVAL_SECONDS = 3.0
+_SHOPS = ["Demo Supermarkt", "Demo Drogerie", "Demo Tankstelle", "Demo Bäckerei", "Demo Kino"]
+_SALARY = Decimal("2450.00")
+_NAMES = [*_SHOPS, "Demo Arbeitgeber GmbH", "Demo Bank Zinsen", "Demo Girokonto"]
+_IBAN_INDEX = {n: i + 1 for i, n in enumerate(_NAMES)}
+
+# (external_id, bank_name, kind, has transactions)
+_ACCOUNTS = [
+    ("demo-giro", "Girokonto", AccountKind.CURRENT, True),
+    ("demo-visa", "Visa Kreditkarte", AccountKind.CREDIT_CARD, True),
+    ("demo-tagesgeld", "Tagesgeld", AccountKind.INSTANT_SAVINGS, True),
+    ("demo-festgeld", "Festgeld 12 Monate", AccountKind.FIXED_TERM, False),
+]
+
+
+def _cents(rng: random.Random, low: int, high: int) -> Decimal:
+    return (Decimal(rng.randint(low, high)) / 100).quantize(Decimal("0.01"))
+
+
+def _row(day: date, amount: Decimal, name: str, purpose: str, rng: random.Random) -> TransactionRow:
+    iban = f"DE00{_IBAN_INDEX[name]:018d}"  # DE00 0000 test range, no spaces; fixed per name
+    return TransactionRow(
+        booking_date=day,
+        value_date=day,
+        amount=amount,
+        currency="EUR",
+        counterparty_name=name,
+        counterparty_iban=iban,
+        purpose=purpose,
+        raw={"demo": "1", "amount": str(amount), "day": day.isoformat()},
+    )
+
+
+def _day_rows(login: str, ext: str, day: date) -> list[TransactionRow]:
+    rng = random.Random(f"{login}|{ext}|{day.isoformat()}")
+    rows: list[TransactionRow] = []
+    if ext == "demo-giro":
+        if day.day == 1:
+            rows.append(_row(day, _SALARY, "Demo Arbeitgeber GmbH", "Gehalt", rng))
+        for _ in range(rng.randint(0, 3)):
+            shop = rng.choice(_SHOPS)
+            rows.append(_row(day, -_cents(rng, 150, 9000), shop, f"Einkauf {shop}", rng))
+    elif ext == "demo-visa":
+        for _ in range(rng.randint(0, 1)):
+            shop = rng.choice(_SHOPS)
+            rows.append(_row(day, -_cents(rng, 500, 15000), shop, f"Kartenzahlung {shop}", rng))
+    elif ext == "demo-tagesgeld":
+        if day.day == 28:
+            rows.append(
+                _row(day, _cents(rng, 100, 1500), "Demo Bank Zinsen", "Zinsgutschrift", rng)
+            )
+        if rng.randint(0, 19) == 0:
+            sign = rng.choice([-1, 1])
+            rows.append(
+                _row(day, sign * _cents(rng, 5000, 50000), "Demo Girokonto", "Umbuchung", rng)
+            )
+    return rows
+
+
+class DemoConnector:
+    id = "demo"
+    name = "Demo bank"
+
+    def __init__(
+        self,
+        now: Callable[[], float] = time.monotonic,
+        today: Callable[[], date] = date.today,
+    ) -> None:
+        self._now = now
+        self._today = today
+        self.credential_fields = [
+            Field("login", "Login", "text", False),
+            Field("pin", "PIN", "password", True),
+        ]
+
+    def sync(
+        self,
+        credentials: dict[str, str],
+        since_for: Callable[[str], date],
+        sink: SyncSink,
+        challenge: ChallengeHandler,
+    ) -> None:
+        if credentials.get("pin") == "0000":
+            raise SyncError("Wrong PIN")
+        start = self._now()
+        challenge.await_approval(
+            "Please approve in the demo app", lambda: self._now() - start >= _APPROVAL_SECONDS
+        )
+        tan = challenge.ask("Enter the TAN shown in the demo app (any 6 digits)")
+        if not (len(tan) == 6 and tan.isascii() and tan.isdigit()):
+            raise SyncError("Wrong TAN")
+        login = credentials.get("login", "")
+        today = self._today()
+        for ext, bank_name, kind, has_tx in _ACCOUNTS:
+            sink.account(AccountInfo(ext, bank_name, kind, "EUR", True, has_tx))
+            rng = random.Random(f"{login}|{ext}|balance")
+            sink.balance(ext, today, _cents(rng, 100_00, 9000_00))
+            if not has_tx:
+                continue
+            rows: list[TransactionRow] = []
+            day = since_for(ext)
+            while day <= today:
+                rows.extend(_day_rows(login, ext, day))
+                day += timedelta(days=1)
+            sink.transactions(ext, rows, True)

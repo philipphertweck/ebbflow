@@ -1,11 +1,79 @@
-from fastapi import FastAPI
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
-from ebbflow.api import health
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from ebbflow.api import accounts, connections, connectors, health, sync_runs, transactions
+from ebbflow.config import get_settings
+from ebbflow.connectors import available_connectors
+from ebbflow.db import get_sessionmaker
+from ebbflow.secrets import install_log_scrubbing
+from ebbflow.sync.runtime import SyncRuntime, mark_interrupted
+
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    try:
+        mark_interrupted(get_sessionmaker())
+    except Exception as exc:  # noqa: BLE001  # DB down: /api/health must still answer 503
+        log.warning("could not mark interrupted sync runs: %s", type(exc).__name__)
+    app.state.runtime = SyncRuntime(
+        get_sessionmaker(),
+        available_connectors(settings),
+        settings.sync_approval_timeout_seconds,
+        settings.sync_poll_interval_seconds,
+    )
+    yield
+
+
+async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Default 422 echoes `input`, which would reflect a submitted PIN back to the client.
+    detail = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Ebbflow")
-    app.include_router(health.router, prefix="/api")
+    install_log_scrubbing()
+    app = FastAPI(title="Ebbflow", lifespan=lifespan)
+    hosts = get_settings().allowed_hosts
+
+    @app.middleware("http")
+    async def reject_cross_origin(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        # CSRF: the API has no auth, so refuse state-changing requests from other sites.
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            origin = request.headers.get("origin")
+            fetch_site = request.headers.get("sec-fetch-site")
+            if (
+                (fetch_site is not None and fetch_site not in ("same-origin", "none"))
+                or origin == "null"
+                or (origin is not None and urlsplit(origin).hostname not in hosts)
+            ):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Cross-origin request rejected"}
+                )
+            # A cross-origin JSON request needs a CORS preflight, and we configure no CORS.
+            # Every mutating endpoint takes a JSON body, so no exemption for empty bodies.
+            media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+            if media_type != "application/json":
+                return JSONResponse(
+                    status_code=415, content={"detail": "Content-Type must be application/json"}
+                )
+        return await call_next(request)
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+    app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
+    for module in (health, connectors, connections, sync_runs, accounts, transactions):
+        app.include_router(module.router, prefix="/api")
     return app
 
 

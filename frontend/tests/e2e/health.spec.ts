@@ -15,7 +15,7 @@ test.describe.configure({ mode: 'serial', timeout: 60_000 })
 
 test.afterAll(async () => {
   test.setTimeout(120_000)
-  // --wait blocks until db is healthy; the backend has no restart policy, so it must start after it.
+  // --wait blocks until db and backend (healthcheck) are healthy.
   compose('up -d --wait db backend')
   await waitForBackend()
 })
