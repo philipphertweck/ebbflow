@@ -36,3 +36,5 @@ done when its tests pass in CI.
 - camt entries without a status count as booked.
 - MT940 storage period is unknown, so the first 365-day sync is not clamped for those accounts.
 - Other python-fints errors that are not FinTS errors still reach the generic "Unexpected error" path; see what a real run produces.
+- With several approval devices registered, the TAN medium is chosen only after the login approval; does DKB accept the login without one?
+- Which codes does DKB return for a declined approval? Some (9340, 9910, 9930, 9931, 9942) read as "check login name and PIN".
