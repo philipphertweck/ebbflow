@@ -130,7 +130,7 @@ def test_stack_info_scrubbed(late_handler: _ListHandler) -> None:
     # the test source line below is part of the captured stack
     secret_in_stack = "4711pin"  # noqa: F841
     record = logging.getLogger("ebbflow.sync").makeRecord(
-        "n", logging.ERROR, "f", 1, "x", None, None, sinfo="stack 4711pin"
+        "n", logging.ERROR, "f", 1, "x", (), None, sinfo="stack 4711pin"
     )
     assert "4711pin" not in (record.stack_info or "")
 

@@ -14,7 +14,7 @@ from ebbflow.connectors.base import SyncError
 from ebbflow.connectors.dkb import adapter
 
 
-class Need(NeedTANResponse):
+class Need(NeedTANResponse):  # type: ignore[misc]  # fints is untyped (Any)
     def __init__(self, decoupled: bool = True) -> None:  # skip challenge parsing
         self.decoupled = decoupled
 
@@ -74,7 +74,7 @@ class FakeClient:
         left = getattr(resp, "left", 2) - 1
         if left > 0:
             new = Need()
-            new.left = left  # type: ignore[attr-defined]
+            new.left = left
             self.issued.append(new)
             return new
         return FakeClient.xml_result if FakeClient.xml_result is not None else []
@@ -102,7 +102,7 @@ class FakeClient:
         if FakeClient.tx_polls:
             FakeClient.tx_polls = 0
             need = Need()
-            need.left = 1  # type: ignore[attr-defined]
+            need.left = 1
             FakeClient.xml_result = result
             return need
         return result

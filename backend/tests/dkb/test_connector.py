@@ -89,7 +89,11 @@ def opener(fake: FakeSession, seen: dict[str, Any] | None = None) -> Any:
 
 
 def connector(open_session: Any, product: str | None = "PROD") -> DkbConnector:
-    return DkbConnector(Settings(fints_product_id=product), open_session, today=lambda: TODAY)
+    return DkbConnector(
+        Settings(fints_product_id=product, enable_demo_connector=False),
+        open_session,
+        today=lambda: TODAY,
+    )
 
 
 CREDS = {"login": "demo", "pin": "12345"}
@@ -105,7 +109,7 @@ def test_metadata_and_registration() -> None:
     c = connector(opener(FakeSession([])))
     assert (c.id, c.name) == ("dkb", "DKB")
     assert [(f.name, f.secret) for f in c.credential_fields] == [("login", False), ("pin", True)]
-    assert set(available_connectors(Settings())) == {"dkb"}
+    assert set(available_connectors(Settings(enable_demo_connector=False))) == {"dkb"}
 
 
 def test_missing_product_number_before_session() -> None:

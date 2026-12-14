@@ -1,4 +1,10 @@
+from collections.abc import Callable
+
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session, sessionmaker
+
+from ebbflow.sync.runtime import SyncRuntime
+from tests.fakes import FakeConnector
 
 
 def test_list_accounts(client: TestClient, seeded: dict[str, int]) -> None:
@@ -38,11 +44,10 @@ def test_patch_unknown_account_404(client: TestClient) -> None:
 
 
 def test_patch_kind_marks_user_set_and_survives_sync(
-    make_sync_client,
-    committed_db,  # type: ignore[no-untyped-def]
+    make_sync_client: Callable[[FakeConnector], tuple[TestClient, SyncRuntime]],
+    committed_db: sessionmaker[Session],
 ) -> None:
     from ebbflow.models.banking import Connection
-    from tests.fakes import FakeConnector
 
     client, rt = make_sync_client(FakeConnector(accounts=1, rows_per_account=[0]))
     with committed_db() as s:
