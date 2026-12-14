@@ -41,7 +41,12 @@ def _scrubbing_factory(old: Callable[..., logging.LogRecord]) -> Callable[..., l
     def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
         record = old(*args, **kwargs)
         try:
-            record.msg = scrubber.scrub(record.getMessage())
+            rendered = record.getMessage()
+            scrubbed = scrubber.scrub(rendered)
+            # unchanged: keep msg/args, uvicorn's AccessFormatter needs the args tuple
+            if scrubbed != rendered:
+                record.msg = scrubbed
+                record.args = None
         except Exception:  # noqa: BLE001  fail closed: never raise, never keep raw msg/args
             try:
                 record.msg = scrubber.scrub(f"{record.msg!s} (unformattable args: {record.args!r})")
@@ -50,7 +55,7 @@ def _scrubbing_factory(old: Callable[..., logging.LogRecord]) -> Callable[..., l
                     record.msg = scrubber.scrub(str(record.msg))
                 except Exception:  # noqa: BLE001
                     record.msg = "<unprintable log message>"
-        record.args = None
+            record.args = None
         if record.exc_info and record.exc_info[0] is not None:
             record.exc_text = scrubber.scrub(_formatter.formatException(record.exc_info))
             record.exc_info = None

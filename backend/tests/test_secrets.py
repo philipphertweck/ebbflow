@@ -143,3 +143,32 @@ def test_scrubber_refcount() -> None:
     assert s.scrub("pin 4711pin") == "pin ***"
     s.unregister("4711pin")
     assert s.scrub("pin 4711pin") == "pin 4711pin"
+
+
+def _access_record(*, path: str) -> logging.LogRecord:
+    create_app()
+    args = ("127.0.0.1:1234", "GET", path, "1.1", 200)
+    return logging.getLogger("uvicorn.access").makeRecord(
+        "uvicorn.access", logging.INFO, "f", 1, '%s - "%s %s HTTP/%s" %d', args, None
+    )
+
+
+def test_record_without_secret_keeps_args_and_formats_with_uvicorn() -> None:
+    from uvicorn.logging import AccessFormatter
+
+    record = _access_record(path="/health")
+    assert record.args == ("127.0.0.1:1234", "GET", "/health", "1.1", 200)
+    # direct call: a TypeError must fail the test, not vanish into Handler.handleError
+    out = AccessFormatter('%(client_addr)s - "%(request_line)s" %(status_code)s').format(record)
+    assert 'GET /health HTTP/1.1" 200' in out
+
+
+def test_record_with_secret_is_collapsed_and_scrubbed() -> None:
+    scrubber.register("4711pin")
+    try:
+        record = _access_record(path="/x?pin=4711pin")
+        assert record.args is None
+        assert "4711pin" not in record.getMessage()
+        assert "***" in record.getMessage()
+    finally:
+        scrubber.unregister("4711pin")
