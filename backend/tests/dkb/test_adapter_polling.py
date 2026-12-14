@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from ebbflow.config import Settings
-from ebbflow.connectors.base import SyncError
+from ebbflow.connectors.base import ChallengeTimeout, SyncError
 from ebbflow.connectors.dkb import adapter
 from ebbflow.connectors.dkb.connector import DkbConnector
 from ebbflow.models.banking import Account, BalanceSnapshot, Connection, SyncRun
@@ -52,6 +52,7 @@ class FakeClient:
     # operation -> (code, text): the fake bank answers it with that 9xxx and a fall-through result
     reject: ClassVar[dict[str, tuple[str, str]]] = {}
     media_required = False
+    preselected: ClassVar[str | None] = None
     media: ClassVar[Any] = []  # what get_tan_media() returns as list; None = no HITAB segment
 
     def __init__(self, blz: str, login: str, pin: str, url: str, **kw: Any) -> None:
@@ -60,8 +61,9 @@ class FakeClient:
         self.polls = 0
         self.issued: list[Any] = []
         self.calls: list[str] = []
+        self.in_dialog = False
         self.mech: str | None = None
-        self.selected_tan_medium: str | None = None
+        self.selected_tan_medium: str | None = FakeClient.preselected
         self.callbacks: list[Callable[[Any, Any], None]] = []
         self.bpd = SimpleNamespace(find_segment_first=lambda _n: None)
         FakeClient.instances.append(self)
@@ -92,21 +94,28 @@ class FakeClient:
         return FakeClient.media_required
 
     def get_tan_media(self) -> Any:
-        self.calls.append("get_tan_media")
-        self.init_tan_response = Need()  # a closed dialog's challenge, as the library leaves it
+        # Like the library: reuses a standing dialog, else opens its own (a second push), and
+        # answers early while the init challenge is still stored.
+        self.calls.append("get_tan_media" if self.in_dialog else "get_tan_media_new_dialog")
+        if isinstance(self.init_tan_response, NeedTANResponse):
+            return "ALL_ACTIVE", []
+        self.reject_if("get_tan_media")
         return None if FakeClient.media is None else ("usage", FakeClient.media)
 
     def set_tan_medium(self, medium: Any) -> None:
+        assert not self.in_dialog, "Cannot change TAN medium with a standing dialog"
         self.selected_tan_medium = medium.tan_medium_name
 
     def __enter__(self) -> None:
         self.calls.append("enter")
+        self.in_dialog = True
         if self.init_polls:
             self.init_tan_response = Need(self.decoupled)
             self.pending = self.init_polls
 
     def __exit__(self, *a: object) -> None:
         self.calls.append("exit")
+        self.in_dialog = False
 
     def send_tan(self, resp: Any, tan: Any) -> Any:
         assert tan is None
@@ -183,6 +192,7 @@ def fake_client(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeClient.reject_iban = IBAN
     FakeClient.media_required = False
     FakeClient.media = []
+    FakeClient.preselected = None
     monkeypatch.setattr(adapter, "FinTS3PinTanClient", FakeClient)
 
 
@@ -373,15 +383,25 @@ def test_no_media_needed_skips_media_lookup() -> None:
     assert "get_tan_media" not in FakeClient.instances[0].calls
 
 
-def test_single_medium_is_selected_before_the_dialog_and_stale_challenge_dropped() -> None:
-    FakeClient.init_polls = 0
+def test_single_medium_is_looked_up_inside_the_standing_dialog_after_the_init_approval() -> None:
     FakeClient.media_required = True
     FakeClient.media = [Medium("iPhone")]
-    with open_it(lambda _m, _p: None):
+    _, approve = approve_collector()
+    with open_it(approve):
         pass
     client = FakeClient.instances[0]
     assert client.selected_tan_medium == "iPhone"
-    assert client.calls == ["get_tan_media", "enter", "exit"]  # stale challenge never polled
+    # one dialog, init approved first, then the lookup, no second dialog or push
+    assert client.calls == ["enter", "send_tan", "send_tan", "get_tan_media", "exit"]
+
+
+def test_stale_init_challenge_is_cleared_before_the_lookup() -> None:
+    FakeClient.media_required = True
+    FakeClient.media = [Medium("iPhone")]
+    _, approve = approve_collector()
+    with open_it(approve):
+        client = FakeClient.instances[0]
+        assert client.init_tan_response is None
 
 
 @pytest.mark.parametrize("media", [[], None])
@@ -395,8 +415,59 @@ def test_no_media_listed_uses_empty_name(media: Any) -> None:
 
 
 def test_several_media_fail_naming_them() -> None:
+    FakeClient.init_polls = 0
     FakeClient.media_required = True
     FakeClient.media = [Medium("iPhone"), Medium("iPad")]
     with pytest.raises(SyncError, match="iPhone, iPad"), open_it(lambda _m, _p: None):
         pass
-    assert "enter" not in FakeClient.instances[0].calls
+    assert FakeClient.instances[0].calls == ["enter", "get_tan_media", "exit"]
+
+
+def test_medium_already_selected_skips_lookup() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.media_required = True
+    FakeClient.media = [Medium("iPhone")]
+    FakeClient.preselected = "iPad"
+    with open_it(lambda _m, _p: None):
+        pass
+    assert "get_tan_media" not in FakeClient.instances[0].calls
+
+
+def test_rejected_media_lookup_reports_the_bank_text() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.media_required = True
+    FakeClient.reject = {"get_tan_media": ("9050", "Nachricht fehlerhaft")}
+    with (
+        pytest.raises(SyncError, match="rejected the request: 9050 Nachricht"),
+        open_it(lambda _m, _p: None),
+    ):
+        pass
+
+
+def test_rejection_is_cleared_once_reported() -> None:
+    FakeClient.init_polls = 0
+    with open_it(lambda _m, _p: None) as s:
+        FakeClient.instances[0].fire("9050", "boom")
+        with pytest.raises(SyncError, match="9050"):
+            s.accounts()
+        assert s.accounts()  # a later, healthy operation is not poisoned
+
+
+def test_rejection_during_a_timed_out_approval_is_reported_not_the_timeout() -> None:
+    def approve(_m: str, _p: Callable[[], bool]) -> None:
+        FakeClient.instances[0].fire("9050", "TAN abgelehnt")
+        raise ChallengeTimeout("No approval within 5 minutes")
+
+    with (
+        pytest.raises(SyncError, match="rejected the request: 9050 TAN abgelehnt"),
+        open_it(approve),
+    ):
+        pass
+
+
+def test_timeout_without_rejection_still_reports_the_timeout() -> None:
+    def approve(_m: str, _p: Callable[[], bool]) -> None:
+        raise ChallengeTimeout("No approval within 5 minutes")
+
+    with pytest.raises(ChallengeTimeout, match="No approval within"), open_it(approve):
+        pass

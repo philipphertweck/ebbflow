@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -27,7 +28,7 @@ def test_identical_same_day_rows_get_distinct_stable_keys() -> None:
 
 
 def test_bank_id_wins() -> None:
-    assert assign_keys([_row(bank_id="abc")])[0][0] == "abc"
+    assert assign_keys([_row(bank_id="abc")])[0][0] == "abc|2026-01-02|0"
 
 
 def test_key_changes_with_amount() -> None:
@@ -42,12 +43,22 @@ def test_key_format_is_pinned() -> None:
     )
 
 
-def test_repeated_bank_id_is_hashed_and_both_rows_get_distinct_keys() -> None:
-    rows = [_row("-1.00", "REF1"), _row("-2.00", "REF1"), _row("-3.00", "OTHER")]
-    keys = [k for k, _ in assign_keys(rows)]
-    assert keys[2] == "OTHER"
-    assert "REF1" not in keys[:2] and len(set(keys)) == 3
-    assert keys == [k for k, _ in assign_keys(rows)]
+def _on(day: date, bank_id: str, amount: str = "-5.00") -> TransactionRow:
+    return replace(_row(amount, bank_id), booking_date=day)
+
+
+def test_bank_id_key_is_batch_independent() -> None:
+    d1, d2 = date(2026, 1, 2), date(2026, 1, 9)
+    both = [k for k, _ in assign_keys([_on(d1, "R"), _on(d2, "R")])]
+    later = [k for k, _ in assign_keys([_on(d2, "R")])]
+    assert both == ["R|2026-01-02|0", "R|2026-01-09|0"]
+    assert later == [both[1]]
+
+
+def test_same_bank_id_same_day_gets_ordinals() -> None:
+    d = date(2026, 1, 2)
+    keys = [k for k, _ in assign_keys([_on(d, "R"), _on(d, "R", "-9.00"), _on(d, "X")])]
+    assert keys == ["R|2026-01-02|0", "R|2026-01-02|1", "X|2026-01-02|0"]
 
 
 def test_placeholder_bank_ids_fall_back_to_hash() -> None:

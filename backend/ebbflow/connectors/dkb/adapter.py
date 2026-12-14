@@ -10,7 +10,7 @@ from typing import Any, Protocol
 
 from fints.client import FinTS3PinTanClient, FinTSOperations, NeedTANResponse
 
-from ebbflow.connectors.base import SyncError
+from ebbflow.connectors.base import ChallengeTimeout, SyncError
 from ebbflow.connectors.dkb.mapping import rows_from_camt, rows_from_mt940
 from ebbflow.connectors.dkb.tan import choose_tan_mechanism
 from ebbflow.domain import TransactionRow
@@ -66,8 +66,9 @@ class _Session:
             self._rejection = f"{code} {str(response.text)[:_MAX_BANK_TEXT]}"
 
     def _check(self) -> None:
-        if self._rejection is not None:
-            raise SyncError(f"DKB rejected the request: {self._rejection}")
+        rejection, self._rejection = self._rejection, None  # reported once, not on a later op
+        if rejection is not None:
+            raise SyncError(f"DKB rejected the request: {rejection}")
 
     def resolve(self, response: Any) -> Any:
         """Poll a decoupled TAN challenge until approved; returns the resumed result."""
@@ -89,10 +90,33 @@ class _Session:
             current[0] = new
             return not isinstance(new, NeedTANResponse)
 
-        self._approve(APPROVAL_MESSAGE, poll)
+        try:
+            self._approve(APPROVAL_MESSAGE, poll)
+        except ChallengeTimeout:
+            self._check()  # a recorded 9xxx is the real reason; else the timeout stands
+            raise
+        self._check()
         if isinstance(current[0], NeedTANResponse):
             raise SyncError("No approval")
         return current[0]
+
+    def select_tan_medium(self) -> None:
+        """Mirrors fints.utils.minimal_interactive_cli_bootstrap, but inside the standing dialog
+        (a lookup before it would open a second dialog and push a second approval request)."""
+        client = self._client
+        if client.selected_tan_medium is not None or not client.is_tan_media_required():
+            return
+        # get_tan_media() answers early while a challenge is stored (fints client.py:1673)
+        client.init_tan_response = None
+        result = client.get_tan_media()  # None without a HITAB answer, else (usage option, media)
+        self._check()
+        media = [] if result is None else list(result[1])
+        if len(media) > 1:
+            names = ", ".join(str(m.tan_medium_name) for m in media)
+            raise SyncError(f"DKB offers several TAN media, Ebbflow cannot choose: {names}")
+        # set_tan_medium() raises with a standing dialog (client.py:1655), so assign directly;
+        # "" is what the library uses when the bank lists none.
+        client.selected_tan_medium = str(media[0].tan_medium_name) if media else ""
 
     def accounts(self) -> list[FintsAccount]:
         info = self._client.get_information()
@@ -144,23 +168,6 @@ class _Session:
         return [row for xml in booked for row in rows_from_camt(xml)]
 
 
-def _select_tan_medium(client: Any) -> None:
-    """Mirrors fints.utils.minimal_interactive_cli_bootstrap; must run before the standing dialog."""
-    if client.selected_tan_medium is not None or not client.is_tan_media_required():
-        return
-    result = client.get_tan_media()  # None without a HITAB answer, else (usage option, media)
-    media = [] if result is None else list(result[1])
-    if len(media) == 1:
-        client.set_tan_medium(media[0])
-    elif media:
-        names = ", ".join(str(m.tan_medium_name) for m in media)
-        raise SyncError(f"DKB offers several TAN media, Ebbflow cannot choose: {names}")
-    else:
-        client.selected_tan_medium = ""  # as the library does when the bank lists none
-    # get_tan_media() opens its own dialog, whose challenge would otherwise be polled later.
-    client.init_tan_response = None
-
-
 @contextmanager
 def _open(
     blz: str, url: str, login: str, pin: str, product_id: str, approve: Approve
@@ -168,13 +175,13 @@ def _open(
     client = FinTS3PinTanClient(blz, login, pin, url, product_id=product_id)
     client.fetch_tan_mechanisms()
     client.set_tan_mechanism(choose_tan_mechanism(client.get_tan_mechanisms()))
-    _select_tan_medium(client)
     session = _Session(client, approve)
     # After the setup calls above (the library tolerates 9xxx there); dialog init and end use
     # internal sends, which never reach callbacks.
     client.add_response_callback(session.record)
     with client:  # __enter__ returns None; keep using `client`
         session.resolve(client.init_tan_response)
+        session.select_tan_medium()
         yield session
 
 

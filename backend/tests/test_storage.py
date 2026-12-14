@@ -86,11 +86,31 @@ def test_since_for_dormant_account_is_clamped_to_a_year(db_session: Session) -> 
     assert since_for(db_session, account.id, today) == date(2025, 12, 13)
 
 
-def test_repeated_reference_survives_a_moving_sync_window(db_session: Session) -> None:
+def _stored(session: Session) -> list[tuple[date, str]]:
+    q = select(Transaction.booking_date, Transaction.external_key).order_by(
+        Transaction.booking_date, Transaction.external_key
+    )
+    return [(d, k) for d, k in session.execute(q).all()]
+
+
+def test_same_reference_on_two_dates_survives_later_windows(db_session: Session) -> None:
     account = upsert_account(db_session, make_connection(db_session).id, info())
-    days = [date(2026, 11, 1), date(2026, 11, 10), date(2026, 11, 20), date(2026, 11, 28)]
-    rows = [replace(row(d), bank_id="R") for d in days]
-    store_transactions(db_session, account.id, assign_keys(rows[:3]))
-    store_transactions(db_session, account.id, assign_keys(rows[1:]))  # window moved on
-    stored = set(db_session.scalars(select(Transaction.booking_date)).all())
-    assert stored == set(days)
+    d1, d2 = date(2026, 11, 1), date(2026, 11, 10)
+    rows = [replace(row(d), bank_id="R") for d in (d1, d2)]
+    assert store_transactions(db_session, account.id, assign_keys(rows)) == 2
+    assert store_transactions(db_session, account.id, assign_keys(rows[1:])) == 0  # window moved
+    assert len(_stored(db_session)) == 2
+
+
+def test_same_reference_twice_on_one_day_is_stable(db_session: Session) -> None:
+    account = upsert_account(db_session, make_connection(db_session).id, info())
+    rows = [replace(row(amount=a), bank_id="R") for a in ("-1.00", "-2.00")]
+    assert store_transactions(db_session, account.id, assign_keys(rows)) == 2
+    assert store_transactions(db_session, account.id, assign_keys(rows)) == 0
+
+
+def test_reference_reused_months_apart_is_stored_each_time(db_session: Session) -> None:
+    account = upsert_account(db_session, make_connection(db_session).id, info())
+    for d in (date(2026, 3, 1), date(2026, 9, 1)):  # each sync sees only one of them
+        store_transactions(db_session, account.id, assign_keys([replace(row(d), bank_id="R")]))
+    assert len(_stored(db_session)) == 2
