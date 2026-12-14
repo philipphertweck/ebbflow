@@ -48,6 +48,23 @@ class FintsSession(Protocol):
     def transactions(self, acc: FintsAccount, start: date, end: date) -> list[TransactionRow]: ...
 
 
+def _recording_client(base: Any) -> Any:
+    """`base` plus a hook on _process_response, which every response line passes, internal
+    sends (setup, dialog init/end) included. Only code and text, never `parameters`."""
+
+    class Recording(base):  # type: ignore[misc]  # fints is untyped (Any)
+        on_code: Callable[[str, str], None] | None = None
+
+        def _process_response(self, dialog: Any, segment: Any, response: Any) -> None:
+            code = str(response.code)
+            if code.startswith("9") and self.on_code is not None:
+                # before super(): it raises on some codes
+                self.on_code(code, str(response.text)[:_MAX_BANK_TEXT])
+            super()._process_response(dialog, segment, response)
+
+    return Recording
+
+
 def _no_tan_support() -> SyncError:
     return SyncError("DKB asked for a TAN type Ebbflow does not support")
 
@@ -58,12 +75,10 @@ class _Session:
         self._approve = approve
         self._rejection: str | None = None
 
-    def record(self, _segment: Any, response: Any) -> None:
-        """python-fints response callback. python-fints swallows most 9xxx errors (the resume
-        functions return []/None), so note them here. Only code and text, never `parameters`."""
-        code = str(response.code)
-        if code.startswith("9"):
-            self._rejection = f"{code} {str(response.text)[:_MAX_BANK_TEXT]}"
+    def record(self, code: str, text: str) -> None:
+        """python-fints swallows most 9xxx errors (the resume functions return []/None), so the
+        client hook notes them here once the dialog stands."""
+        self._rejection = f"{code} {text}"
 
     def _check(self) -> None:
         rejection, self._rejection = self._rejection, None  # reported once, not on a later op
@@ -170,22 +185,38 @@ class _Session:
 
 @contextmanager
 def _open(
-    blz: str, url: str, login: str, pin: str, product_id: str, approve: Approve
+    blz: str,
+    url: str,
+    login: str,
+    pin: str,
+    product_id: str,
+    approve: Approve,
+    bank_codes: list[tuple[str, str]],
 ) -> Iterator[FintsSession]:
-    client = FinTS3PinTanClient(blz, login, pin, url, product_id=product_id)
+    client = _recording_client(FinTS3PinTanClient)(blz, login, pin, url, product_id=product_id)
+    # Setup and dialog init/end: the library tolerates 9xxx there, so they only explain a failure.
+    client.on_code = lambda code, text: bank_codes.append((code, text))
     client.fetch_tan_mechanisms()
     client.set_tan_mechanism(choose_tan_mechanism(client.get_tan_mechanisms()))
     session = _Session(client, approve)
-    # After the setup calls above (the library tolerates 9xxx there); dialog init and end use
-    # internal sends, which never reach callbacks.
-    client.add_response_callback(session.record)
     with client:  # __enter__ returns None; keep using `client`
+        client.on_code = session.record  # the standing dialog: a 9xxx fails the operation
         session.resolve(client.init_tan_response)
         session.select_tan_medium()
+        bank_codes.clear()  # tolerated setup codes must not explain a later, unrelated failure
         yield session
 
 
 def open_session(
-    blz: str, url: str, login: str, pin: str, product_id: str, approve: Approve
+    blz: str,
+    url: str,
+    login: str,
+    pin: str,
+    product_id: str,
+    approve: Approve,
+    bank_codes: list[tuple[str, str]] | None = None,
 ) -> AbstractContextManager[FintsSession]:
-    return _open(blz, url, login, pin, product_id, approve)
+    """`bank_codes` collects the 9xxx (code, text) the bank sent before the session was ready."""
+    return _open(
+        blz, url, login, pin, product_id, approve, [] if bank_codes is None else bank_codes
+    )

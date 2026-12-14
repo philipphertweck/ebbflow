@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from typing import Any, ClassVar
 
 import pytest
-from fints.client import FinTSOperations, NeedTANResponse
+from fints.client import FinTS3PinTanClient, FinTSOperations, NeedTANResponse
+from fints.exceptions import FinTSClientPINError, FinTSConnectionError, FinTSDialogInitError
 from fints.models import SEPAAccount
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -51,6 +52,8 @@ class FakeClient:
     reject_iban = IBAN
     # operation -> (code, text): the fake bank answers it with that 9xxx and a fall-through result
     reject: ClassVar[dict[str, tuple[str, str]]] = {}
+    setup_codes: ClassVar[list[tuple[str, str]]] = []
+    setup_error: ClassVar[Exception | None] = None
     media_required = False
     preselected: ClassVar[str | None] = None
     media: ClassVar[Any] = []  # what get_tan_media() returns as list; None = no HITAB segment
@@ -64,11 +67,14 @@ class FakeClient:
         self.in_dialog = False
         self.mech: str | None = None
         self.selected_tan_medium: str | None = FakeClient.preselected
-        self.callbacks: list[Callable[[Any, Any], None]] = []
         self.bpd = SimpleNamespace(find_segment_first=lambda _n: None)
         FakeClient.instances.append(self)
 
     def fetch_tan_mechanisms(self) -> str:
+        for code, text in FakeClient.setup_codes:
+            self.fire(code, text)
+        if FakeClient.setup_error is not None:
+            raise FakeClient.setup_error
         return "999"
 
     def get_tan_mechanisms(self) -> dict[str, Any]:
@@ -77,14 +83,13 @@ class FakeClient:
     def set_tan_mechanism(self, sf: str) -> None:
         self.mech = sf
 
-    def add_response_callback(self, cb: Callable[[Any, Any], None]) -> None:
-        self.callbacks.append(cb)
+    def _process_response(self, dialog: Any, segment: Any, response: Any) -> None:
+        """The library hook every response line passes, internal sends included."""
 
     def fire(self, code: str, text: str) -> None:
-        """Like python-fints: every response line goes to the callbacks as (segment, response)."""
-        response = SimpleNamespace(code=code, text=text, parameters=[SENTINEL])
-        for cb in self.callbacks:
-            cb(None, response)
+        self._process_response(
+            None, None, SimpleNamespace(code=code, text=text, parameters=[SENTINEL])
+        )
 
     def reject_if(self, op: str) -> None:
         if op in FakeClient.reject:
@@ -189,6 +194,8 @@ def fake_client(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeClient.ops = OPS
     FakeClient.two_accounts = False
     FakeClient.reject = {}
+    FakeClient.setup_codes = []
+    FakeClient.setup_error = None
     FakeClient.reject_iban = IBAN
     FakeClient.media_required = False
     FakeClient.media = []
@@ -471,3 +478,134 @@ def test_timeout_without_rejection_still_reports_the_timeout() -> None:
 
     with pytest.raises(ChallengeTimeout, match="No approval within"), open_it(approve):
         pass
+
+
+def test_real_client_records_9xxx_from_internal_responses_before_the_library_reacts() -> None:
+    cls = adapter._recording_client(FinTS3PinTanClient)
+    client = cls("12030000", "demo", "12345", "https://x.invalid/fints", product_id="P")
+    seen: list[tuple[str, str]] = []
+    client.on_code = lambda c, t: seen.append((c, t))
+    dialog = SimpleNamespace(open=True)
+    for code, text in [("3050", "UPD"), ("9800", "Dialog abgebrochen"), ("9078", "x" * 500)]:
+        # the fints library handles these without raising; parameters must not be recorded
+        client._process_response(
+            dialog, None, SimpleNamespace(code=code, text=text, parameters=[SENTINEL])
+        )
+    assert seen == [("9800", "Dialog abgebrochen"), ("9078", "x" * 200)]
+    assert SENTINEL not in repr(seen)
+    # a code that makes the library raise is recorded first
+    with pytest.raises(FinTSClientPINError):
+        client._process_response(
+            dialog, None, SimpleNamespace(code="9942", text="PIN", parameters=[])
+        )
+    assert seen[-1] == ("9942", "PIN")
+
+
+def test_setup_codes_are_collected_and_do_not_fail_the_run() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.setup_codes = [("9800", "Dialog abgebrochen")]
+    codes: list[tuple[str, str]] = []
+    with adapter.open_session(
+        "12030000", "https://x.invalid/fints", "demo", "12345", "P", lambda _m, _p: None, codes
+    ) as s:
+        assert s.accounts()  # a tolerated setup 9xxx is not a rejection
+        assert codes == []  # cleared once the dialog is standing
+
+
+def sync_with_real_adapter() -> None:
+    c = DkbConnector(Settings(fints_product_id="P", enable_demo_connector=False))
+
+    class Ch:
+        def await_approval(self, _m: str, _p: Callable[[], bool]) -> None:
+            raise AssertionError("no approval expected")
+
+    class NoSink:
+        def __getattr__(self, _n: str) -> Any:
+            raise AssertionError("nothing should be stored")
+
+    c.sync({"login": "demo", "pin": "12345"}, lambda _e: date(2026, 1, 1), NoSink(), Ch())  # type: ignore[arg-type]
+
+
+PRODUCT_9078 = (
+    "DKB has not activated Ebbflow's FinTS product number yet (9078). "
+    "New numbers can take days to weeks; try again later."
+)
+
+
+def test_unregistered_product_number_beats_the_hkend_400() -> None:
+    FakeClient.setup_codes = [
+        ("9800", "Dialog abgebrochen"),
+        ("9078", "Dialog abgebrochen  FinTS-Produkt ist nicht registriert."),
+    ]
+    FakeClient.setup_error = FinTSConnectionError("Bad status code 400")
+    with pytest.raises(SyncError) as err:
+        sync_with_real_adapter()
+    assert str(err.value) == PRODUCT_9078
+
+
+def test_other_setup_code_is_reported_as_login_rejection() -> None:
+    FakeClient.setup_codes = [("9800", "Dialog abgebrochen"), ("9931", "Anmeldename " + "x" * 300)]
+    FakeClient.setup_error = FinTSConnectionError("Bad status code 400")
+    with pytest.raises(SyncError) as err:
+        sync_with_real_adapter()
+    assert str(err.value) == "DKB rejected the login: 9931 Anmeldename " + "x" * (200 - 12)
+
+
+def test_only_generic_9800_is_used_when_nothing_more_specific() -> None:
+    FakeClient.setup_codes = [("9800", "Dialog abgebrochen")]
+    FakeClient.setup_error = FinTSDialogInitError("init failed")
+    with pytest.raises(SyncError) as err:
+        sync_with_real_adapter()
+    assert str(err.value) == "DKB rejected the login: 9800 Dialog abgebrochen"
+
+
+def test_bad_status_without_codes_shows_only_the_http_number() -> None:
+    FakeClient.setup_error = FinTSConnectionError("Bad status code 503 <secret body>")
+    with pytest.raises(SyncError) as err:
+        sync_with_real_adapter()
+    assert str(err.value) == "Could not reach DKB"
+    FakeClient.setup_error = FinTSConnectionError("Bad status code 503")
+    with pytest.raises(SyncError) as err:
+        sync_with_real_adapter()
+    assert str(err.value) == "Could not reach DKB (HTTP 503)"
+
+
+def test_tolerated_setup_code_does_not_explain_a_later_failure() -> None:
+    FakeClient.init_polls = 0
+    FakeClient.setup_codes = [("9800", "Dialog abgebrochen")]
+    c = DkbConnector(Settings(fints_product_id="P", enable_demo_connector=False))
+
+    class Ch:
+        def await_approval(self, _m: str, _p: Callable[[], bool]) -> None:
+            raise AssertionError("no approval expected")
+
+    class Boom:
+        def account(self, _info: Any) -> None:
+            raise FinTSConnectionError("Bad status code 502")
+
+        def note(self, _msg: str) -> None:
+            pass
+
+    with pytest.raises(SyncError) as err:
+        c.sync({"login": "demo", "pin": "12345"}, lambda _e: date(2026, 1, 1), Boom(), Ch())  # type: ignore[arg-type]
+    assert str(err.value) == "Could not reach DKB (HTTP 502)"
+
+
+def test_9078_wins_over_later_segment_level_codes() -> None:
+    FakeClient.setup_codes = [("9800", "a"), ("9078", "b"), ("9120", "c")]
+    FakeClient.setup_error = FinTSConnectionError("Bad status code 400")
+    with pytest.raises(SyncError) as err:
+        sync_with_real_adapter()
+    assert str(err.value) == PRODUCT_9078
+
+
+def test_unapproved_init_keeps_the_timeout_despite_a_setup_code() -> None:
+    FakeClient.setup_codes = [("9800", "Dialog abgebrochen")]
+
+    def timeout(_m: str, _p: Callable[[], bool]) -> None:
+        raise ChallengeTimeout("timeout")
+
+    c = DkbConnector(Settings(fints_product_id="P", enable_demo_connector=False))
+    ch = SimpleNamespace(await_approval=timeout)
+    with pytest.raises(ChallengeTimeout):
+        c.sync({"login": "demo", "pin": "12345"}, lambda _e: date(2026, 1, 1), None, ch)  # type: ignore[arg-type]
