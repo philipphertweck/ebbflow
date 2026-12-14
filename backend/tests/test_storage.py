@@ -114,3 +114,11 @@ def test_reference_reused_months_apart_is_stored_each_time(db_session: Session) 
     for d in (date(2026, 3, 1), date(2026, 9, 1)):  # each sync sees only one of them
         store_transactions(db_session, account.id, assign_keys([replace(row(d), bank_id="R")]))
     assert len(_stored(db_session)) == 2
+
+
+def test_overlong_reference_is_hashed_stored_and_stable(db_session: Session) -> None:
+    account = upsert_account(db_session, make_connection(db_session).id, info())
+    rows = [replace(row(), bank_id="R" * 60)]
+    assert store_transactions(db_session, account.id, assign_keys(rows)) == 1
+    assert store_transactions(db_session, account.id, assign_keys(rows)) == 0
+    assert len(_stored(db_session)[0][1]) <= 64

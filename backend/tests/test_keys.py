@@ -65,3 +65,8 @@ def test_placeholder_bank_ids_fall_back_to_hash() -> None:
     hashed = assign_keys([_row()])[0][0]
     for placeholder in ["NONREF", "nonref", "NOTPROVIDED", "Not Provided", "-", "", "  "]:
         assert assign_keys([_row(bank_id=placeholder)])[0][0] == hashed, placeholder
+
+
+def test_overlong_bank_id_key_is_hashed_to_64_chars() -> None:
+    key = assign_keys([_row(bank_id="R" * 60)])[0][0]
+    assert len(key) == 64 and "R" * 60 not in key

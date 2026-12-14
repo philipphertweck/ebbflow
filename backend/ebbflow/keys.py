@@ -4,6 +4,7 @@ from datetime import date
 
 from ebbflow.domain import TransactionRow
 
+_MAX_KEY = 64
 _PLACEHOLDERS = {"NONREF", "NOTPROVIDED", "NOT PROVIDED", "-"}
 
 
@@ -17,7 +18,10 @@ def assign_keys(rows: list[TransactionRow]) -> list[tuple[str, TransactionRow]]:
         # group is the same in every window that contains that day. Placeholders are hashed.
         if bank_id and bank_id.upper() not in _PLACEHOLDERS:
             ref = (bank_id, r.booking_date)
-            out.append((f"{bank_id}|{r.booking_date.isoformat()}|{ref_seen[ref]}", r))
+            key = f"{bank_id}|{r.booking_date.isoformat()}|{ref_seen[ref]}"
+            if len(key) > _MAX_KEY:  # bank data is untrusted; external_key is String(64)
+                key = hashlib.sha256(key.encode()).hexdigest()
+            out.append((key, r))
             ref_seen[ref] += 1
             continue
         parts = (
