@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '~/types/api'
+import type { Translate } from '~/utils/i18n'
 import { isLive, liveRun, startErrorText, syncStatusLabel } from '~/utils/sync'
+
+const t: Translate = (k, n) => n ? `${k} ${JSON.stringify(n)}` : k
 
 type SyncRunOut = components['schemas']['SyncRunOut']
 type ConnectionOut = components['schemas']['ConnectionOut']
@@ -50,35 +53,47 @@ describe('liveRun', () => {
 
 describe('syncStatusLabel', () => {
   it('running', () => {
-    expect(syncStatusLabel(run('running'))).toEqual({ text: 'Syncing…', tone: 'info' })
+    expect(syncStatusLabel(t, run('running'))).toEqual({ text: 'sync.running', tone: 'info' })
   })
   it('awaiting_approval uses the message', () => {
-    expect(syncStatusLabel(run('awaiting_approval', { message: 'Approve in the app' }))).toEqual({
+    expect(syncStatusLabel(t, run('awaiting_approval', { message: 'Approve in the app' }))).toEqual({
       text: 'Approve in the app',
       tone: 'warning'
     })
   })
   it('awaiting_input uses the message', () => {
-    expect(syncStatusLabel(run('awaiting_input', { message: 'Enter the TAN' }))).toEqual({
+    expect(syncStatusLabel(t, run('awaiting_input', { message: 'Enter the TAN' }))).toEqual({
       text: 'Enter the TAN',
       tone: 'warning'
     })
   })
   it('done uses the message', () => {
-    expect(syncStatusLabel(run('done', { message: '2 accounts synced' }))).toEqual({
+    expect(syncStatusLabel(t, run('done', { message: '2 accounts synced' }))).toEqual({
       text: '2 accounts synced',
       tone: 'success'
     })
   })
   it('failed uses the error', () => {
-    expect(syncStatusLabel(run('failed', { error: 'Login rejected' }))).toEqual({
+    expect(syncStatusLabel(t, run('failed', { error: 'Login rejected' }))).toEqual({
       text: 'Login rejected',
       tone: 'error'
     })
   })
 })
 
+describe('server text is verbatim', () => {
+  it('keeps quotes and angle brackets', () => {
+    expect(syncStatusLabel(t, run('failed', { error: "DKB's <reason>" })).text).toBe("DKB's <reason>")
+  })
+  it('failed without error falls back', () => {
+    expect(syncStatusLabel(t, run('failed')).text).toBe('sync.failed')
+  })
+  it('done without message falls back', () => {
+    expect(syncStatusLabel(t, run('done')).text).toBe('sync.finished')
+  })
+})
+
 describe('startErrorText', () => {
-  it('409', () => expect(startErrorText(409)).toBe('A sync is already running'))
-  it('other', () => expect(startErrorText(500)).toBe('Could not start the sync'))
+  it('409', () => expect(startErrorText(t, 409)).toBe('sync.alreadyRunning'))
+  it('other', () => expect(startErrorText(t, 500)).toBe('sync.startFailed'))
 })

@@ -11,6 +11,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: [], finished: [] }>()
 
+const { t } = useI18n()
 const api = useApi()
 const run = ref<SyncRunOut | null>(props.initialRun)
 const secrets = reactive<Record<string, string>>({})
@@ -20,7 +21,7 @@ const answerError = ref('')
 const busy = ref(false)
 
 const secretFields = computed(() => props.connector?.fields.filter(f => f.secret) ?? [])
-const status = computed(() => (run.value ? syncStatusLabel(run.value) : null))
+const status = computed(() => (run.value ? syncStatusLabel(t, run.value) : null))
 
 function clearSecrets() {
   for (const key of Object.keys(secrets)) secrets[key] = ''
@@ -59,7 +60,7 @@ async function start() {
     run.value = await api.syncRun(run_id)
     if (isLive(run.value.status)) poller.start() // no-op when the dialog was closed meanwhile
   } catch (e) {
-    startError.value = startErrorText(errorStatus(e))
+    startError.value = startErrorText(t, errorStatus(e))
     if (errorStatus(e) === 409) await resumeLiveRun()
   } finally {
     busy.value = false
@@ -73,7 +74,7 @@ async function sendAnswer() {
   try {
     await api.answer(run.value.id, { text: answerText.value })
   } catch (e) {
-    answerError.value = errorStatus(e) === 409 ? 'No question is pending' : 'Could not send the answer'
+    answerError.value = t(errorStatus(e) === 409 ? 'sync.noQuestion' : 'sync.answerFailed')
   } finally {
     answerText.value = ''
     busy.value = false
@@ -99,11 +100,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <UModal :open="true" :title="`Sync ${connection.label}`" @update:open="close">
+  <UModal :open="true" :title="t('sync.title', { label: connection.label })" @update:open="close">
     <template #body>
       <div class="space-y-4">
         <form v-if="!run" class="space-y-4" @submit.prevent="start">
-          <UFormField v-for="f in secretFields" :key="f.name" :label="f.label">
+          <UFormField v-for="f in secretFields" :key="f.name" :label="fieldLabel(t, f)">
             <UInput
               v-model="secrets[f.name]"
               type="password"
@@ -113,7 +114,7 @@ onBeforeUnmount(() => {
             />
           </UFormField>
           <UAlert v-if="startError" color="error" :title="startError" />
-          <UButton type="submit" :loading="busy">Start sync</UButton>
+          <UButton type="submit" :loading="busy">{{ t('sync.start') }}</UButton>
         </form>
         <template v-else>
           <UAlert v-if="status" :color="status.tone" :title="status.text" />
@@ -124,7 +125,7 @@ onBeforeUnmount(() => {
           >
             <UInput v-model="answerText" autocomplete="off" required :disabled="busy" class="w-full" />
             <UAlert v-if="answerError" color="error" :title="answerError" />
-            <UButton type="submit" :loading="busy" :disabled="busy">Send</UButton>
+            <UButton type="submit" :loading="busy" :disabled="busy">{{ t('sync.send') }}</UButton>
           </form>
         </template>
       </div>

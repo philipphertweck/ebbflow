@@ -67,6 +67,11 @@ CI fails when they are out of date.
 Ebbflow has no login yet, so every published port is bound to `127.0.0.1` only. Keep it that way
 until authentication exists (`scripts/check-compose-ports.sh` enforces it for the compose file).
 
+## Language
+
+The interface is available in German (default) and English. On the first visit the browser's
+language decides; the switcher in the top right overrides it and is remembered in a cookie.
+
 ## Connecting a bank
 
 Open the app on http://127.0.0.1:3000, go to **Connections**, choose **Connect a bank** and pick DKB.

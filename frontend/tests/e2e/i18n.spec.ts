@@ -54,3 +54,21 @@ test.describe('switcher and cookie', () => {
     })
   })
 })
+
+for (const [locale, accounts, transactions, all] of [
+  ['de-DE', 'Konten', 'Buchungen', 'Alle Konten'],
+  ['en-US', 'Accounts', 'Transactions', 'All accounts']
+] as const) {
+  test.describe(`pages in ${locale}`, () => {
+    test.use({ locale })
+    test('accounts heading', async ({ page }) => {
+      await page.goto('/accounts')
+      await expect(page.getByRole('heading', { name: accounts, exact: true })).toBeVisible()
+    })
+    test('transactions heading and account select', async ({ page }) => {
+      await page.goto('/transactions')
+      await expect(page.getByRole('heading', { name: transactions, exact: true })).toBeVisible()
+      await expect(page.getByRole('combobox')).toContainText(all)
+    })
+  })
+}

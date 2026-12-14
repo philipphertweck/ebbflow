@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { de, en } from '@nuxt/ui/locale'
+import type { AppLocale } from '~/utils/i18n'
 
 const { t, locale, locales, setLocale } = useI18n()
 const links = computed(() => [
@@ -14,7 +15,7 @@ const langItems = computed(() => locales.value.map((l) => {
     label: t(`lang.${code}`),
     code,
     icon: locale.value === code ? 'i-lucide-check' : undefined,
-    onSelect: () => setLocale(code as 'de' | 'en')
+    onSelect: () => setLocale(code as AppLocale)
   }
 }))
 useHead({ htmlAttrs: { lang: computed(() => locale.value) } })

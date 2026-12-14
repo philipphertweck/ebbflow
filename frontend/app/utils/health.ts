@@ -1,12 +1,13 @@
+import type { Translate } from '~/utils/i18n'
 import type { components } from '~/types/api'
 
 export type HealthResponse = components['schemas']['HealthResponse']
 
-export function healthLabel(health: HealthResponse | null): {
+export function healthLabel(t: Translate, health: HealthResponse | null): {
   tone: 'success' | 'warning' | 'error'
   text: string
 } {
-  if (!health) return { tone: 'error', text: 'Backend is not reachable' }
-  if (health.status === 'ok') return { tone: 'success', text: 'Backend and database are running' }
-  return { tone: 'warning', text: 'Backend is running, database is unreachable' }
+  if (!health) return { tone: 'error', text: t('health.unreachable') }
+  if (health.status === 'ok') return { tone: 'success', text: t('health.ok') }
+  return { tone: 'warning', text: t('health.dbDown') }
 }
