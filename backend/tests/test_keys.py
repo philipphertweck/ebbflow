@@ -1,3 +1,4 @@
+import hashlib
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -70,3 +71,16 @@ def test_placeholder_bank_ids_fall_back_to_hash() -> None:
 def test_overlong_bank_id_key_is_hashed_to_64_chars() -> None:
     key = assign_keys([_row(bank_id="R" * 60)])[0][0]
     assert len(key) == 64 and "R" * 60 not in key
+
+
+def test_reference_containing_separators_does_not_collide() -> None:
+    keys = [k for k, _ in assign_keys([_row(bank_id="R"), _row(bank_id="R|2026-01-02|0")])]
+    assert keys[0] != keys[1]
+
+
+def test_overlong_key_hash_is_domain_separated() -> None:
+    key = "R" * 60 + "|2026-01-02|0"
+    assert (
+        assign_keys([_row(bank_id="R" * 60)])[0][0]
+        == hashlib.sha256(b"ref\0" + key.encode()).hexdigest()
+    )

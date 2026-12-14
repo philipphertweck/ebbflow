@@ -20,7 +20,8 @@ def assign_keys(rows: list[TransactionRow]) -> list[tuple[str, TransactionRow]]:
             ref = (bank_id, r.booking_date)
             key = f"{bank_id}|{r.booking_date.isoformat()}|{ref_seen[ref]}"
             if len(key) > _MAX_KEY:  # bank data is untrusted; external_key is String(64)
-                key = hashlib.sha256(key.encode()).hexdigest()
+                # "ref\0" keeps this hash space apart from the fallback hash below
+                key = hashlib.sha256(b"ref\0" + key.encode()).hexdigest()
             out.append((key, r))
             ref_seen[ref] += 1
             continue
