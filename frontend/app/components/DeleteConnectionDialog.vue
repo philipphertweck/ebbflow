@@ -24,10 +24,11 @@ async function confirm() {
 
 <template>
   <UModal
-:open="true" 
+    :open="true"
     :title="t('connections.deleteTitle')"
     :dismissible="!busy"
-    @update:open="emit('close')">
+    @update:open="emit('close')"
+  >
     <template #body>
       <div class="space-y-4">
         <p>{{ t('connections.deleteText', { label: connection.label }) }}</p>
