@@ -26,9 +26,9 @@ useHead({ htmlAttrs: { lang: computed(() => locale.value) } })
     <UContainer class="flex items-center justify-between pt-4">
       <UNavigationMenu :items="links" />
       <UDropdownMenu :items="langItems">
-        <UButton data-testid="lang-switch" color="neutral" variant="ghost" icon="i-lucide-languages" :label="locale.toUpperCase()" />
+        <UButton data-testid="lang-switch" :aria-label="t('lang.switch', { code: locale.toUpperCase() })" color="neutral" variant="ghost" icon="i-lucide-languages" :label="locale.toUpperCase()" />
         <template #item-label="{ item }">
-          <span :data-testid="`lang-${item.code}`">{{ item.label }}</span>
+          <span :lang="item.code" :data-testid="`lang-${item.code}`">{{ item.label }}</span>
         </template>
       </UDropdownMenu>
     </UContainer>

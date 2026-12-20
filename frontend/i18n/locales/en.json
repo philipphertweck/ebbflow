@@ -6,6 +6,7 @@
     "transactions": "Transactions"
   },
   "lang": {
+    "switch": "Language: {code}",
     "de": "Deutsch",
     "en": "English"
   },

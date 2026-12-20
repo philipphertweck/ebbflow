@@ -16,7 +16,7 @@ done when its tests pass in CI.
 | 6 | Forecasts | Recurring payments (contracts, salary) detected; projected balance for month end and next 3 months | planned |
 | 7 | Login, mobile, remote access | User login (today there is none: host and origin checks only), PWA, safe to reach over Tailscale | planned |
 | 8 | More connectors and stored credentials | Scalable Capital (bot or MCP), encrypted stored credentials, CSV import | planned |
-| – | German/English interface | All interface texts in German (default) and English, language switcher, locale formats | in progress: [spec](specs/2026-12-14-i18n.md), [plan](plans/2026-12-14-i18n.md) |
+| – | German/English interface | All interface texts in German (default) and English, language switcher, locale formats | done: [spec](specs/2026-12-14-i18n.md), [plan](plans/2026-12-14-i18n.md) |
 
 ## Open prerequisites
 

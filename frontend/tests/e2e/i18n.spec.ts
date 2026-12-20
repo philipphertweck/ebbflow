@@ -72,3 +72,26 @@ for (const [locale, accounts, transactions, all] of [
     })
   })
 }
+
+test.describe('switcher accessible name', () => {
+  test.use({ locale: 'de-DE' })
+  test('says Sprache and keeps the visible code', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('lang-switch')).toHaveAccessibleName(/Sprache.*DE/)
+  })
+})
+
+for (const locale of ['en-US', 'de-DE'] as const) {
+  test.describe(`no hydration warning on other pages (${locale})`, () => {
+    test.use({ locale })
+    for (const path of ['/accounts', '/transactions']) {
+      test(path, async ({ page }) => {
+        const logs: string[] = []
+        page.on('console', m => logs.push(m.text()))
+        await page.goto(path)
+        await page.waitForLoadState('networkidle')
+        expect(logs.filter(l => l.includes('Hydration'))).toEqual([])
+      })
+    }
+  })
+}

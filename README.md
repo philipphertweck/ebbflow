@@ -71,11 +71,12 @@ until authentication exists (`scripts/check-compose-ports.sh` enforces it for th
 
 The interface is available in German (default) and English. On the first visit the browser's
 language decides; the switcher in the top right overrides it and is remembered in a cookie.
+The detected language is stored in that cookie too; the switcher changes it.
 
 ## Connecting a bank
 
-Open the app on http://127.0.0.1:3000, go to **Connections**, choose **Connect a bank** and pick DKB.
-Enter your login name once; the PIN is asked for on every sync and never stored. Then press **Sync**.
+Open the app on http://127.0.0.1:3000, go to **Verbindungen** (Connections), choose **Bank verbinden** (Connect a bank) and pick DKB.
+Enter your login name once; the PIN is asked for on every sync and never stored. Then press **Synchronisieren** (Sync).
 
 - **FinTS product number.** DKB only talks to registered FinTS products. Put your product number in
   a `.env` file next to `docker-compose.yml` (it is git-ignored, never commit it):
@@ -83,7 +84,7 @@ Enter your login name once; the PIN is asked for on every sync and never stored.
 - **Approvals.** Each sync needs two approvals in the DKB app (login and transactions). Approve each
   within 5 minutes, otherwise the sync stops and you can start it again. The dialog resumes if you
   reload the page.
-- **Accounts.** Giro, credit card, Tagesgeld and Festgeld should appear on **Accounts**. Festgeld may
+- **Accounts.** Giro, credit card, Tagesgeld and Festgeld should appear on **Konten** (Accounts). Festgeld may
   show as "balance only" when the bank offers no transactions for it. You can rename an account and
   set its kind (a kind you set is kept on later syncs). Re-syncing never creates duplicate transactions.
 - **Demo bank.** To try Ebbflow without a bank, start the stack with

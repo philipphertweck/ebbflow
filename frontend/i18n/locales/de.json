@@ -6,6 +6,7 @@
     "transactions": "Buchungen"
   },
   "lang": {
+    "switch": "Sprache: {code}",
     "de": "Deutsch",
     "en": "English"
   },
@@ -15,7 +16,7 @@
     "unreachable": "Backend ist nicht erreichbar"
   },
   "sync": {
-    "running": "Synchronisiere…",
+    "running": "Synchronisierung läuft…",
     "finished": "Synchronisierung abgeschlossen",
     "failed": "Synchronisierung fehlgeschlagen",
     "alreadyRunning": "Es läuft bereits eine Synchronisierung",
@@ -52,8 +53,8 @@
     "edit": "Bearbeiten",
     "editTitle": "Konto bearbeiten",
     "name": "Name",
-    "kind": "Art",
-    "kindSetByUser": "Art von dir festgelegt",
+    "kind": "Kontoart",
+    "kindSetByUser": "Von dir festgelegt",
     "save": "Speichern",
     "saveFailed": "Das Konto konnte nicht gespeichert werden"
   },
