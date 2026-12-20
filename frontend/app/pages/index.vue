@@ -6,7 +6,8 @@ const { data: health } = await useFetch<HealthResponse | null>('/api/health', {
     if (![200, 503].includes(response.status)) response._data = null
   }
 })
-const label = computed(() => healthLabel(health.value ?? null))
+const { t } = useI18n()
+const label = computed(() => healthLabel(t, health.value ?? null))
 </script>
 
 <template>

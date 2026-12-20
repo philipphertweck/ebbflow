@@ -6,6 +6,7 @@ type ConnectorOut = components['schemas']['ConnectorOut']
 const props = defineProps<{ connectors: ConnectorOut[] }>()
 const emit = defineEmits<{ close: [], created: [] }>()
 
+const { t } = useI18n()
 const api = useApi()
 const connectorId = ref(props.connectors[0]?.id ?? '')
 const label = ref('')
@@ -25,7 +26,7 @@ async function submit() {
     await api.createConnection({ connector_id: connectorId.value, label: label.value, fields })
     emit('created')
   } catch (e) {
-    error.value = errorDetail(e, 'Could not connect the bank')
+    error.value = errorDetail(e, t('connect.failed'))
   } finally {
     busy.value = false
   }
@@ -33,24 +34,24 @@ async function submit() {
 </script>
 
 <template>
-  <UModal :open="true" title="Connect a bank" @update:open="emit('close')">
+  <UModal :open="true" :title="t('connect.title')" @update:open="emit('close')">
     <template #body>
       <form class="space-y-4" @submit.prevent="submit">
-        <UFormField label="Bank">
+        <UFormField :label="t('connect.bank')">
           <USelect
             v-model="connectorId"
             :items="connectors.map(c => ({ label: c.name, value: c.id }))"
             class="w-full"
           />
         </UFormField>
-        <UFormField label="Label">
+        <UFormField :label="t('connect.label')">
           <UInput v-model="label" required class="w-full" />
         </UFormField>
-        <UFormField v-for="f in plainFields" :key="f.name" :label="f.label">
+        <UFormField v-for="f in plainFields" :key="f.name" :label="fieldLabel(t, f)">
           <UInput v-model="values[f.name]" :type="f.type" required class="w-full" />
         </UFormField>
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="busy">Connect</UButton>
+        <UButton type="submit" :loading="busy">{{ t('connect.submit') }}</UButton>
       </form>
     </template>
   </UModal>

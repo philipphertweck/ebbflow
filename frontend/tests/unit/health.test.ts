@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { healthLabel } from '~/utils/health'
+import type { Translate } from '~/utils/i18n'
+
+const t: Translate = (k, n) => n ? `${k} ${JSON.stringify(n)}` : k
 
 describe('healthLabel', () => {
   it('reports ok', () => {
-    expect(healthLabel({ status: 'ok', database: 'ok' })).toEqual({
+    expect(healthLabel(t, { status: 'ok', database: 'ok' })).toEqual({
       tone: 'success',
-      text: 'Backend and database are running'
+      text: 'health.ok'
     })
   })
   it('reports degraded', () => {
-    expect(healthLabel({ status: 'degraded', database: 'unreachable' })).toEqual({
+    expect(healthLabel(t, { status: 'degraded', database: 'unreachable' })).toEqual({
       tone: 'warning',
-      text: 'Backend is running, database is unreachable'
+      text: 'health.dbDown'
     })
   })
   it('reports unreachable backend', () => {
-    expect(healthLabel(null)).toEqual({ tone: 'error', text: 'Backend is not reachable' })
+    expect(healthLabel(t, null)).toEqual({ tone: 'error', text: 'health.unreachable' })
   })
 })

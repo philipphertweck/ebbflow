@@ -1,3 +1,4 @@
+import type { Translate } from '~/utils/i18n'
 import type { components } from '~/types/api'
 
 export type SyncRunOut = components['schemas']['SyncRunOut']
@@ -12,25 +13,25 @@ export function liveRun(conn: ConnectionOut): SyncRunOut | null {
   return conn.last_run && isLive(conn.last_run.status) ? conn.last_run : null
 }
 
-export function syncStatusLabel(run: SyncRunOut): {
+export function syncStatusLabel(t: Translate, run: SyncRunOut): {
   text: string
   tone: 'info' | 'warning' | 'success' | 'error'
 } {
   switch (run.status) {
     case 'running':
-      return { text: 'Syncing…', tone: 'info' }
+      return { text: t('sync.running'), tone: 'info' }
     case 'awaiting_approval':
     case 'awaiting_input':
       return { text: run.message ?? '', tone: 'warning' }
     case 'done':
-      return { text: run.message ?? 'Sync finished', tone: 'success' }
+      return { text: run.message ?? t('sync.finished'), tone: 'success' }
     default:
-      return { text: run.error ?? 'Sync failed', tone: 'error' }
+      return { text: run.error ?? t('sync.failed'), tone: 'error' }
   }
 }
 
-export function startErrorText(status: number): string {
-  return status === 409 ? 'A sync is already running' : 'Could not start the sync'
+export function startErrorText(t: Translate, status: number): string {
+  return t(status === 409 ? 'sync.alreadyRunning' : 'sync.startFailed')
 }
 
 // Runs `start` with a copy of the secrets and always empties the secrets afterwards.

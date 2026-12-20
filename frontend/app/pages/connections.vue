@@ -10,6 +10,7 @@ const { data: connectors } = await useFetch<ConnectorOut[]>('/api/connectors', {
   default: () => []
 })
 
+const { t } = useI18n()
 const connecting = ref(false)
 const syncing = ref<ConnectionOut | null>(null)
 
@@ -29,10 +30,10 @@ function closeSync() {
 <template>
   <UContainer class="py-10">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-3xl font-bold">Connections</h1>
-      <UButton @click="connecting = true">Connect a bank</UButton>
+      <h1 class="text-3xl font-bold">{{ t('connections.title') }}</h1>
+      <UButton @click="connecting = true">{{ t('connections.connect') }}</UButton>
     </div>
-    <p v-if="!connections.length" class="text-muted">No bank connected yet.</p>
+    <p v-if="!connections.length" class="text-muted">{{ t('connections.empty') }}</p>
     <ul class="space-y-3">
       <li
         v-for="c in connections"
@@ -41,12 +42,12 @@ function closeSync() {
       >
         <div>
           <div class="font-semibold">{{ c.label }}</div>
-          <div v-if="c.fields.login" class="text-sm text-muted">Login: {{ c.fields.login }}</div>
+          <div v-if="c.fields.login" class="text-sm text-muted">{{ t('connections.login', { login: c.fields.login }) }}</div>
           <div class="text-sm text-muted">
-            {{ c.last_run ? syncStatusLabel(c.last_run).text : 'Never synced' }}
+            {{ c.last_run ? syncStatusLabel(t, c.last_run).text : t('connections.neverSynced') }}
           </div>
         </div>
-        <UButton @click="syncing = c">Sync</UButton>
+        <UButton @click="syncing = c">{{ t('connections.sync') }}</UButton>
       </li>
     </ul>
     <ConnectDialog

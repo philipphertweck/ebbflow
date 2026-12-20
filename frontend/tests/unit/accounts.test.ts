@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountKind, AccountOut } from '~/utils/accounts'
-import { ACCOUNT_KIND_LABELS, accountNote, accountPatch } from '~/utils/accounts'
+import { ACCOUNT_KINDS, accountKindLabel, accountNote, accountPatch } from '~/utils/accounts'
+import type { Translate } from '~/utils/i18n'
+
+const t: Translate = (k, n) => n ? `${k} ${JSON.stringify(n)}` : k
 
 const acc = (extra: Partial<AccountOut> = {}): AccountOut => ({
   id: 1,
@@ -18,23 +21,24 @@ const acc = (extra: Partial<AccountOut> = {}): AccountOut => ({
   ...extra
 })
 
-describe('ACCOUNT_KIND_LABELS', () => {
-  it('labels every kind', () => {
+describe('account kinds', () => {
+  it('lists every kind', () => {
     const kinds: Record<AccountKind, true> = {
       current: true, credit_card: true, instant_savings: true, fixed_term: true,
       savings: true, loan: true, depot: true, other: true
     }
-    expect(Object.keys(ACCOUNT_KIND_LABELS).sort()).toEqual(Object.keys(kinds).sort())
-    expect(ACCOUNT_KIND_LABELS.fixed_term).toBe('Fixed-term deposit')
+    expect([...ACCOUNT_KINDS].sort()).toEqual(Object.keys(kinds).sort())
+    expect(ACCOUNT_KINDS.length).toBe(8)
   })
+  it('labels by key', () => expect(accountKindLabel(t, 'fixed_term')).toBe('accountKind.fixed_term'))
 })
 
 describe('accountNote', () => {
-  it('balance only', () => expect(accountNote(acc({ transactions_available: false }))).toBe('balance only'))
-  it('no balance', () => expect(accountNote(acc({ balance_available: false }))).toBe('no balance'))
+  it('balance only', () => expect(accountNote(t, acc({ transactions_available: false }))).toBe('account.balanceOnly'))
+  it('no balance', () => expect(accountNote(t, acc({ balance_available: false }))).toBe('account.noBalance'))
   it('neither', () =>
-    expect(accountNote(acc({ balance_available: false, transactions_available: false }))).toBe('no data'))
-  it('none', () => expect(accountNote(acc())).toBeNull())
+    expect(accountNote(t, acc({ balance_available: false, transactions_available: false }))).toBe('account.noData'))
+  it('none', () => expect(accountNote(t, acc())).toBeNull())
 })
 
 describe('accountPatch', () => {

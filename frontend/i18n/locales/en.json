@@ -1,0 +1,91 @@
+{
+  "nav": {
+    "status": "Status",
+    "connections": "Connections",
+    "accounts": "Accounts",
+    "transactions": "Transactions"
+  },
+  "lang": {
+    "switch": "Language: {code}",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "health": {
+    "ok": "Backend and database are running",
+    "dbDown": "Backend is running, database is unreachable",
+    "unreachable": "Backend is not reachable"
+  },
+  "sync": {
+    "running": "Syncing…",
+    "finished": "Sync finished",
+    "failed": "Sync failed",
+    "alreadyRunning": "A sync is already running",
+    "startFailed": "Could not start the sync",
+    "title": "Sync {label}",
+    "start": "Start sync",
+    "send": "Send",
+    "noQuestion": "No question is pending",
+    "answerFailed": "Could not send the answer"
+  },
+  "fields": {
+    "login": "Login",
+    "pin": "PIN"
+  },
+  "accountKind": {
+    "current": "Current account",
+    "credit_card": "Credit card",
+    "instant_savings": "Instant-access savings",
+    "fixed_term": "Fixed-term deposit",
+    "savings": "Savings account",
+    "loan": "Loan",
+    "depot": "Depot",
+    "other": "Other"
+  },
+  "account": {
+    "noData": "no data",
+    "balanceOnly": "balance only",
+    "noBalance": "no balance"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "empty": "No accounts yet — connect a bank on the Connections page.",
+    "asOf": "as of {date}",
+    "edit": "Edit",
+    "editTitle": "Edit account",
+    "name": "Name",
+    "kind": "Kind",
+    "kindSetByUser": "Kind set by you",
+    "save": "Save",
+    "saveFailed": "Could not save the account"
+  },
+  "connections": {
+    "title": "Connections",
+    "connect": "Connect a bank",
+    "empty": "No bank connected yet.",
+    "login": "Login: {login}",
+    "neverSynced": "Never synced",
+    "sync": "Sync"
+  },
+  "connect": {
+    "title": "Connect a bank",
+    "bank": "Bank",
+    "label": "Label",
+    "submit": "Connect",
+    "failed": "Could not connect the bank"
+  },
+  "transactions": {
+    "title": "Transactions",
+    "allAccounts": "All accounts",
+    "noAccounts": "No accounts yet — connect a bank on the Connections page.",
+    "empty": "No transactions.",
+    "date": "Date",
+    "account": "Account",
+    "counterparty": "Counterparty",
+    "purpose": "Purpose",
+    "amount": "Amount",
+    "range": "{from}–{to} of {total}",
+    "none": "0 of 0",
+    "previous": "Previous",
+    "next": "Next"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "nav": {
+    "status": "Status",
+    "connections": "Verbindungen",
+    "accounts": "Konten",
+    "transactions": "Buchungen"
+  },
+  "lang": {
+    "switch": "Sprache: {code}",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "health": {
+    "ok": "Backend und Datenbank laufen",
+    "dbDown": "Backend läuft, Datenbank ist nicht erreichbar",
+    "unreachable": "Backend ist nicht erreichbar"
+  },
+  "sync": {
+    "running": "Synchronisierung läuft…",
+    "finished": "Synchronisierung abgeschlossen",
+    "failed": "Synchronisierung fehlgeschlagen",
+    "alreadyRunning": "Es läuft bereits eine Synchronisierung",
+    "startFailed": "Die Synchronisierung konnte nicht gestartet werden",
+    "title": "{label} synchronisieren",
+    "start": "Synchronisierung starten",
+    "send": "Senden",
+    "noQuestion": "Es wartet keine Rückfrage",
+    "answerFailed": "Die Antwort konnte nicht gesendet werden"
+  },
+  "fields": {
+    "login": "Login",
+    "pin": "PIN"
+  },
+  "accountKind": {
+    "current": "Girokonto",
+    "credit_card": "Kreditkarte",
+    "instant_savings": "Tagesgeld",
+    "fixed_term": "Festgeld",
+    "savings": "Sparkonto",
+    "loan": "Kredit",
+    "depot": "Depot",
+    "other": "Sonstiges"
+  },
+  "account": {
+    "noData": "keine Daten",
+    "balanceOnly": "nur Kontostand",
+    "noBalance": "kein Kontostand"
+  },
+  "accounts": {
+    "title": "Konten",
+    "empty": "Noch keine Konten – verbinde auf der Seite Verbindungen eine Bank.",
+    "asOf": "Stand {date}",
+    "edit": "Bearbeiten",
+    "editTitle": "Konto bearbeiten",
+    "name": "Name",
+    "kind": "Kontoart",
+    "kindSetByUser": "Von dir festgelegt",
+    "save": "Speichern",
+    "saveFailed": "Das Konto konnte nicht gespeichert werden"
+  },
+  "connections": {
+    "title": "Verbindungen",
+    "connect": "Bank verbinden",
+    "empty": "Noch keine Bank verbunden.",
+    "login": "Login: {login}",
+    "neverSynced": "Noch nie synchronisiert",
+    "sync": "Synchronisieren"
+  },
+  "connect": {
+    "title": "Bank verbinden",
+    "bank": "Bank",
+    "label": "Bezeichnung",
+    "submit": "Verbinden",
+    "failed": "Die Bank konnte nicht verbunden werden"
+  },
+  "transactions": {
+    "title": "Buchungen",
+    "allAccounts": "Alle Konten",
+    "noAccounts": "Noch keine Konten – verbinde auf der Seite Verbindungen eine Bank.",
+    "empty": "Keine Buchungen.",
+    "date": "Datum",
+    "account": "Konto",
+    "counterparty": "Empfänger/Zahler",
+    "purpose": "Verwendungszweck",
+    "amount": "Betrag",
+    "range": "{from}–{to} von {total}",
+    "none": "0 von 0",
+    "previous": "Zurück",
+    "next": "Weiter"
+  }
+}

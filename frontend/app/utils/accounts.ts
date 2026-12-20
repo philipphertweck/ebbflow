@@ -1,3 +1,4 @@
+import type { Translate } from '~/utils/i18n'
 import type { components } from '~/types/api'
 
 export type AccountOut = components['schemas']['AccountOut']
@@ -5,21 +6,18 @@ export type AccountKind = components['schemas']['AccountKind']
 export type TransactionOut = components['schemas']['TransactionOut']
 export type TransactionPage = components['schemas']['TransactionPage']
 
-export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
-  current: 'Current account',
-  credit_card: 'Credit card',
-  instant_savings: 'Instant-access savings',
-  fixed_term: 'Fixed-term deposit',
-  savings: 'Savings account',
-  loan: 'Loan',
-  depot: 'Depot',
-  other: 'Other'
+export const ACCOUNT_KINDS: AccountKind[] = [
+  'current', 'credit_card', 'instant_savings', 'fixed_term', 'savings', 'loan', 'depot', 'other'
+]
+
+export function accountKindLabel(t: Translate, kind: AccountKind): string {
+  return t(`accountKind.${kind}`)
 }
 
-export function accountNote(a: AccountOut): string | null {
-  if (!a.balance_available && !a.transactions_available) return 'no data'
-  if (!a.transactions_available) return 'balance only'
-  if (!a.balance_available) return 'no balance'
+export function accountNote(t: Translate, a: AccountOut): string | null {
+  if (!a.balance_available && !a.transactions_available) return t('account.noData')
+  if (!a.transactions_available) return t('account.balanceOnly')
+  if (!a.balance_available) return t('account.noBalance')
   return null
 }
 
