@@ -96,3 +96,15 @@ def start_sync(
         raise HTTPException(409, "A sync is already running") from None
     except LookupError:
         raise HTTPException(404, "Unknown connection") from None
+
+
+@router.delete("/connections/{connection_id}", status_code=204)
+def delete_connection(
+    connection_id: int, runtime: Annotated[SyncRuntime, Depends(get_runtime)]
+) -> None:
+    try:
+        runtime.delete(connection_id)
+    except SyncAlreadyRunning:
+        raise HTTPException(409, "A sync is running for this connection") from None
+    except LookupError:
+        raise HTTPException(404, "Unknown connection") from None

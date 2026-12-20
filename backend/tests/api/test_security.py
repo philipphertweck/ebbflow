@@ -56,3 +56,17 @@ def test_json_with_charset_allowed(fake_client: TestClient) -> None:
         headers={"Content-Type": "application/json; charset=utf-8"},
     )
     assert r.status_code == 201
+
+
+def test_cross_origin_delete_rejected(fake_client: TestClient) -> None:
+    r = fake_client.request(
+        "DELETE", "/api/connections/1", json={}, headers={"Origin": "http://evil.example"}
+    )
+    assert r.status_code == 403
+
+
+def test_delete_without_json_content_type_rejected(fake_client: TestClient) -> None:
+    r = fake_client.request(
+        "DELETE", "/api/connections/1", content="{}", headers={"Content-Type": "text/plain"}
+    )
+    assert r.status_code == 415

@@ -378,3 +378,85 @@ def test_db_error_does_not_leak_row_values(
     assert sentinel not in (run.error or "")
     assert sentinel not in caplog.text  # SQLAlchemy puts statement and parameters in str(exc)
     assert "DataError" in caplog.text
+
+
+def _counts(sf: sessionmaker[Session], connection_id: int) -> tuple[int, int, int, int]:
+    with sf() as s:
+        acc = select(Account.id).where(Account.connection_id == connection_id)
+        return (
+            len(s.scalars(select(Account).where(Account.connection_id == connection_id)).all()),
+            len(s.scalars(select(Transaction).where(Transaction.account_id.in_(acc))).all()),
+            len(
+                s.scalars(select(BalanceSnapshot).where(BalanceSnapshot.account_id.in_(acc))).all()
+            ),
+            len(s.scalars(select(SyncRun).where(SyncRun.connection_id == connection_id)).all()),
+        )
+
+
+def test_delete_removes_connection_and_all_its_data(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    rt = make_runtime(FakeConnector())
+    with committed_db() as s:
+        other = Connection(connector_id="fake", label="other", fields={"login": "user2"})
+        s.add(other)
+        s.commit()
+        other_id = other.id
+    for cid in (conn_id, other_id):
+        run_id = rt.start(cid, {})
+        join(rt, run_id)
+    assert _counts(committed_db, conn_id) == (2, 3, 2, 1)
+    other_before = _counts(committed_db, other_id)
+    assert other_before == (2, 3, 2, 1)
+    rt.delete(conn_id)
+    with committed_db() as s:
+        assert s.get(Connection, conn_id) is None
+    assert _counts(committed_db, conn_id) == (0, 0, 0, 0)
+    assert _counts(committed_db, other_id) == other_before
+
+
+def test_delete_refused_while_awaiting_approval(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    gate = threading.Event()
+    rt = make_runtime(FakeConnector(approval_gate=gate))
+    run_id = rt.start(conn_id, {})
+    try:
+        wait_status(committed_db, run_id, "awaiting_approval")
+        with pytest.raises(SyncAlreadyRunning):
+            rt.delete(conn_id)
+        with committed_db() as s:
+            assert s.get(Connection, conn_id) is not None
+    finally:
+        gate.set()
+        join(rt, run_id)
+
+
+def test_delete_refused_while_awaiting_input(
+    committed_db: sessionmaker[Session], conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    rt = make_runtime(FakeConnector(ask_question="Enter TAN"))
+    run_id = rt.start(conn_id, {})
+    try:
+        wait_status(committed_db, run_id, "awaiting_input")
+        with pytest.raises(SyncAlreadyRunning):
+            rt.delete(conn_id)
+        with committed_db() as s:
+            assert s.get(Connection, conn_id) is not None
+    finally:
+        rt.answer(run_id, "123456")
+        join(rt, run_id)
+
+
+def test_delete_unknown_raises_lookup_error(make_runtime: Callable[..., SyncRuntime]) -> None:
+    with pytest.raises(LookupError):
+        make_runtime(FakeConnector()).delete(987654)
+
+
+def test_start_after_delete_raises_lookup_error(
+    conn_id: int, make_runtime: Callable[..., SyncRuntime]
+) -> None:
+    rt = make_runtime(FakeConnector())
+    rt.delete(conn_id)
+    with pytest.raises(LookupError):
+        rt.start(conn_id, {})

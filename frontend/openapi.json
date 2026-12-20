@@ -704,6 +704,38 @@
         "summary": "Create Connection"
       }
     },
+    "/api/connections/{connection_id}": {
+      "delete": {
+        "operationId": "delete_connection_api_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "title": "Connection Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Connection"
+      }
+    },
     "/api/connections/{connection_id}/sync": {
       "post": {
         "operationId": "start_sync_api_connections__connection_id__sync_post",
