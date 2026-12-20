@@ -111,3 +111,40 @@ test('wrong PIN: error shown, the PIN is nowhere on the page', async ({ page }) 
   await expect(dialog(page)).toHaveCount(0)
   expect(await leaks()).toBe(0)
 })
+
+async function myConnectionId(page: Page): Promise<number | undefined> {
+  const connections: { id: number, label: string }[] = await (await page.request.get('/api/connections')).json()
+  return connections.find(c => c.label === label)?.id
+}
+
+test('delete: cancel keeps the connection', async ({ page }) => {
+  const id = await myConnectionId(page)
+  expect(id).toBeDefined()
+  await page.goto('/connections')
+  await page.getByTestId(`delete-${id}`).click()
+  await expect(dialog(page)).toContainText('Delete connection')
+  await expect(dialog(page)).toContainText(`Delete the connection “${label}”?`)
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator('li', { hasText: label })).toBeVisible()
+  expect(await myConnectionId(page)).toBe(id)
+})
+
+test('delete the demo connection: it and its accounts are gone', async ({ page }) => {
+  // Ids first: once the connection is gone, myAccounts() can no longer find it by label.
+  const id = await myConnectionId(page)
+  const accountIds = (await myAccounts(page)).map(a => a.id)
+  expect(id).toBeDefined()
+  expect(accountIds.length).toBeGreaterThan(0)
+
+  await page.goto('/connections')
+  await page.getByTestId(`delete-${id}`).click()
+  await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.locator('li', { hasText: label })).toHaveCount(0)
+
+  expect(await myConnectionId(page)).toBeUndefined()
+  const remaining: { id: number }[] = await (await page.request.get('/api/accounts')).json()
+  expect(remaining.filter(a => accountIds.includes(a.id))).toEqual([])
+  await page.goto('/accounts')
+  for (const a of accountIds) await expect(page.getByTestId(`account-${a}`)).toHaveCount(0)
+})

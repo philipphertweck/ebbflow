@@ -64,7 +64,13 @@
     "empty": "No bank connected yet.",
     "login": "Login: {login}",
     "neverSynced": "Never synced",
-    "sync": "Sync"
+    "sync": "Sync",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "deleteTitle": "Delete connection",
+    "deleteText": "Delete the connection “{label}”? All accounts and transactions of this connection will be deleted. This cannot be undone.",
+    "deleteBusy": "The connection can't be deleted while a sync is running.",
+    "deleteFailed": "The connection could not be deleted."
   },
   "connect": {
     "title": "Connect a bank",

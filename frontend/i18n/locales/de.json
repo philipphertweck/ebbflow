@@ -64,7 +64,13 @@
     "empty": "Noch keine Bank verbunden.",
     "login": "Login: {login}",
     "neverSynced": "Noch nie synchronisiert",
-    "sync": "Synchronisieren"
+    "sync": "Synchronisieren",
+    "delete": "Löschen",
+    "cancel": "Abbrechen",
+    "deleteTitle": "Verbindung löschen",
+    "deleteText": "Verbindung „{label}“ löschen? Alle Konten und Buchungen dieser Verbindung werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "deleteBusy": "Während einer Synchronisierung kann die Verbindung nicht gelöscht werden.",
+    "deleteFailed": "Die Verbindung konnte nicht gelöscht werden."
   },
   "connect": {
     "title": "Bank verbinden",

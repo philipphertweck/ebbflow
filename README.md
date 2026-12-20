@@ -87,6 +87,8 @@ Enter your login name once; the PIN is asked for on every sync and never stored.
 - **Accounts.** Giro, credit card, Tagesgeld and Festgeld should appear on **Konten** (Accounts). Festgeld may
   show as "balance only" when the bank offers no transactions for it. You can rename an account and
   set its kind (a kind you set is kept on later syncs). Re-syncing never creates duplicate transactions.
+- **Deleting.** A connection can be deleted on **Verbindungen** (Connections). This removes its accounts and
+  transactions from Ebbflow, not anything at the bank.
 - **Demo bank.** To try Ebbflow without a bank, start the stack with
   `EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d` (or put it in `.env`). The demo
   bank accepts any PIN except `0000` (wrong PIN), approves itself after 3 seconds and takes any

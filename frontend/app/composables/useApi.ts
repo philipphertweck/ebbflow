@@ -9,6 +9,8 @@ export function useApi() {
       $fetch<Schemas['ConnectionOut']>('/api/connections', { method: 'POST', body }),
     startSync: (connectionId: number, body: Schemas['SyncStart']) =>
       $fetch<Schemas['SyncStarted']>(`/api/connections/${connectionId}/sync`, { method: 'POST', body }),
+    deleteConnection: (id: number) =>
+      $fetch(`/api/connections/${id}`, { method: 'DELETE', body: {} }), // body makes it application/json
     syncRun: (runId: number) => $fetch<Schemas['SyncRunOut']>(`/api/sync-runs/${runId}`),
     answer: (runId: number, body: Schemas['AnswerIn']) =>
       $fetch(`/api/sync-runs/${runId}/answer`, { method: 'POST', body }),

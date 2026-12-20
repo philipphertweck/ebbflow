@@ -13,6 +13,7 @@ const { data: connectors } = await useFetch<ConnectorOut[]>('/api/connectors', {
 const { t } = useI18n()
 const connecting = ref(false)
 const syncing = ref<ConnectionOut | null>(null)
+const deleting = ref<ConnectionOut | null>(null)
 
 // Reopening the page during a live run resumes it inside the sync dialog (first live run only).
 onMounted(() => {
@@ -47,7 +48,17 @@ function closeSync() {
             {{ c.last_run ? syncStatusLabel(t, c.last_run).text : t('connections.neverSynced') }}
           </div>
         </div>
-        <UButton @click="syncing = c">{{ t('connections.sync') }}</UButton>
+        <div class="flex gap-2">
+          <UButton @click="syncing = c">{{ t('connections.sync') }}</UButton>
+          <UButton
+            color="error"
+            variant="soft"
+            :data-testid="`delete-${c.id}`"
+            @click="deleting = c"
+          >
+            {{ t('connections.delete') }}
+          </UButton>
+        </div>
       </li>
     </ul>
     <ConnectDialog
@@ -55,6 +66,12 @@ function closeSync() {
       :connectors="connectors"
       @close="connecting = false"
       @created="connecting = false; refresh()"
+    />
+    <DeleteConnectionDialog
+      v-if="deleting"
+      :connection="deleting"
+      @close="deleting = null"
+      @deleted="deleting = null; refresh()"
     />
     <SyncDialog
       v-if="syncing"

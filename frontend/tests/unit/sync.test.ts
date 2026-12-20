@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '~/types/api'
 import type { Translate } from '~/utils/i18n'
-import { isLive, liveRun, startErrorText, syncStatusLabel } from '~/utils/sync'
+import { deleteErrorText, isLive, liveRun, startErrorText, syncStatusLabel } from '~/utils/sync'
 
 const t: Translate = (k, n) => n ? `${k} ${JSON.stringify(n)}` : k
 
@@ -96,4 +96,14 @@ describe('server text is verbatim', () => {
 describe('startErrorText', () => {
   it('409', () => expect(startErrorText(t, 409)).toBe('sync.alreadyRunning'))
   it('other', () => expect(startErrorText(t, 500)).toBe('sync.startFailed'))
+})
+
+describe('deleteErrorText', () => {
+  it.each([
+    [409, 'connections.deleteBusy'],
+    [404, 'connections.deleteFailed'],
+    [500, 'connections.deleteFailed']
+  ])('%s -> %s', (status, key) => {
+    expect(deleteErrorText(t, status)).toBe(key)
+  })
 })

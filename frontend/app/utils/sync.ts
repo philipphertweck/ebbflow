@@ -34,6 +34,10 @@ export function startErrorText(t: Translate, status: number): string {
   return t(status === 409 ? 'sync.alreadyRunning' : 'sync.startFailed')
 }
 
+export function deleteErrorText(t: Translate, status: number): string {
+  return t(status === 409 ? 'connections.deleteBusy' : 'connections.deleteFailed')
+}
+
 // Runs `start` with a copy of the secrets and always empties the secrets afterwards.
 export async function startSyncAndClear<T>(
   secrets: Record<string, string>,
