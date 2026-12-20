@@ -23,13 +23,17 @@ async function confirm() {
 </script>
 
 <template>
-  <UModal :open="true" :title="t('connections.deleteTitle')" @update:open="emit('close')">
+  <UModal
+:open="true" 
+    :title="t('connections.deleteTitle')"
+    :dismissible="!busy"
+    @update:open="emit('close')">
     <template #body>
       <div class="space-y-4">
         <p>{{ t('connections.deleteText', { label: connection.label }) }}</p>
         <UAlert v-if="error" color="error" :title="error" />
         <div class="flex justify-end gap-2">
-          <UButton color="neutral" variant="outline" @click="emit('close')">
+          <UButton color="neutral" variant="outline" :disabled="busy" @click="emit('close')">
             {{ t('connections.cancel') }}
           </UButton>
           <UButton color="error" :loading="busy" @click="confirm">

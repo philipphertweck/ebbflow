@@ -121,6 +121,7 @@ test('delete: cancel keeps the connection', async ({ page }) => {
   const id = await myConnectionId(page)
   expect(id).toBeDefined()
   await page.goto('/connections')
+  await expect(page.getByTestId(`delete-${id}`)).toHaveAccessibleName(`Delete: ${label}`)
   await page.getByTestId(`delete-${id}`).click()
   await expect(dialog(page)).toContainText('Delete connection')
   await expect(dialog(page)).toContainText(`Delete the connection “${label}”?`)

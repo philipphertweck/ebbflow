@@ -54,6 +54,7 @@ function closeSync() {
             color="error"
             variant="soft"
             :data-testid="`delete-${c.id}`"
+            :aria-label="`${t('connections.delete')}: ${c.label}`"
             @click="deleting = c"
           >
             {{ t('connections.delete') }}
@@ -70,7 +71,7 @@ function closeSync() {
     <DeleteConnectionDialog
       v-if="deleting"
       :connection="deleting"
-      @close="deleting = null"
+      @close="deleting = null; refresh()"
       @deleted="deleting = null; refresh()"
     />
     <SyncDialog
