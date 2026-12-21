@@ -7,16 +7,23 @@ const user = { password_set: true, logged_in: true }
 const visitor = { password_set: true, logged_in: false }
 
 describe('safeNext', () => {
-  it('keeps internal paths with their query', () => {
-    for (const path of ['/', '/accounts', '/transactions?q=a+b&from=2026-01-01', '/.//still-this-host']) {
+  it('keeps internal paths with their query and hash', () => {
+    for (const path of ['/', '/accounts', '/transactions?q=a+b&from=2026-01-01', '/transactions?q=a%26b#top']) {
       expect(safeNext(path)).toBe(path)
     }
+  })
+  it('returns the normalised form', () => {
+    expect(safeNext('/transactions?q=Müller Straße#März')).toBe('/transactions?q=M%C3%BCller%20Stra%C3%9Fe#M%C3%A4rz')
+    expect(safeNext('/a/../accounts')).toBe('/accounts')
   })
   it('turns everything else into the start page', () => {
     for (const next of [
       '//evil.example', '/\\evil.example', '\\\\evil.example', 'https://evil.example', 'javascript:alert(1)',
       'accounts', ' /accounts', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '', undefined, null,
-      ['/a', '/b']
+      ['/a', '/b'],
+      // dot segments that normalise to "//host"
+      '/.//evil.example', '/..//evil.example', '/%2e//evil.example', '/%2E%2e//evil.example', '/./\\evil.example',
+      '/a/..//evil.example'
     ]) {
       expect(safeNext(next), JSON.stringify(next)).toBe('/')
     }
@@ -35,6 +42,12 @@ describe('route guard', () => {
       for (const path of ['/login', '/login/', '/status', '/status/']) expect(authRedirect(at(path), status)).toBeNull()
     }
     expect(authRedirect(at('/status'), user)).toBeNull()
+  })
+  it('comes back to where loginPath was asked from', () => {
+    for (const from of ['/accounts', '/transactions?q=a%26b&from=2026-01-01#x', '/transactions?q=M%C3%BCller']) {
+      const next = new URL(loginPath(from), 'http://app.invalid').searchParams.get('next')
+      expect(authRedirect(at('/login', next), user)).toBe(from)
+    }
   })
   it('sends a logged-in visitor of /login on, but never outside', () => {
     expect(authRedirect(at('/login', '/accounts'), user)).toBe('/accounts')
