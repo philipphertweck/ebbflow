@@ -53,6 +53,27 @@ class Account(Base):
     )
 
 
+class Category(Base):
+    __tablename__ = "category"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Built-ins have a key; a null name means "show the translated built-in name".
+    key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    name: Mapped[str | None] = mapped_column(String(100))
+    kind: Mapped[str] = mapped_column(String(16))
+
+
+class CategoryRule(Base):
+    __tablename__ = "category_rule"
+    __table_args__ = (UniqueConstraint("match", "pattern"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category_id: Mapped[int] = mapped_column(ForeignKey("category.id", ondelete="CASCADE"))
+    match: Mapped[str] = mapped_column(String(16))
+    pattern: Mapped[str] = mapped_column(Text)  # normalized, may be longer than the input
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class BalanceSnapshot(Base):
     __tablename__ = "balance_snapshot"
     __table_args__ = (UniqueConstraint("account_id", "date"),)
@@ -81,6 +102,8 @@ class Transaction(Base):
     counterparty_iban: Mapped[str | None] = mapped_column(String(34))
     purpose: Mapped[str | None] = mapped_column(Text)
     raw: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("category.id", ondelete="SET NULL"))
+    category_source: Mapped[str | None] = mapped_column(String(8))
 
 
 class SyncRun(Base):

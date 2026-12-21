@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ebbflow.categorize import recategorize
 from ebbflow.domain import AccountInfo, TransactionRow
 from ebbflow.keys import assign_keys
 from ebbflow.models.banking import Account
@@ -39,6 +40,10 @@ class DbSink:
         account = self._session.get(Account, account_id)
         assert account is not None
         account.transactions_available = available
+        self._session.commit()
+        # shortcut: a full pass over all rows per account; limit it to the new rows if syncs
+        # get slow.
+        recategorize(self._session)
         self._session.commit()
 
     def note(self, text: str) -> None:

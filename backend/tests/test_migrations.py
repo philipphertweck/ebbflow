@@ -1,0 +1,46 @@
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from sqlalchemy import Engine, inspect, text
+
+from ebbflow.db import get_engine
+from ebbflow.models.base import Base
+from tests.conftest import BACKEND_DIR
+
+EXPENSE = (
+    "housing utilities groceries dining household mobility travel shopping health insurance "
+    "telecom entertainment education children gifts fees taxes cash other_expense"
+)
+SEEDED = {
+    "expense": EXPENSE.split(),
+    "income": ["salary", "benefits", "capital_income", "other_income"],
+    "transfer": ["transfer", "card_settlement", "savings"],
+}
+
+
+def seeded(engine: Engine) -> set[tuple[str, str]]:
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT key, kind FROM category WHERE name IS NULL"))
+        return {(k, kind) for k, kind in rows}
+
+
+def test_models_match_migrations(migrated_engine: Engine) -> None:
+    with migrated_engine.connect() as conn:
+        assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+
+
+def test_categorization_migration_downgrades_and_seeds(
+    migrated_engine: Engine, test_database_url: str
+) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0002")
+        assert not inspect(migrated_engine).has_table("category")
+        columns = {c["name"] for c in inspect(migrated_engine).get_columns("transaction")}
+        assert not columns & {"category_id", "category_source"}
+    finally:
+        command.upgrade(cfg, "head")
+        get_engine().dispose()
+    assert seeded(migrated_engine) == {(k, kind) for kind, keys in SEEDED.items() for k in keys}

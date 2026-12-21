@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ebbflow.api import accounts, connections, connectors, health, sync_runs, transactions
+from ebbflow.categorize import recategorize
 from ebbflow.config import get_settings
 from ebbflow.connectors import available_connectors
 from ebbflow.db import get_sessionmaker
@@ -25,6 +26,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         mark_interrupted(get_sessionmaker())
     except Exception as exc:  # noqa: BLE001  # DB down: /api/health must still answer 503
         log.warning("could not mark interrupted sync runs: %s", type(exc).__name__)
+    try:
+        with get_sessionmaker()() as session:
+            recategorize(session)  # new default rules reach old rows
+            session.commit()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("could not recategorize transactions: %s", type(exc).__name__)
     app.state.runtime = SyncRuntime(
         get_sessionmaker(),
         available_connectors(settings),

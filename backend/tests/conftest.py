@@ -68,13 +68,17 @@ def db_session(migrated_engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def committed_db(migrated_engine: Engine) -> Iterator[sessionmaker[Session]]:
-    """For tests that commit (threads); truncates all model tables afterwards."""
+    """For tests that commit (threads); truncates all model tables afterwards.
+
+    The categories seeded by the migration stay; only what a test added to them is undone.
+    """
     yield get_sessionmaker()
-    names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
-    if names:
-        with migrated_engine.begin() as conn:
-            conn.execute(text("SET LOCAL lock_timeout = '5s'"))
-            conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables if t.name != "category")
+    with migrated_engine.begin() as conn:
+        conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+        conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+        conn.execute(text("DELETE FROM category WHERE key IS NULL"))
+        conn.execute(text("UPDATE category SET name = NULL WHERE name IS NOT NULL"))
 
 
 @pytest.fixture
@@ -84,3 +88,8 @@ def client(db_session: Session, migrated_engine: Engine) -> Iterator[TestClient]
     app.dependency_overrides[get_engine] = lambda: migrated_engine
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def db_categories(db_session: Session) -> set[str]:
+    return set(db_session.scalars(text("SELECT key FROM category WHERE key IS NOT NULL")))
