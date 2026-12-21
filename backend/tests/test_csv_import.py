@@ -1,0 +1,270 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from ebbflow import csv_import as c
+from tests import csv_files as files
+
+TODAY = date(2026, 12, 21)
+
+
+def parse(data: bytes, currency: str | None = "EUR", **kw: str) -> tuple[c.Table, c.Parsed]:
+    table = c.read(data)
+    return table, c.parse(table, c.guess_mapping(table.columns), TODAY, currency, **kw)  # type: ignore[arg-type]
+
+
+def table_of(rows: str, header: str = "Datum;Betrag;Zweck") -> bytes:
+    return f"{header}\n{rows}\n".encode()
+
+
+def amounts(p: c.Parsed) -> list[Decimal]:
+    return [r.amount for r in p.rows]
+
+
+def test_german_giro_preamble_cp1252() -> None:
+    table, p = parse(files.GERMAN_GIRO)
+    assert table.columns[:3] == ["Buchungstag", "Wertstellung", "Begünstigter/Zahlungspflichtiger"]
+    assert c.guess_mapping(table.columns) == c.ColumnMapping(
+        date="Buchungstag",
+        value_date="Wertstellung",
+        amount="Betrag (€)",
+        counterparty="Begünstigter/Zahlungspflichtiger",
+        iban="IBAN",
+        purpose=["Verwendungszweck"],
+    )
+    assert (p.date_format, p.decimal, p.decimal_ambiguous, p.errors) == (
+        "dd.mm.yyyy",
+        ",",
+        False,
+        [],
+    )
+    first = p.rows[0]
+    assert first.booking_date == date(2026, 11, 2)
+    assert first.value_date == date(2026, 11, 3)
+    assert first.amount == Decimal("-1234.56")
+    assert first.currency == "EUR"
+    assert first.counterparty_name == "Bäckerei Müller"
+    assert first.counterparty_iban == "DE00123456780000000001"
+    assert first.raw["Verwendungszweck"] == "Brötchen"
+
+
+def test_english_comma_iso_dates() -> None:
+    _, p = parse(files.ENGLISH)
+    assert (p.date_format, p.decimal) == ("yyyy-mm-dd", ".")
+    assert amounts(p) == [Decimal("-1234.56"), Decimal("2000.00"), Decimal("0.00")]
+    assert p.rows[0].counterparty_name == "Example Shop, Ltd."
+    assert p.rows[0].purpose == "Order 1 first"  # two purpose columns
+
+
+def test_tab_debit_credit() -> None:
+    table, p = parse(files.DEBIT_CREDIT)
+    mapping = c.guess_mapping(table.columns)
+    assert (mapping.debit, mapping.credit, mapping.amount) == ("Soll", "Haben", None)
+    # debit is negative whether or not the file writes a sign
+    assert amounts(p) == [Decimal("-10.00"), Decimal("-5.50"), Decimal("99.00")]
+    assert p.errors == []
+
+
+def test_broker_iso_timestamps() -> None:
+    _, p = parse(files.BROKER)
+    assert p.errors == []
+    assert p.rows[0].booking_date == date(2026, 3, 1)
+    assert amounts(p) == [Decimal("-500.00"), Decimal("12.34")]
+    assert p.rows[0].counterparty_iban is None
+
+
+def test_quoted_multiline_and_line_numbers() -> None:
+    table, p = parse(files.MULTILINE)
+    assert p.rows[0].purpose == "Line one; still one Line two"
+    assert [line for line, _ in table.rows] == [2, 5]
+    _, p = parse(files.MULTILINE.replace(b"-2,00", b"abc"))
+    assert p.errors == [c.RowError(5, "Betrag", "Unreadable amount")]
+
+
+def test_footer_totals_are_skipped() -> None:
+    _, p = parse(files.FOOTER)
+    assert (len(p.rows), p.skipped, p.errors) == (2, 2, [])
+
+
+@pytest.mark.parametrize("delimiter", [";", ",", "\t", "|"])
+def test_delimiters_and_bom(delimiter: str) -> None:
+    text = delimiter.join(["Datum", "Betrag", "Zweck"]) + "\n"
+    text += delimiter.join(["01.02.2026", "5", "x"]) + "\n"
+    table, p = parse(text.encode("utf-8-sig"))
+    assert table.columns == ["Datum", "Betrag", "Zweck"]
+    assert amounts(p) == [Decimal("5.00")]
+
+
+def test_commas_in_text_do_not_beat_the_real_delimiter() -> None:
+    data = table_of("01.02.2026;-1,00;a, b, c\n02.02.2026;-2,00;d, e, f")
+    assert c.read(data).columns == ["Datum", "Betrag", "Zweck"]
+
+
+def test_preamble_with_dates_is_not_the_header() -> None:
+    data = (
+        b"Zeitraum;01.01.2026;31.01.2026\nStand;31.01.2026;x\nDatum;Betrag;Zweck\n01.01.2026;1;x\n"
+    )
+    assert c.read(data).columns == ["Datum", "Betrag", "Zweck"]
+
+
+def test_duplicate_and_empty_column_names() -> None:
+    data = table_of("01.02.2026;1;2;x", "Datum;Betrag;Betrag;")
+    assert c.read(data).columns == ["Datum", "Betrag", "Betrag (2)", "Column 4"]
+
+
+@pytest.mark.parametrize(
+    "data,message",
+    [
+        (b"", "No header"),
+        (b"just some text\nmore text\n", "No header"),
+        (b"Datum;Betrag;Zweck\n", "No header"),
+        (b"\x81\x8d\x8f", "cannot be read"),
+        ("Datum;Betrag;Zweck\n01.01.2026;1;x\n".encode("utf-16"), "cannot be read"),
+        (b'Datum;Betrag;Zweck\n01.01.2026;1;"open\n02.01.2026;2;y\n', "cannot be read"),
+        (b"x" * (5 * 1024 * 1024 + 1), "5 MB"),
+    ],
+)
+def test_unreadable_files(data: bytes, message: str) -> None:
+    with pytest.raises(c.CsvError, match=message):
+        c.read(data)
+
+
+def test_row_limit() -> None:
+    row = "01.01.2026;1;x\n"
+    assert len(c.read(("Datum;Betrag;Zweck\n" + row * c.MAX_ROWS).encode()).rows) == c.MAX_ROWS
+    with pytest.raises(c.CsvError, match="50,000"):
+        c.read(("Datum;Betrag;Zweck\n" + row * (c.MAX_ROWS + 1)).encode())
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("1.234,56", "1234.56"),
+        ("12,5-", "-12.50"),
+        ("+12,50", "12.50"),
+        ("12,50+", "12.50"),
+        ("-12,50 €", "-12.50"),
+        ("€ 1\u00a0234,00", "1234.00"),
+        ("1\u202f234,00", "1234.00"),
+        ("\u22127,00", "-7.00"),
+        ("1\u2009000", "1000.00"),
+    ],
+)
+def test_german_amounts(text: str, expected: str) -> None:
+    _, p = parse(table_of(f"01.02.2026;{text};x"), decimal=",")
+    assert (p.errors, amounts(p)) == ([], [Decimal(expected)])
+
+
+@pytest.mark.parametrize(
+    "value,message",
+    [
+        ("1,234", "More than two decimals"),
+        ("abc", "Unreadable amount"),
+        ("-5-", "Unreadable amount"),
+        ("1.23,00", "Unreadable amount"),
+        ("1000000000000,00", "Amount too large"),
+        ("9" * 40, "Amount too large"),
+        ("", "Missing amount"),
+    ],
+)
+def test_bad_amounts(value: str, message: str) -> None:
+    _, p = parse(table_of(f"01.02.2026;{value};x"), decimal=",")
+    assert p.errors == [c.RowError(2, "Betrag", message)]
+
+
+@pytest.mark.parametrize(
+    "values,decimal,ambiguous",
+    [
+        (["1.234"], None, True),
+        (["1,234", "5"], None, True),
+        (["1.234", "1,50"], ",", False),
+        (["1,234", "1.50"], ".", False),
+        (["1.234.567"], ",", False),
+        (["5", "-7"], ",", False),
+    ],
+)
+def test_decimal_guess(values: list[str], decimal: str | None, ambiguous: bool) -> None:
+    rows = "\n".join(f"01.02.2026;{v};x" for v in values)
+    _, p = parse(table_of(rows))
+    assert (p.decimal, p.decimal_ambiguous) == (decimal, ambiguous)
+    if ambiguous:
+        assert (p.rows, p.errors, p.total) == ([], [], len(values))
+
+
+def test_ambiguity_resolved_by_choice() -> None:
+    _, p = parse(table_of("01.02.2026;1.234;x"), decimal=",")
+    assert amounts(p) == [Decimal("1234.00")]
+
+
+@pytest.mark.parametrize(
+    "value,fmt",
+    [
+        ("5.2.2026", "dd.mm.yyyy"),
+        ("05.02.26", "dd.mm.yy"),
+        ("2026-02-05", "yyyy-mm-dd"),
+        ("2026-02-05 13:00:00", "yyyy-mm-dd"),
+        ("05/02/2026", "dd/mm/yyyy"),
+    ],
+)
+def test_date_formats(value: str, fmt: str) -> None:
+    _, p = parse(table_of(f"{value};1;x"))
+    assert (p.date_format, p.rows[0].booking_date) == (fmt, date(2026, 2, 5))
+
+
+@pytest.mark.parametrize(
+    "value,message",
+    [
+        ("31.02.2026", "Unreadable date"),
+        ("2026-02-05", "Unreadable date"),  # one format per file
+        ("31.12.1969", "Date out of range"),
+        ("01.01.2099", "Date out of range"),
+        ("", "Missing date"),
+    ],
+)
+def test_bad_dates(value: str, message: str) -> None:
+    _, p = parse(table_of(f"01.02.2026;1;x\n02.02.2026;1;x\n{value};1;x"))
+    assert p.errors == [c.RowError(4, "Datum", message)]
+
+
+def test_bad_value_date_currency_cells_and_both_sides() -> None:
+    data = table_of(
+        "01.02.2026;x;1;EUR;a\n01.02.2026;;1;USD;a", "Datum;Valuta;Betrag;Währung;Zweck"
+    )
+    _, p = parse(data)
+    assert p.errors == [
+        c.RowError(2, "Valuta", "Unreadable date"),
+        c.RowError(3, "Währung", "Currency differs from the account"),
+    ]
+    _, p = parse(data.replace(b";x;", b";;"), currency=None)  # no account yet
+    assert p.errors == []
+    _, p = parse(table_of("01.02.2026;1;2", "Datum;Soll;Haben"))
+    assert p.errors == [c.RowError(2, "Haben", "Both debit and credit are filled")]
+    _, p = parse(table_of("01.02.2026;0,00;2,00", "Datum;Soll;Haben"))
+    assert amounts(p) == [Decimal("2.00")]
+
+
+def test_too_many_cells() -> None:
+    _, p = parse(table_of("01.02.2026;1;x\n01.02.2026;1;x;y\n01.02.2026;1;x;;"))
+    assert p.errors == [c.RowError(3, None, "Too many cells")]
+
+
+def test_long_values_and_implausible_iban() -> None:
+    header = "Datum;Betrag;Empfänger;IBAN"
+    _, p = parse(table_of(f"01.02.2026;1;{'n' * 300};not an iban " + "1" * 60, header))
+    assert p.rows[0].counterparty_name == "n" * 255
+    assert p.rows[0].counterparty_iban is None
+    _, p = parse(table_of("01.02.2026;1;a;de00 1234 5678 0000 0000 01", header))
+    assert p.rows[0].counterparty_iban == "DE00123456780000000001"
+
+
+def test_incomplete_mapping_parses_nothing() -> None:
+    table = c.read(table_of("01.02.2026;1;x", "A;B;C"))
+    p = c.parse(table, c.guess_mapping(table.columns), TODAY, "EUR")
+    assert (p.rows, p.errors, p.total) == ([], [], 0)
+
+
+def test_mapping_with_unknown_column() -> None:
+    table = c.read(table_of("01.02.2026;1;x"))
+    with pytest.raises(c.CsvError, match="column"):
+        c.parse(table, c.ColumnMapping(date="Datum", amount="nope"), TODAY, "EUR")
