@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -69,4 +70,24 @@ def test_delete_without_json_content_type_rejected(fake_client: TestClient) -> N
     r = fake_client.request(
         "DELETE", "/api/connections/1", content="{}", headers={"Content-Type": "text/plain"}
     )
+    assert r.status_code == 415
+
+
+CATEGORY_MUTATIONS = [
+    ("POST", "/api/categories"),
+    ("PATCH", "/api/categories/1"),
+    ("DELETE", "/api/categories/1"),
+    ("POST", "/api/category-rules"),
+    ("DELETE", "/api/category-rules/1"),
+    ("PUT", "/api/transactions/1/category"),
+]
+
+
+@pytest.mark.parametrize("method,url", CATEGORY_MUTATIONS)
+def test_category_mutations_reject_cross_origin_and_non_json(
+    client: TestClient, method: str, url: str
+) -> None:
+    r = client.request(method, url, json={}, headers={"Origin": "http://evil.example"})
+    assert r.status_code == 403
+    r = client.request(method, url, content="{}", headers={"Content-Type": "text/plain"})
     assert r.status_code == 415

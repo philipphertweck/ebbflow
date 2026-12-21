@@ -16,6 +16,12 @@ class AccountKind(StrEnum):
     OTHER = "other"
 
 
+class CategoryKind(StrEnum):
+    EXPENSE = "expense"
+    INCOME = "income"
+    TRANSFER = "transfer"
+
+
 class SyncStatus(StrEnum):
     RUNNING = "running"
     AWAITING_APPROVAL = "awaiting_approval"

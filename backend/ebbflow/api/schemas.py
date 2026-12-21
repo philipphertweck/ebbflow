@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from ebbflow.domain import AccountKind, SyncStatus
+from ebbflow.domain import AccountKind, CategoryKind, SyncStatus
 
 
 class FieldOut(BaseModel):
@@ -89,8 +89,53 @@ class TransactionOut(BaseModel):
     counterparty_name: str | None
     counterparty_iban: str | None
     purpose: str | None
+    category_id: int | None
+    category_source: Literal["user", "rule", "default"] | None
+    learnable: bool  # whether "always for this counterparty" is possible
 
 
 class TransactionPage(BaseModel):
     items: list[TransactionOut]
     total: int
+
+
+CategoryName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+
+
+class CategoryOut(BaseModel):
+    id: int
+    key: str | None
+    name: str | None
+    kind: CategoryKind
+
+
+class CategoryCreate(BaseModel):
+    name: CategoryName
+    kind: CategoryKind
+
+
+class CategoryPatch(BaseModel):
+    name: CategoryName | None  # null resets a built-in name
+
+
+class CategoryRuleOut(BaseModel):
+    id: int
+    match: Literal["counterparty", "text"]
+    pattern: str
+    category_id: int
+
+
+class CategoryRuleCreate(BaseModel):
+    pattern: str = Field(max_length=255)
+    category_id: int
+
+
+class TransactionCategoryIn(BaseModel):
+    category_id: int | None  # null returns the transaction to automatic
+    learn: bool = False
+
+
+class TransactionCategoryOut(BaseModel):
+    others_updated: int

@@ -8,7 +8,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from ebbflow.api import accounts, connections, connectors, health, sync_runs, transactions
+from ebbflow.api import (
+    accounts,
+    categories,
+    connections,
+    connectors,
+    health,
+    sync_runs,
+    transactions,
+)
 from ebbflow.categorize import recategorize
 from ebbflow.config import get_settings
 from ebbflow.connectors import available_connectors
@@ -79,7 +87,15 @@ def create_app() -> FastAPI:
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
-    for module in (health, connectors, connections, sync_runs, accounts, transactions):
+    for module in (
+        health,
+        connectors,
+        connections,
+        sync_runs,
+        accounts,
+        transactions,
+        categories,
+    ):
         app.include_router(module.router, prefix="/api")
     return app
 

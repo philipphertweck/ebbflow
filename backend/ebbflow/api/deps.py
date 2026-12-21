@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 
 from ebbflow.config import Settings, get_settings
 from ebbflow.connectors import available_connectors
@@ -17,3 +17,9 @@ def get_connectors(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> dict[str, Connector]:
     return available_connectors(settings)
+
+
+def invalid(where: str, name: str | None, msg: str) -> HTTPException:
+    # Same list shape as FastAPI validation errors (and the OpenAPI schema); names only, never values.
+    loc = ["body", where] if name is None else ["body", where, name]
+    return HTTPException(422, [{"loc": loc, "msg": msg, "type": "value_error"}])
