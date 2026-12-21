@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     fints_product_id: str | None = None
     sync_approval_timeout_seconds: float = 300
     sync_poll_interval_seconds: float = 2
+    cookie_secure: bool = False  # true behind HTTPS; the local default is plain HTTP
     # Host names (no port) the API answers to; blocks DNS rebinding. Env: comma-separated or JSON.
     allowed_hosts: Annotated[list[str], NoDecode] = ["localhost", "127.0.0.1", "backend"]
 

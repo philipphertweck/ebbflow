@@ -3,13 +3,15 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ebbflow.api import (
     accounts,
+    auth,
     categories,
     connections,
     connectors,
@@ -19,6 +21,7 @@ from ebbflow.api import (
     sync_runs,
     transactions,
 )
+from ebbflow.auth import LoginLimiter
 from ebbflow.categorize import recategorize
 from ebbflow.config import get_settings
 from ebbflow.connectors import available_connectors
@@ -51,7 +54,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Unparsable JSON is rejected before dependencies run: apply the access rule here as well.
+    unparsable = any(e["type"] == "json_invalid" for e in exc.errors())
+    if unparsable and await run_in_threadpool(auth.is_refused, request):
+        return JSONResponse(status_code=401, content={"detail": "Not logged in"})
     # Default 422 echoes `input`, which would reflect a submitted PIN back to the client.
     detail = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
     return JSONResponse(status_code=422, content={"detail": detail})
@@ -59,14 +66,22 @@ async def validation_error_handler(_: Request, exc: RequestValidationError) -> J
 
 def create_app() -> FastAPI:
     install_log_scrubbing()
-    app = FastAPI(title="Ebbflow", lifespan=lifespan)
+    app = FastAPI(
+        title="Ebbflow",
+        lifespan=lifespan,
+        dependencies=[Depends(auth.require_session)],  # default-deny for every route
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.login_limiter = LoginLimiter()
     hosts = get_settings().allowed_hosts
 
     @app.middleware("http")
     async def reject_cross_origin(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        # CSRF: the API has no auth, so refuse state-changing requests from other sites.
+        # CSRF: refuse state-changing requests from other sites (including login CSRF).
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
             origin = request.headers.get("origin")
             fetch_site = request.headers.get("sec-fetch-site")
@@ -91,6 +106,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
     for module in (
         health,
+        auth,
         connectors,
         connections,
         sync_runs,

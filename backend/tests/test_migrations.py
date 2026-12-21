@@ -1,8 +1,10 @@
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 
 from ebbflow.db import get_engine
 from ebbflow.models.base import Base
@@ -45,3 +47,20 @@ def test_categorization_migration_downgrades_and_seeds(
         command.upgrade(cfg, "head")
         get_engine().dispose()
     assert seeded(migrated_engine) == {(k, kind) for kind, keys in SEEDED.items() for k in keys}
+
+
+def test_login_migration_downgrades(migrated_engine: Engine, test_database_url: str) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0004")
+        assert not inspect(migrated_engine).has_table("app_password")
+        assert not inspect(migrated_engine).has_table("login_session")
+    finally:
+        command.upgrade(cfg, "head")
+        get_engine().dispose()
+    assert inspect(migrated_engine).has_table("app_password")
+    with pytest.raises(IntegrityError), migrated_engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO app_password (id, salt, hash, n, r, p) VALUES (2, '', '', 1, 1, 1)")
+        )

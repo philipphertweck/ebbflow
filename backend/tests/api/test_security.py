@@ -73,7 +73,7 @@ def test_delete_without_json_content_type_rejected(fake_client: TestClient) -> N
     assert r.status_code == 415
 
 
-CATEGORY_MUTATIONS = [
+MUTATIONS = [
     ("POST", "/api/categories"),
     ("PATCH", "/api/categories/1"),
     ("DELETE", "/api/categories/1"),
@@ -81,11 +81,15 @@ CATEGORY_MUTATIONS = [
     ("DELETE", "/api/category-rules/1"),
     ("PUT", "/api/transactions/1/category"),
     ("PUT", "/api/recurring/dismissal"),
+    ("POST", "/api/auth/setup"),
+    ("POST", "/api/auth/login"),  # also login CSRF
+    ("POST", "/api/auth/logout"),
+    ("POST", "/api/auth/password"),
 ]
 
 
-@pytest.mark.parametrize("method,url", CATEGORY_MUTATIONS)
-def test_category_mutations_reject_cross_origin_and_non_json(
+@pytest.mark.parametrize("method,url", MUTATIONS)
+def test_mutations_reject_cross_origin_and_non_json(
     client: TestClient, method: str, url: str
 ) -> None:
     r = client.request(method, url, json={}, headers={"Origin": "http://evil.example"})
