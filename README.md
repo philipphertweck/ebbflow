@@ -5,15 +5,32 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestones 4 (categorization), 5 (overviews) and 6 (forecasts) are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestones 4 (categorization), 5 (overviews), 6 (forecasts) and 7 (login, phone) are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
 - Accounts from many banks via pluggable connectors (FinTS, PSD2 providers, broker exports, browser bots)
-- Mobile-friendly web app (PWA), e.g. reachable over Tailscale
 - Bring your own credentials, stored encrypted on your own machine
 
 First connectors: DKB, Trade Republic, Scalable Capital.
+
+## First start
+
+Start the stack with `docker compose up --build -d` and open http://127.0.0.1:3000. On the first
+visit Ebbflow asks you to set a password (at least 10 characters). It protects the whole
+installation: without a login nothing but the health check is readable. Whoever opens the page
+first sets it, so do this before you make Ebbflow reachable from anywhere else.
+
+A login lasts until 30 days without use. You can change the password under **Profil** (Profile) in
+the top right, which logs out all other devices. After 5 wrong passwords in a row, logins are
+refused for a while.
+
+**Forgotten the password?** Remove it on the machine that runs Ebbflow; the next visit sets a new
+one. All sessions end, your bank data stays.
+
+```sh
+docker compose exec backend python -m ebbflow.reset_password
+```
 
 ## Development
 
@@ -31,7 +48,8 @@ cd backend && uv run uvicorn ebbflow.main:app --reload --port 8010   # API on ht
 cd frontend && pnpm install && pnpm dev                              # app on http://127.0.0.1:3000
 ```
 
-The whole stack runs with `docker compose up --build -d`.
+The whole stack runs with `docker compose up --build -d`. In development, reset a forgotten
+password with `(cd backend && uv run python -m ebbflow.reset_password)`.
 
 Tests and checks (from the repository root):
 
@@ -50,7 +68,9 @@ port 8010. It stops and restarts the compose `db` and `backend` containers while
 Export the same variable in the shell that runs `pnpm test:e2e` (or put it in `.env`, which compose reads too): the suite restarts the backend through
 `docker compose`, which would otherwise bring it back with the demo bank off. `pnpm test:e2e` also
 writes demo connections, accounts and transactions into the running stack's database, so run it
-against a dev stack, not one that holds your real bank data.
+against a dev stack, not one that holds your real bank data. On a fresh database it sets the
+password `ebbflow-e2e-password`; if the stack already has another one, pass it as `E2E_PASSWORD`
+(the tests never reset it).
 
 The frontend's API types are generated from the backend's OpenAPI schema. After changing an
 endpoint, regenerate and commit both files:
@@ -62,8 +82,8 @@ endpoint, regenerate and commit both files:
 
 CI fails when they are out of date.
 
-Ebbflow has no login yet, so every published port is bound to `127.0.0.1` only. Keep it that way
-until authentication exists (`scripts/check-compose-ports.sh` enforces it for the compose file).
+Every published port is bound to `127.0.0.1` only, and `scripts/check-compose-ports.sh` enforces
+that for the compose file. To reach Ebbflow from another device, see [On your phone](#on-your-phone).
 
 ## Language
 
@@ -118,6 +138,37 @@ rename categories and delete rules.
 Missing a merchant? Contributions to the default rules in
 [backend/ebbflow/default_rules.py](backend/ebbflow/default_rules.py) are welcome.
 
+## On your phone
+
+[Tailscale](https://tailscale.com) reaches your machine from your own devices, with HTTPS, without
+opening a port. With Tailscale installed on the machine and on the phone:
+
+1. Set your Ebbflow password (see [First start](#first-start)).
+2. Publish the app inside your tailnet. The command differs between Tailscale versions, so check
+   `tailscale serve --help` for yours:
+
+   ```sh
+   tailscale serve --bg 3000   # https://<machine>.<tailnet>.ts.net -> 127.0.0.1:3000
+   ```
+
+3. Tell Ebbflow that name, in a `.env` file next to `docker-compose.yml`, and restart with
+   `docker compose up -d`:
+
+   ```sh
+   EBBFLOW_ALLOWED_HOSTS=localhost,127.0.0.1,backend,<machine>.<tailnet>.ts.net
+   NUXT_ALLOWED_HOSTS=localhost,127.0.0.1,<machine>.<tailnet>.ts.net
+   EBBFLOW_COOKIE_SECURE=true
+   ```
+
+   With `EBBFLOW_COOKIE_SECURE=true` the session cookie is only sent over HTTPS, so logging in on
+   plain `http://127.0.0.1:3000` may stop working in some browsers. Use the `ts.net` address then.
+4. Open `https://<machine>.<tailnet>.ts.net` on the phone, log in and choose **Add to Home Screen**
+   (iOS: share menu; Android: browser menu). Ebbflow then opens like an app. It needs the
+   connection to your machine: nothing is stored for offline use.
+
+Leave the ports bound to `127.0.0.1`; `tailscale serve` does not need more. Do **not** use
+`tailscale funnel`: it publishes the app to the whole internet, which Ebbflow is not built for.
+
 ## Connecting a bank
 
 Open the app on http://127.0.0.1:3000, go to **Verbindungen** (Connections), choose **Bank verbinden** (Connect a bank) and pick DKB.
@@ -149,9 +200,10 @@ EBBFLOW_ALLOWED_HOSTS=localhost,127.0.0.1,backend,my-host   # backend; keep `127
 NUXT_ALLOWED_HOSTS=localhost,127.0.0.1,my-host              # frontend
 ```
 
-You also have to publish the ports beyond `127.0.0.1` yourself, which is not recommended before
-authentication exists. Why the checks: Ebbflow has no login yet, so without them a website you visit
-could reach your local Ebbflow through your browser (DNS rebinding) and read your accounts.
+For anything but the Tailscale setup above you also have to publish the ports beyond `127.0.0.1`
+yourself. Without HTTPS the password and your data then cross the network readably, so this is not
+recommended. Why the name checks: without them a website you visit could reach your local Ebbflow
+through your browser (DNS rebinding).
 
 ## License
 
