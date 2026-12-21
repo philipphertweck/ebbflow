@@ -176,3 +176,56 @@ class BalancePointOut(BaseModel):
 class BalancesOut(OverviewOut):
     points: list[BalancePointOut]
     complete_from: date | None
+
+
+Direction = Literal["in", "out"]
+IntervalName = Literal["weekly", "monthly", "quarterly", "half_yearly", "yearly"]
+
+
+class RecurringItemOut(BaseModel):
+    account_id: int
+    counterparty_key: str
+    name: str
+    direction: Direction
+    interval: IntervalName
+    amount: Decimal  # signed, like monthly_amount
+    currency: str
+    monthly_amount: Decimal
+    next_date: date  # in the past when overdue
+    last_date: date
+    count: int
+    category_id: int | None
+    dismissed: bool
+
+
+class RecurringOut(BaseModel):
+    items: list[RecurringItemOut]
+
+
+class RecurringDismissalIn(BaseModel):
+    account_id: int
+    counterparty_key: str = Field(min_length=1, max_length=255)
+    direction: Direction
+    interval: IntervalName
+    dismissed: bool
+
+
+class MonthEndOut(BaseModel):
+    month: str  # YYYY-MM
+    balance: Decimal
+
+
+class UpcomingOut(BaseModel):
+    date: date
+    name: str
+    amount: Decimal
+    account_id: int
+
+
+class ForecastOut(OverviewOut):
+    start_balance: Decimal
+    everyday_per_day: Decimal
+    enough_history: bool
+    points: list[BalancePointOut]
+    month_ends: list[MonthEndOut]
+    upcoming: list[UpcomingOut]

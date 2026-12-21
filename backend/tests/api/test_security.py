@@ -80,6 +80,7 @@ CATEGORY_MUTATIONS = [
     ("POST", "/api/category-rules"),
     ("DELETE", "/api/category-rules/1"),
     ("PUT", "/api/transactions/1/category"),
+    ("PUT", "/api/recurring/dismissal"),
 ]
 
 

@@ -178,6 +178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Forecast */
+        get: operations["get_forecast_api_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -239,6 +256,40 @@ export interface paths {
         /** Get Months */
         get: operations["get_months_api_overview_months_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recurring */
+        get: operations["get_recurring_api_recurring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/dismissal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Dismissal */
+        put: operations["put_dismissal_api_recurring_dismissal_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -490,6 +541,25 @@ export interface components {
              */
             type: "text" | "password";
         };
+        /** ForecastOut */
+        ForecastOut: {
+            /** Currency */
+            currency: string;
+            /** Enough History */
+            enough_history: boolean;
+            /** Everyday Per Day */
+            everyday_per_day: string;
+            /** Month Ends */
+            month_ends: components["schemas"]["MonthEndOut"][];
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Points */
+            points: components["schemas"]["BalancePointOut"][];
+            /** Start Balance */
+            start_balance: string;
+            /** Upcoming */
+            upcoming: components["schemas"]["UpcomingOut"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -507,6 +577,13 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** MonthEndOut */
+        MonthEndOut: {
+            /** Balance */
+            balance: string;
+            /** Month */
+            month: string;
         };
         /** MonthOut */
         MonthOut: {
@@ -536,6 +613,71 @@ export interface components {
             months: components["schemas"]["MonthOut"][];
             /** Other Currencies */
             other_currencies: string[];
+        };
+        /** RecurringDismissalIn */
+        RecurringDismissalIn: {
+            /** Account Id */
+            account_id: number;
+            /** Counterparty Key */
+            counterparty_key: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Dismissed */
+            dismissed: boolean;
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly";
+        };
+        /** RecurringItemOut */
+        RecurringItemOut: {
+            /** Account Id */
+            account_id: number;
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number | null;
+            /** Count */
+            count: number;
+            /** Counterparty Key */
+            counterparty_key: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Dismissed */
+            dismissed: boolean;
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly";
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+            /** Monthly Amount */
+            monthly_amount: string;
+            /** Name */
+            name: string;
+            /**
+             * Next Date
+             * Format: date
+             */
+            next_date: string;
+        };
+        /** RecurringOut */
+        RecurringOut: {
+            /** Items */
+            items: components["schemas"]["RecurringItemOut"][];
         };
         /** SyncRunOut */
         SyncRunOut: {
@@ -626,6 +768,20 @@ export interface components {
             items: components["schemas"]["TransactionOut"][];
             /** Total */
             total: number;
+        };
+        /** UpcomingOut */
+        UpcomingOut: {
+            /** Account Id */
+            account_id: number;
+            /** Amount */
+            amount: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1040,6 +1196,26 @@ export interface operations {
             };
         };
     };
+    get_forecast_api_forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -1153,6 +1329,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OverviewMonthsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recurring_api_recurring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringOut"];
+                };
+            };
+        };
+    };
+    put_dismissal_api_recurring_dismissal_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringDismissalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

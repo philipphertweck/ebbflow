@@ -516,6 +516,66 @@
         "title": "FieldOut",
         "type": "object"
       },
+      "ForecastOut": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "enough_history": {
+            "title": "Enough History",
+            "type": "boolean"
+          },
+          "everyday_per_day": {
+            "title": "Everyday Per Day",
+            "type": "string"
+          },
+          "month_ends": {
+            "items": {
+              "$ref": "#/components/schemas/MonthEndOut"
+            },
+            "title": "Month Ends",
+            "type": "array"
+          },
+          "other_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Currencies",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/BalancePointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "start_balance": {
+            "title": "Start Balance",
+            "type": "string"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingOut"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "other_currencies",
+          "start_balance",
+          "everyday_per_day",
+          "enough_history",
+          "points",
+          "month_ends",
+          "upcoming"
+        ],
+        "title": "ForecastOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -553,6 +613,24 @@
           "database"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "MonthEndOut": {
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "balance"
+        ],
+        "title": "MonthEndOut",
         "type": "object"
       },
       "MonthOut": {
@@ -639,6 +717,161 @@
           "months"
         ],
         "title": "OverviewMonthsOut",
+        "type": "object"
+      },
+      "RecurringDismissalIn": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "integer"
+          },
+          "counterparty_key": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Counterparty Key",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "boolean"
+          },
+          "interval": {
+            "enum": [
+              "weekly",
+              "monthly",
+              "quarterly",
+              "half_yearly",
+              "yearly"
+            ],
+            "title": "Interval",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "counterparty_key",
+          "direction",
+          "interval",
+          "dismissed"
+        ],
+        "title": "RecurringDismissalIn",
+        "type": "object"
+      },
+      "RecurringItemOut": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "integer"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "counterparty_key": {
+            "title": "Counterparty Key",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "boolean"
+          },
+          "interval": {
+            "enum": [
+              "weekly",
+              "monthly",
+              "quarterly",
+              "half_yearly",
+              "yearly"
+            ],
+            "title": "Interval",
+            "type": "string"
+          },
+          "last_date": {
+            "format": "date",
+            "title": "Last Date",
+            "type": "string"
+          },
+          "monthly_amount": {
+            "title": "Monthly Amount",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_date": {
+            "format": "date",
+            "title": "Next Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "counterparty_key",
+          "name",
+          "direction",
+          "interval",
+          "amount",
+          "currency",
+          "monthly_amount",
+          "next_date",
+          "last_date",
+          "count",
+          "category_id",
+          "dismissed"
+        ],
+        "title": "RecurringItemOut",
+        "type": "object"
+      },
+      "RecurringOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RecurringOut",
         "type": "object"
       },
       "SyncRunOut": {
@@ -925,6 +1158,35 @@
           "total"
         ],
         "title": "TransactionPage",
+        "type": "object"
+      },
+      "UpcomingOut": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "integer"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "name",
+          "amount",
+          "account_id"
+        ],
+        "title": "UpcomingOut",
         "type": "object"
       },
       "ValidationError": {
@@ -1434,6 +1696,24 @@
         "summary": "List Connectors"
       }
     },
+    "/api/forecast": {
+      "get": {
+        "operationId": "get_forecast_api_forecast_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Forecast"
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -1639,6 +1919,55 @@
           }
         },
         "summary": "Get Months"
+      }
+    },
+    "/api/recurring": {
+      "get": {
+        "operationId": "get_recurring_api_recurring_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Recurring"
+      }
+    },
+    "/api/recurring/dismissal": {
+      "put": {
+        "operationId": "put_dismissal_api_recurring_dismissal_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringDismissalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Dismissal"
       }
     },
     "/api/sync-runs/{run_id}": {
