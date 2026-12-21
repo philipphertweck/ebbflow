@@ -38,6 +38,7 @@ def test_categorization_migration_downgrades_and_seeds(
     try:
         command.downgrade(cfg, "0002")
         assert not inspect(migrated_engine).has_table("category")
+        assert not inspect(migrated_engine).has_table("recurring_dismissal")
         columns = {c["name"] for c in inspect(migrated_engine).get_columns("transaction")}
         assert not columns & {"category_id", "category_source"}
     finally:
