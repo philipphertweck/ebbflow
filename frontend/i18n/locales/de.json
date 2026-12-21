@@ -1,5 +1,6 @@
 {
   "nav": {
+    "overview": "Übersicht",
     "status": "Status",
     "connections": "Verbindungen",
     "accounts": "Konten",
@@ -99,7 +100,11 @@
     "allCategories": "Alle Kategorien",
     "accountFilter": "Nach Konto filtern",
     "categoryFilter": "Nach Kategorie filtern",
-    "categoryFor": "Kategorie für {name}: {category}"
+    "categoryFor": "Kategorie für {name}: {category}",
+    "search": "Empfänger oder Verwendungszweck suchen",
+    "from": "Von",
+    "to": "Bis",
+    "reset": "Filter zurücksetzen"
   },
   "category": {
     "housing": "Wohnen",
@@ -168,5 +173,28 @@
     "deleteRule": "Regel löschen: {rule}",
     "failed": "Das hat nicht geklappt",
     "choose": "Kategorie wählen"
+  },
+  "overview": {
+    "title": "Übersicht",
+    "failed": "Die Übersicht konnte nicht geladen werden",
+    "noAccounts": "Noch keine Konten – verbinde zuerst eine Bank.",
+    "toConnections": "Zu den Verbindungen",
+    "otherCurrencies": "Alle Beträge in {currency}; Konten in {others} sind nicht enthalten.",
+    "balance": "Gesamtsaldo",
+    "balanceChart": "Verlauf des Gesamtsaldos",
+    "months3": "3 Monate",
+    "months12": "12 Monate",
+    "estimated": "Vor dem {date} ist der Verlauf geschätzt: Noch nicht für jedes Konto liegen Buchungen vor.",
+    "noBalance": "Noch kein Kontostand bekannt.",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "income": "Einnahmen",
+    "expenses": "Ausgaben",
+    "net": "Übrig",
+    "monthsChart": "Einnahmen und Ausgaben je Monat",
+    "monthBar": "{month}: Einnahmen {income}, Ausgaben {expenses}",
+    "expensesByCategory": "Ausgaben nach Kategorie",
+    "incomeByCategory": "Einnahmen nach Kategorie",
+    "noExpenses": "Keine Ausgaben in diesem Monat."
   }
 }

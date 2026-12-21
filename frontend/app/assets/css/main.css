@@ -1,2 +1,12 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+/* Chart series colours (marks only, never text). */
+:root {
+  --chart-income: #257de0;
+  --chart-expenses: #f47230;
+}
+.dark {
+  --chart-income: #338ced;
+  --chart-expenses: #e76624;
+}

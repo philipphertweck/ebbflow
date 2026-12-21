@@ -4,11 +4,12 @@ import type { AppLocale } from '~/utils/i18n'
 
 const { t, locale, locales, setLocale } = useI18n()
 const links = computed(() => [
-  { label: t('nav.status'), to: '/' },
+  { label: t('nav.overview'), to: '/' },
   { label: t('nav.connections'), to: '/connections' },
   { label: t('nav.accounts'), to: '/accounts' },
   { label: t('nav.transactions'), to: '/transactions' },
-  { label: t('nav.categories'), to: '/categories' }
+  { label: t('nav.categories'), to: '/categories' },
+  { label: t('nav.status'), to: '/status' }
 ])
 const langItems = computed(() => locales.value.map((l) => {
   const code = typeof l === 'string' ? l : l.code

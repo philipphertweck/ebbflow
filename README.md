@@ -5,12 +5,12 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestone 4 (categorization) is done; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestones 4 (categorization) and 5 (overviews) are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
 - Accounts from many banks via pluggable connectors (FinTS, PSD2 providers, broker exports, browser bots)
-- Spending overviews and cash-flow forecasts
+- Cash-flow forecasts
 - Mobile-friendly web app (PWA), e.g. reachable over Tailscale
 - Bring your own credentials, stored encrypted on your own machine
 
@@ -71,6 +71,20 @@ until authentication exists (`scripts/check-compose-ports.sh` enforces it for th
 The interface is available in German (default) and English. On the first visit the browser's
 language decides; the switcher in the top right overrides it and is remembered in a cookie.
 The detected language is stored in that cookie too; the switcher changes it.
+
+## Overview
+
+The start page shows your total balance over the last 3 or 12 months, income and expenses per month
+and the spending per category of a chosen month; a category opens its transactions. The backend
+status is on **Status**.
+
+- **What counts as spending.** Categories of the kind "expense" (refunds in them reduce the total) and
+  uncategorized outgoing payments. Income works the same way. Transfers and saving count as neither.
+- **Early balances are estimated.** The curve is rolled back from the latest balance through the
+  transactions. Before an account's first transaction (or balance) its balance is held constant; the
+  page says from which date on the curve is complete.
+- **One currency per view.** EUR if any account has it, otherwise the first by name. There is no
+  conversion; the page names the currencies it leaves out.
 
 ## Categories
 

@@ -1,5 +1,6 @@
 {
   "nav": {
+    "overview": "Overview",
     "status": "Status",
     "connections": "Connections",
     "accounts": "Accounts",
@@ -99,7 +100,11 @@
     "allCategories": "All categories",
     "accountFilter": "Filter by account",
     "categoryFilter": "Filter by category",
-    "categoryFor": "Category for {name}: {category}"
+    "categoryFor": "Category for {name}: {category}",
+    "search": "Search counterparty or purpose",
+    "from": "From",
+    "to": "To",
+    "reset": "Reset filters"
   },
   "category": {
     "housing": "Housing",
@@ -168,5 +173,28 @@
     "deleteRule": "Delete rule: {rule}",
     "failed": "That did not work",
     "choose": "Choose a category"
+  },
+  "overview": {
+    "title": "Overview",
+    "failed": "Could not load the overview",
+    "noAccounts": "No accounts yet — connect a bank first.",
+    "toConnections": "Go to Connections",
+    "otherCurrencies": "All amounts in {currency}; accounts in {others} are not included.",
+    "balance": "Total balance",
+    "balanceChart": "Total balance over time",
+    "months3": "3 months",
+    "months12": "12 months",
+    "estimated": "Before {date} the curve is estimated: not every account has transactions that far back.",
+    "noBalance": "No balance known yet.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "income": "Income",
+    "expenses": "Expenses",
+    "net": "Net",
+    "monthsChart": "Income and expenses per month",
+    "monthBar": "{month}: income {income}, expenses {expenses}",
+    "expensesByCategory": "Expenses by category",
+    "incomeByCategory": "Income by category",
+    "noExpenses": "No expenses in this month."
   }
 }

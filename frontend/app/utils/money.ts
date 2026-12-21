@@ -10,3 +10,10 @@ export function formatBalanceDate(iso: string, locale: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-')
   return locale === 'en' ? `${d}/${m}/${y}` : `${d}.${m}.${y}`
 }
+
+// Short form for axis labels, e.g. "€2.5K".
+export function formatAxis(value: number, currency: string, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1
+  }).format(value)
+}
