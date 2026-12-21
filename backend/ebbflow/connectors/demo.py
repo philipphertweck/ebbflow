@@ -10,7 +10,18 @@ from ebbflow.domain import AccountInfo, AccountKind, TransactionRow
 _APPROVAL_SECONDS = 3.0
 _SHOPS = ["Demo Supermarkt", "Demo Drogerie", "Demo Tankstelle", "Demo Bäckerei", "Demo Kino"]
 _SALARY = Decimal("2450.00")
-_NAMES = [*_SHOPS, "Demo Arbeitgeber GmbH", "Demo Bank Zinsen", "Demo Girokonto"]
+_RENT = Decimal("820.00")
+_STREAMING = Decimal("12.99")
+# New names go to the end, so that the IBANs of the others stay as they are.
+_NAMES = [
+    *_SHOPS,
+    "Demo Arbeitgeber GmbH",
+    "Demo Bank Zinsen",
+    "Demo Girokonto",
+    "Demo Hausverwaltung",
+    "Demo Streaming",
+    "Demo Stadtwerke",
+]
 _IBAN_INDEX = {n: i + 1 for i, n in enumerate(_NAMES)}
 
 # (external_id, bank_name, kind, has transactions)
@@ -49,6 +60,18 @@ def _day_rows(login: str, ext: str, day: date) -> list[TransactionRow]:
         for _ in range(rng.randint(0, 3)):
             shop = rng.choice(_SHOPS)
             rows.append(_row(day, -_cents(rng, 150, 9000), shop, f"Einkauf {shop}", rng))
+        # After the shops and without their rng, which keeps the other amounts stable.
+        if day.day == 3:
+            rows.append(_row(day, -_RENT, "Demo Hausverwaltung", "Miete", rng))
+        if day.day == 12:
+            rows.append(_row(day, -_STREAMING, "Demo Streaming", "Abo", rng))
+        if day.day == 18:
+            # Even and odd months differ clearly, so that only all bills together look monthly.
+            low, high = (8200, 8500) if day.month % 2 == 0 else (5800, 6000)
+            power = random.Random(f"{login}|{ext}|{day.isoformat()}|power")
+            rows.append(
+                _row(day, -_cents(power, low, high), "Demo Stadtwerke", "Stromabschlag", rng)
+            )
     elif ext == "demo-visa":
         for _ in range(rng.randint(0, 1)):
             shop = rng.choice(_SHOPS)
