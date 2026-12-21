@@ -1,7 +1,9 @@
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from pydantic import StringConstraints
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ebbflow.api.deps import invalid
@@ -24,6 +26,9 @@ def list_transactions(
     account_id: int | None = None,
     category_id: int | None = None,
     uncategorized: bool = False,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TransactionPage:
@@ -34,6 +39,17 @@ def list_transactions(
         where.append(Transaction.category_id == category_id)
     if uncategorized:
         where.append(Transaction.category_id.is_(None))
+    if date_from is not None:
+        where.append(Transaction.booking_date >= date_from)
+    if date_to is not None:
+        where.append(Transaction.booking_date <= date_to)
+    if q:
+        where.append(
+            or_(
+                Transaction.counterparty_name.icontains(q, autoescape=True),
+                Transaction.purpose.icontains(q, autoescape=True),
+            )
+        )
     total = session.scalar(select(func.count()).select_from(Transaction).where(*where)) or 0
     rows = session.execute(
         select(Transaction, Account)
