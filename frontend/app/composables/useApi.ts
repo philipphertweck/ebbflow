@@ -15,6 +15,9 @@ export function useApi() {
       $fetch<Schemas['SyncStarted']>(`/api/connections/${connectionId}/sync`, { method: 'POST', body }),
     deleteConnection: (id: number) =>
       $fetch(`/api/connections/${id}`, { method: 'DELETE', body: {} }), // body makes it application/json
+    previewImport: (body: Schemas['ImportPreviewIn']) =>
+      $fetch<Schemas['ImportPreviewOut']>('/api/imports/preview', { method: 'POST', body }),
+    importCsv: (body: Schemas['ImportIn']) => $fetch<Schemas['ImportOut']>('/api/imports', { method: 'POST', body }),
     syncRun: (runId: number) => $fetch<Schemas['SyncRunOut']>(`/api/sync-runs/${runId}`),
     answer: (runId: number, body: Schemas['AnswerIn']) =>
       $fetch(`/api/sync-runs/${runId}/answer`, { method: 'POST', body }),
