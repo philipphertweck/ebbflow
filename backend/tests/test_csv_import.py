@@ -268,3 +268,67 @@ def test_mapping_with_unknown_column() -> None:
     table = c.read(table_of("01.02.2026;1;x"))
     with pytest.raises(c.CsvError, match="column"):
         c.parse(table, c.ColumnMapping(date="Datum", amount="nope"), TODAY, "EUR")
+
+
+HEAD = "Datum;Betrag;Zweck;IBAN"
+
+
+@pytest.mark.parametrize(
+    "header,first,second",
+    [
+        (HEAD, "01.02.2026;1;a;x;", "02.02.2026;2;b;y;"),  # data ends in a delimiter
+        (HEAD + ";", "01.02.2026;1;a;x", "02.02.2026;2;b;y"),  # header does
+        (HEAD, "01.02.2026;1;a;", "02.02.2026;2;b;y"),  # first row merely has no IBAN
+        (HEAD, "01.02.2026;1;a;;", "02.02.2026;2;b;y;"),  # both
+        (HEAD + ";;", "01.02.2026;1;;", "02.02.2026;2;b;y"),
+    ],
+)
+def test_trailing_empty_cells(header: str, first: str, second: str) -> None:
+    table, p = parse(table_of(f"{first}\n{second}", header))
+    assert table.columns[:4] == ["Datum", "Betrag", "Zweck", "IBAN"]
+    assert (p.errors, amounts(p)) == ([], [Decimal("1.00"), Decimal("2.00")])
+
+
+def test_trailing_delimiters_do_not_change_the_delimiter() -> None:
+    data = table_of("01.02.2026;-1,00;a, b, c;\n02.02.2026;-2,00;d, e, f;")
+    assert c.read(data).columns == ["Datum", "Betrag", "Zweck"]
+
+
+def test_short_preamble_line_with_a_date_is_no_header() -> None:
+    data = b"Konto;Giro;privat\nStand:;01.01.2026\nDatum;Betrag;Zweck\n01.01.2026;1;x\n"
+    assert c.read(data).columns == ["Datum", "Betrag", "Zweck"]
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ("12,00 EUR", "12.00"),
+        ("EUR -12,00", "-12.00"),
+        ("-12,00 EUR", "-12.00"),
+        ("-EUR 12,00", "-12.00"),
+        ("12,00- EUR", "-12.00"),
+        ("1.234 EUR", "1234.00"),
+    ],
+)
+def test_amounts_with_currency_code(value: str, expected: str) -> None:
+    _, p = parse(table_of(f"01.02.2026;{value};x\n01.02.2026;1,50 EUR;x"))
+    assert (p.errors, p.decimal) == ([], ",")
+    assert p.rows[0].amount == Decimal(expected)
+    assert p.rows[0].currency == "EUR"
+
+
+def test_currency_code_must_match() -> None:
+    wrong = c.RowError(2, "Betrag", "Currency differs from the account")
+    _, p = parse(table_of("01.02.2026;12,00 USD;x"))
+    assert p.errors == [wrong]
+    _, p = parse(table_of("01.02.2026;12,00 USD;x"), currency=None)  # no account yet
+    assert (p.errors, p.rows[0].currency) == ([], "USD")
+    data = table_of("01.02.2026;12,00 USD;EUR", "Datum;Betrag;Währung")
+    assert parse(data, currency=None)[1].errors == [wrong]
+    _, p = parse(table_of("01.02.2026;EUR EUR 1;x"))
+    assert p.errors == [c.RowError(2, "Betrag", "Unreadable amount")]
+
+
+def test_currency_code_decides_ambiguity_like_a_bare_number() -> None:
+    _, p = parse(table_of("01.02.2026;EUR 1.234;x"))
+    assert p.decimal_ambiguous

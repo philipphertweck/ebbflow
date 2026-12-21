@@ -31,6 +31,7 @@ _NUMBERS: dict[DecimalMark, re.Pattern[str]] = {
     ".": re.compile(r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<fraction>\d+))?", re.ASCII),
 }
 _IBAN = re.compile(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", re.ASCII)
+_CODE = re.compile(r"(?<![^+-])[A-Z]{3}|[A-Z]{3}(?![^+-])")  # first or last, next to a sign
 _SYMBOLS = {"€": "EUR", "$": "USD", "£": "GBP"}
 
 # Normalized column names, best first. A trailing currency ("Betrag (EUR)") is ignored.
@@ -123,12 +124,22 @@ def _records(text: str, delimiter: str) -> Iterator[tuple[int, list[str]]]:
         line = reader.line_num + 1
 
 
+def _width(cells: list[str]) -> int:
+    """Without trailing empty cells."""
+    return next((i for i in range(len(cells), 0, -1) if cells[i - 1]), 0)
+
+
+def _fits(head: list[str], row: list[str]) -> bool:
+    # equal cell counts, or a row that covers every named column and has nothing beyond them
+    return len(row) == len(head) or _width(row) <= _width(head) <= len(row)
+
+
 def _header_at(rows: list[tuple[int, list[str]]]) -> int | None:
     for i in range(len(rows) - 1):
         head, following = rows[i][1], rows[i + 1][1]
         if (
             sum(map(bool, head)) >= 3
-            and len(head) == len(following)
+            and _fits(head, following)
             and not any(map(_is_date, head))  # "period; from; to" lines of the preamble
             and any(map(_is_date, following))
         ):
@@ -180,8 +191,8 @@ def read(data: bytes) -> Table:
         if start is None:
             continue
         # the real delimiter gives the most rows the shape of the header
-        width = len(rows[start][1])
-        score = (sum(len(cells) == width for _, cells in rows[start + 1 :]), width)
+        head = rows[start][1]
+        score = (sum(_fits(head, cells) for _, cells in rows[start + 1 :]), _width(head))
         if best is None or score > best[0]:
             best = score, rows[start:]
     if best is None:
@@ -216,14 +227,17 @@ def guess_mapping(columns: list[str]) -> ColumnMapping:
     return mapping
 
 
-def _split_amount(cell: str) -> tuple[str, str]:
-    """(sign, digits with separators) without currency signs and any kind of space."""
+def _split_amount(cell: str) -> tuple[str, str, str | None]:
+    """(sign, digits with separators, currency code), without currency signs and spaces."""
     text = "".join(c for c in cell if not c.isspace() and c not in _SYMBOLS).replace("\u2212", "-")
+    code = None
+    if m := _CODE.search(text):
+        code, text = m[0], text[: m.start()] + text[m.end() :]
     if text[:1] in ("+", "-"):
-        return text[0], text[1:]
+        return text[0], text[1:], code
     if text[-1:] in ("+", "-"):
-        return text[-1], text[:-1]
-    return "", text
+        return text[-1], text[:-1], code
+    return "", text, code
 
 
 def _guess_decimal(cells: list[str]) -> DecimalMark | None:
@@ -274,7 +288,7 @@ def _checked_date(cell: str, column: str, fmt: DateFormat, today: date) -> date:
 
 
 def _number(cell: str, column: str, mark: DecimalMark) -> Decimal:
-    sign, number = _split_amount(cell)
+    sign, number, _ = _split_amount(cell)
     m = _NUMBERS[mark].fullmatch(number)
     if m is None:
         raise _Bad(column, "Unreadable amount")
@@ -357,12 +371,16 @@ def parse(
                 column = mapping.value_date
                 value_date = _checked_date(get[column], column, fmt, today)
             amount = _amount(mapping, get, mark)
-            own = currency or "EUR"
+            stated = None  # by the row itself: its currency column or a code next to the amount
             if mapping.currency and (value := get[mapping.currency]):
-                own = _SYMBOLS.get(value, value.upper())
-                if currency and own != currency:
+                stated = _SYMBOLS.get(value, value.upper())
+                if currency and stated != currency:
                     raise _Bad(mapping.currency, "Currency differs from the account")
-                own = own[:3]
+            for name in amount_columns:
+                if name and (code := _split_amount(get[name])[2]):
+                    if code != (stated or currency or code):
+                        raise _Bad(name, "Currency differs from the account")
+                    stated = code
         except _Bad as bad:
             errors.append(RowError(line, bad.column, bad.message))
             continue
@@ -373,7 +391,7 @@ def parse(
                 booking_date=booking,
                 value_date=value_date,
                 amount=amount,
-                currency=own,
+                currency=(stated or currency or "EUR")[:3],
                 counterparty_name=name[:255] if name else None,
                 counterparty_iban=iban if _IBAN.fullmatch(iban) else None,
                 purpose=_text(" ".join(get[c] for c in purposes)),
