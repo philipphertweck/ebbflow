@@ -14,7 +14,7 @@ done when its tests pass in CI.
 | 4 | Categorization | Rule-based categories, rules learned from user corrections, shared default rules for German merchants | in progress: [spec](specs/2026-12-21-m4-categorization.md), [plan](plans/2026-12-21-m4-categorization.md) |
 | 5 | Overviews | Spending per category and month, charts, account balances over time | in progress: [spec](specs/2026-12-21-m5-overviews.md), [plan](plans/2026-12-21-m5-overviews.md) |
 | 6 | Forecasts | Recurring payments (contracts, salary) detected; projected balance for month end and next 3 months | in progress: [spec](specs/2026-12-21-m6-forecasts.md), [plan](plans/2026-12-21-m6-forecasts.md) |
-| 7 | Login, mobile, remote access | User login (today there is none: host and origin checks only), PWA, safe to reach over Tailscale | planned |
+| 7 | Login, mobile, remote access | User login (today there is none: host and origin checks only), PWA, safe to reach over Tailscale | in progress: [spec](specs/2026-12-22-m7-login-pwa.md), [plan](plans/2026-12-22-m7-login-pwa.md) |
 | 8 | More connectors and stored credentials | Scalable Capital (bot or MCP), encrypted stored credentials, CSV import | planned |
 | – | German/English interface | All interface texts in German (default) and English, language switcher, locale formats | done: [spec](specs/2026-12-14-i18n.md), [plan](plans/2026-12-14-i18n.md) |
 | – | Delete connections | A connection and its data can be deleted after a confirmation | done: [spec](specs/2026-12-20-delete-connection.md), [plan](plans/2026-12-20-delete-connection.md) |
