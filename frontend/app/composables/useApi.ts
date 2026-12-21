@@ -15,6 +15,18 @@ export function useApi() {
     answer: (runId: number, body: Schemas['AnswerIn']) =>
       $fetch(`/api/sync-runs/${runId}/answer`, { method: 'POST', body }),
     patchAccount: (id: number, body: Schemas['AccountPatch']) =>
-      $fetch<Schemas['AccountOut']>(`/api/accounts/${id}`, { method: 'PATCH', body })
+      $fetch<Schemas['AccountOut']>(`/api/accounts/${id}`, { method: 'PATCH', body }),
+    createCategory: (body: Schemas['CategoryCreate']) =>
+      $fetch<Schemas['CategoryOut']>('/api/categories', { method: 'POST', body }),
+    patchCategory: (id: number, body: Schemas['CategoryPatch']) =>
+      $fetch<Schemas['CategoryOut']>(`/api/categories/${id}`, { method: 'PATCH', body }),
+    deleteCategory: (id: number) =>
+      $fetch(`/api/categories/${id}`, { method: 'DELETE', body: {} }),
+    createCategoryRule: (body: Schemas['CategoryRuleCreate']) =>
+      $fetch<Schemas['CategoryRuleOut']>('/api/category-rules', { method: 'POST', body }),
+    deleteCategoryRule: (id: number) =>
+      $fetch(`/api/category-rules/${id}`, { method: 'DELETE', body: {} }),
+    setTransactionCategory: (id: number, body: Schemas['TransactionCategoryIn']) =>
+      $fetch<Schemas['TransactionCategoryOut']>(`/api/transactions/${id}/category`, { method: 'PUT', body })
   }
 }
