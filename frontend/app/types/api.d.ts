@@ -195,6 +195,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Balances */
+        get: operations["get_balances_api_overview_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Categories */
+        get: operations["get_categories_api_overview_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Months */
+        get: operations["get_months_api_overview_months_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sync-runs/{run_id}": {
         parameters: {
             query?: never;
@@ -309,6 +360,27 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** BalancePointOut */
+        BalancePointOut: {
+            /** Balance */
+            balance: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
+        /** BalancesOut */
+        BalancesOut: {
+            /** Complete From */
+            complete_from: string | null;
+            /** Currency */
+            currency: string;
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Points */
+            points: components["schemas"]["BalancePointOut"][];
+        };
         /** CategoryCreate */
         CategoryCreate: {
             kind: components["schemas"]["CategoryKind"];
@@ -355,6 +427,20 @@ export interface components {
             match: "counterparty" | "text";
             /** Pattern */
             pattern: string;
+        };
+        /** CategoryTotalOut */
+        CategoryTotalOut: {
+            /** Category Id */
+            category_id: number | null;
+            /** Count */
+            count: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "expense" | "income";
+            /** Total */
+            total: string;
         };
         /** ConnectionCreate */
         ConnectionCreate: {
@@ -421,6 +507,35 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** MonthOut */
+        MonthOut: {
+            /** Expenses */
+            expenses: string;
+            /** Income */
+            income: string;
+            /** Month */
+            month: string;
+            /** Net */
+            net: string;
+        };
+        /** OverviewCategoriesOut */
+        OverviewCategoriesOut: {
+            /** Currency */
+            currency: string;
+            /** Items */
+            items: components["schemas"]["CategoryTotalOut"][];
+            /** Other Currencies */
+            other_currencies: string[];
+        };
+        /** OverviewMonthsOut */
+        OverviewMonthsOut: {
+            /** Currency */
+            currency: string;
+            /** Months */
+            months: components["schemas"]["MonthOut"][];
+            /** Other Currencies */
+            other_currencies: string[];
         };
         /** SyncRunOut */
         SyncRunOut: {
@@ -954,6 +1069,102 @@ export interface operations {
             };
         };
     };
+    get_balances_api_overview_balances_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                account_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalancesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_categories_api_overview_categories_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                account_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewCategoriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_months_api_overview_months_get: {
+        parameters: {
+            query?: {
+                months?: number;
+                account_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewMonthsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_sync_run_api_sync_runs__run_id__get: {
         parameters: {
             query?: never;
@@ -1024,6 +1235,9 @@ export interface operations {
                 account_id?: number | null;
                 category_id?: number | null;
                 uncategorized?: boolean;
+                date_from?: string | null;
+                date_to?: string | null;
+                q?: string | null;
                 limit?: number;
                 offset?: number;
             };

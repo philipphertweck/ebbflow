@@ -14,6 +14,7 @@ from ebbflow.api import (
     connections,
     connectors,
     health,
+    overview,
     sync_runs,
     transactions,
 )
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
         accounts,
         transactions,
         categories,
+        overview,
     ):
         app.include_router(module.router, prefix="/api")
     return app

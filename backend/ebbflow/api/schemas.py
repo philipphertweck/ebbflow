@@ -139,3 +139,40 @@ class TransactionCategoryIn(BaseModel):
 
 class TransactionCategoryOut(BaseModel):
     others_updated: int
+
+
+class OverviewOut(BaseModel):
+    currency: str
+    other_currencies: list[str]  # left out: there is no conversion
+
+
+class MonthOut(BaseModel):
+    month: str  # YYYY-MM
+    income: Decimal
+    expenses: Decimal
+    net: Decimal
+
+
+class OverviewMonthsOut(OverviewOut):
+    months: list[MonthOut]
+
+
+class CategoryTotalOut(BaseModel):
+    category_id: int | None  # null = uncategorized
+    side: Literal["expense", "income"]
+    total: Decimal
+    count: int
+
+
+class OverviewCategoriesOut(OverviewOut):
+    items: list[CategoryTotalOut]
+
+
+class BalancePointOut(BaseModel):
+    date: date
+    balance: Decimal
+
+
+class BalancesOut(OverviewOut):
+    points: list[BalancePointOut]
+    complete_from: date | None
