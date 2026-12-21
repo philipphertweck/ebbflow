@@ -5,9 +5,14 @@ import type { components } from '~/types/api'
 export type AuthStatus = components['schemas']['AuthStatus']
 
 // Only paths of this app may be returned to: "//host" and "/\host" leave it, and browsers drop
-// tabs and newlines, which would turn "/<tab>/host" into "//host".
+// tabs and newlines, which would turn "/<tab>/host" into "//host". Dot segments ("/.//host") turn
+// into "//host" only when parsed, so the parsed form is what gets checked and returned.
 export function safeNext(next: unknown): string {
-  return typeof next === 'string' && /^\/(?![/\\])\P{Cc}*$/u.test(next) ? next : '/'
+  if (typeof next !== 'string' || !/^\/(?![/\\])\P{Cc}*$/u.test(next)) return '/'
+  const base = 'http://internal.invalid'
+  const url = new URL(next, base)
+  if (url.origin !== base || url.pathname.startsWith('//')) return '/'
+  return url.pathname + url.search + url.hash
 }
 
 export function loginPath(fullPath: string): string {
