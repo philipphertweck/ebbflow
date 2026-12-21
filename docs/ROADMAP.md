@@ -11,7 +11,7 @@ done when its tests pass in CI.
 | 1 | **Foundation** | Backend (FastAPI), frontend (Nuxt 4) and Postgres start with `docker compose up`; frontend shows backend health; lint, type checks and one test per app run in CI | done: [plan](plans/2026-12-13-m1-foundation.md) |
 | 2 | **DKB connector (FinTS)** | User enters login + PIN, approves in the DKB app; accounts and transactions are stored without duplicates on re-sync; frontend lists them in a table | in progress: [spec](specs/2026-12-13-m2-dkb-fints.md), [plan](plans/2026-12-13-m2-dkb-fints.md) |
 | 3 | Trade Republic connector (`pytr`) | Cash account transactions and portfolio positions are synced | planned |
-| 4 | Categorization | Rule-based categories, rules learned from user corrections, shared default rules for German merchants | in progress: [spec](specs/2026-12-21-m4-categorization.md), [plan](plans/2026-12-21-m4-categorization.md) |
+| 4 | Categorization | Rule-based categories, rules learned from user corrections, shared default rules for German merchants | built, CI run pending: [spec](specs/2026-12-21-m4-categorization.md), [plan](plans/2026-12-21-m4-categorization.md) |
 | 5 | Overviews | Spending per category and month, charts, account balances over time | in progress: [spec](specs/2026-12-21-m5-overviews.md), [plan](plans/2026-12-21-m5-overviews.md) |
 | 6 | Forecasts | Recurring payments (contracts, salary) detected; projected balance for month end and next 3 months | in progress: [spec](specs/2026-12-21-m6-forecasts.md), [plan](plans/2026-12-21-m6-forecasts.md) |
 | 7 | Login, mobile, remote access | User login (today there is none: host and origin checks only), PWA, safe to reach over Tailscale | planned |

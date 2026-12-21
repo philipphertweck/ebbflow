@@ -68,7 +68,7 @@ for (const [locale, accounts, transactions, all] of [
     test('transactions heading and account select', async ({ page }) => {
       await page.goto('/transactions')
       await expect(page.getByRole('heading', { name: transactions, exact: true })).toBeVisible()
-      await expect(page.getByRole('combobox')).toContainText(all)
+      await expect(page.getByRole('combobox').first()).toContainText(all)
     })
   })
 }
@@ -84,7 +84,7 @@ test.describe('switcher accessible name', () => {
 for (const locale of ['en-US', 'de-DE'] as const) {
   test.describe(`no hydration warning on other pages (${locale})`, () => {
     test.use({ locale })
-    for (const path of ['/accounts', '/transactions']) {
+    for (const path of ['/accounts', '/transactions', '/categories']) {
       test(path, async ({ page }) => {
         const logs: string[] = []
         page.on('console', m => logs.push(m.text()))
