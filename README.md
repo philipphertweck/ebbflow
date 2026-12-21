@@ -5,14 +5,15 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestones 4 (categorization), 5 (overviews), 6 (forecasts) and 7 (login, phone) are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestones 4 (categorization), 5 (overviews), 6 (forecasts), 7 (login, phone) and the CSV import of milestone 8 are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
 - Accounts from many banks via pluggable connectors (FinTS, PSD2 providers, broker exports, browser bots)
 - Bring your own credentials, stored encrypted on your own machine
 
-First connectors: DKB, Trade Republic, Scalable Capital.
+First connectors: DKB, Trade Republic, Scalable Capital. Until a bank has one, you can
+[import its CSV files](#importing-a-csv-file).
 
 ## First start
 
@@ -204,6 +205,26 @@ For anything but the Tailscale setup above you also have to publish the ports be
 yourself. Without HTTPS the password and your data then cross the network readably, so this is not
 recommended. Why the name checks: without them a website you visit could reach your local Ebbflow
 through your browser (DNS rebinding).
+
+## Importing a CSV file
+
+Any bank or broker that exports your transactions as CSV works, without a connector. On
+**Verbindungen** (Connections) choose **CSV importieren** (Import CSV), pick the file and give the
+account a label, type and currency. Ebbflow guesses the columns, the date format and the decimal
+mark; check them in the preview and correct what is wrong. Nothing is stored until you import, and
+a single unreadable row stops the whole import, naming line and column. For the next file use
+**Datei importieren** (Import file) on that account: the columns are remembered and transactions you
+already have are skipped.
+
+- **Balance.** CSV files rarely contain one. Enter it with the import; without one the account is
+  missing from the total balance and the forecast.
+- **Whole days only.** Duplicates are recognised per day, so export complete days. Use the same
+  columns for later files of an account, or transactions can appear twice.
+- **No bank presets yet.** You check the guessed columns yourself the first time.
+- **Files.** UTF-8 or Windows-1252, at most 5 MB and 50,000 rows. UTF-16 is not supported (save the
+  file as UTF-8 first), and neither are Excel or PDF files.
+- **Not on top of a connector.** Do not import data a connector already syncs: both word their texts
+  differently, so every transaction would appear twice. A CSV account is always an account of its own.
 
 ## License
 

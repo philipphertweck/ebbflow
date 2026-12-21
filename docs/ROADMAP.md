@@ -15,7 +15,7 @@ done when its tests pass in CI.
 | 5 | Overviews | Spending per category and month, charts, account balances over time | built, CI run pending: [spec](specs/2026-12-21-m5-overviews.md), [plan](plans/2026-12-21-m5-overviews.md) |
 | 6 | Forecasts | Recurring payments (contracts, salary) detected; projected balance for month end and next 3 months | built, CI run pending: [spec](specs/2026-12-21-m6-forecasts.md), [plan](plans/2026-12-21-m6-forecasts.md) |
 | 7 | Login, mobile, remote access | One household password, PWA, safe to reach over Tailscale | built, CI run pending: [spec](specs/2026-12-22-m7-login-pwa.md), [plan](plans/2026-12-22-m7-login-pwa.md) |
-| 8 | More connectors and stored credentials | Scalable Capital (bot or MCP), encrypted stored credentials, CSV import | planned |
+| 8 | More connectors and stored credentials | Scalable Capital (bot or MCP), encrypted stored credentials, CSV import | CSV import built, CI run pending: [spec](specs/2026-12-22-m8a-csv-import.md), [plan](plans/2026-12-22-m8a-csv-import.md); rest planned |
 | – | German/English interface | All interface texts in German (default) and English, language switcher, locale formats | done: [spec](specs/2026-12-14-i18n.md), [plan](plans/2026-12-14-i18n.md) |
 | – | Delete connections | A connection and its data can be deleted after a confirmation | done: [spec](specs/2026-12-20-delete-connection.md), [plan](plans/2026-12-20-delete-connection.md) |
 
