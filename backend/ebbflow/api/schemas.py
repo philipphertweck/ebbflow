@@ -2,8 +2,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from ebbflow.csv_import import MAX_BYTES, ColumnMapping, DateFormat, DecimalMark
 from ebbflow.domain import AccountKind, CategoryKind, SyncStatus
 
 
@@ -229,3 +230,79 @@ class ForecastOut(OverviewOut):
     points: list[BalancePointOut]
     month_ends: list[MonthEndOut]
     upcoming: list[UpcomingOut]
+
+
+# base64 of the largest file; longer content is refused before it is decoded
+CsvContent = Annotated[str, StringConstraints(max_length=(MAX_BYTES + 2) // 3 * 4)]
+
+
+class ImportPreviewIn(BaseModel):
+    content: CsvContent
+    connection_id: int | None = None
+    mapping: ColumnMapping | None = None
+    date_format: DateFormat | None = None
+    decimal: DecimalMark | None = None
+
+
+class ImportRowOut(BaseModel):
+    booking_date: date
+    value_date: date | None
+    amount: Decimal
+    currency: str
+    counterparty_name: str | None
+    counterparty_iban: str | None
+    purpose: str | None
+
+
+class ImportErrorOut(BaseModel):
+    line: int
+    column: str | None
+    message: str
+
+
+class ImportPreviewOut(BaseModel):
+    columns: list[str]
+    mapping: ColumnMapping
+    date_format: DateFormat
+    decimal: DecimalMark | None  # null: ambiguous, the user has to choose
+    decimal_ambiguous: bool
+    rows: list[ImportRowOut]
+    total: int
+    skipped: int
+    errors: list[ImportErrorOut]
+
+
+class ImportAccountIn(BaseModel):
+    label: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=255, pattern=r"^[^\x00]*$"
+        ),
+    ]
+    kind: AccountKind
+    currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+
+
+class ImportIn(BaseModel):
+    content: CsvContent
+    mapping: ColumnMapping
+    date_format: DateFormat
+    decimal: DecimalMark
+    connection_id: int | None = None
+    account: ImportAccountIn | None = None
+    balance: Annotated[Decimal, Field(max_digits=14, decimal_places=2)] | None = None
+    balance_date: date | None = None  # today when a balance comes without one
+
+    @model_validator(mode="after")
+    def one_target(self) -> "ImportIn":
+        if (self.connection_id is None) == (self.account is None):
+            raise ValueError("Give either connection_id or account")
+        return self
+
+
+class ImportOut(BaseModel):
+    connection_id: int
+    account_id: int
+    new: int
+    duplicates: int
+    skipped: int

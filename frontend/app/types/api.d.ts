@@ -297,6 +297,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Csv */
+        post: operations["import_csv_api_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Import */
+        post: operations["preview_import_api_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview/balances": {
         parameters: {
             query?: never;
@@ -585,6 +619,27 @@ export interface components {
             /** Total */
             total: string;
         };
+        /** ColumnMapping */
+        ColumnMapping: {
+            /** Amount */
+            amount?: string | null;
+            /** Counterparty */
+            counterparty?: string | null;
+            /** Credit */
+            credit?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Debit */
+            debit?: string | null;
+            /** Iban */
+            iban?: string | null;
+            /** Purpose */
+            purpose?: string[];
+            /** Value Date */
+            value_date?: string | null;
+        };
         /** ConnectionCreate */
         ConnectionCreate: {
             /** Connector Id */
@@ -669,6 +724,114 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** ImportAccountIn */
+        ImportAccountIn: {
+            /** Currency */
+            currency: string;
+            kind: components["schemas"]["AccountKind"];
+            /** Label */
+            label: string;
+        };
+        /** ImportErrorOut */
+        ImportErrorOut: {
+            /** Column */
+            column: string | null;
+            /** Line */
+            line: number;
+            /** Message */
+            message: string;
+        };
+        /** ImportIn */
+        ImportIn: {
+            account?: components["schemas"]["ImportAccountIn"] | null;
+            /** Balance */
+            balance?: number | string | null;
+            /** Balance Date */
+            balance_date?: string | null;
+            /** Connection Id */
+            connection_id?: number | null;
+            /** Content */
+            content: string;
+            /**
+             * Date Format
+             * @enum {string}
+             */
+            date_format: "dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy";
+            /**
+             * Decimal
+             * @enum {string}
+             */
+            decimal: "," | ".";
+            mapping: components["schemas"]["ColumnMapping"];
+        };
+        /** ImportOut */
+        ImportOut: {
+            /** Account Id */
+            account_id: number;
+            /** Connection Id */
+            connection_id: number;
+            /** Duplicates */
+            duplicates: number;
+            /** New */
+            new: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /** ImportPreviewIn */
+        ImportPreviewIn: {
+            /** Connection Id */
+            connection_id?: number | null;
+            /** Content */
+            content: string;
+            /** Date Format */
+            date_format?: ("dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy") | null;
+            /** Decimal */
+            decimal?: ("," | ".") | null;
+            mapping?: components["schemas"]["ColumnMapping"] | null;
+        };
+        /** ImportPreviewOut */
+        ImportPreviewOut: {
+            /** Columns */
+            columns: string[];
+            /**
+             * Date Format
+             * @enum {string}
+             */
+            date_format: "dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy";
+            /** Decimal */
+            decimal: ("," | ".") | null;
+            /** Decimal Ambiguous */
+            decimal_ambiguous: boolean;
+            /** Errors */
+            errors: components["schemas"]["ImportErrorOut"][];
+            mapping: components["schemas"]["ColumnMapping"];
+            /** Rows */
+            rows: components["schemas"]["ImportRowOut"][];
+            /** Skipped */
+            skipped: number;
+            /** Total */
+            total: number;
+        };
+        /** ImportRowOut */
+        ImportRowOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Booking Date
+             * Format: date
+             */
+            booking_date: string;
+            /** Counterparty Iban */
+            counterparty_iban: string | null;
+            /** Counterparty Name */
+            counterparty_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Purpose */
+            purpose: string | null;
+            /** Value Date */
+            value_date: string | null;
         };
         /** Login */
         Login: {
@@ -1481,6 +1644,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    import_csv_api_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -85,6 +85,8 @@ MUTATIONS = [
     ("POST", "/api/auth/login"),  # also login CSRF
     ("POST", "/api/auth/logout"),
     ("POST", "/api/auth/password"),
+    ("POST", "/api/imports/preview"),
+    ("POST", "/api/imports"),
 ]
 
 
