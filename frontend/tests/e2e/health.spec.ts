@@ -10,6 +10,9 @@ async function waitForBackend() {
   await expect.poll(() => fetch(healthUrl).then(r => r.status, () => 0), { timeout: 60_000 }).toBe(200)
 }
 
+// The status page is open to everyone: no session needed, also while database or backend are down.
+test.use({ storageState: { cookies: [], origins: [] } })
+
 // The failure states stop containers, so the order matters.
 test.describe.configure({ mode: 'serial', timeout: 60_000 })
 

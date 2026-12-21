@@ -4,6 +4,10 @@ type Schemas = components['schemas']
 
 export function useApi() {
   return {
+    setup: (body: Schemas['NewPassword']) => $fetch('/api/auth/setup', { method: 'POST', body }),
+    login: (body: Schemas['Login']) => $fetch('/api/auth/login', { method: 'POST', body }),
+    logout: () => $fetch('/api/auth/logout', { method: 'POST', body: {} }),
+    changePassword: (body: Schemas['PasswordChange']) => $fetch('/api/auth/password', { method: 'POST', body }),
     connections: () => $fetch<Schemas['ConnectionOut'][]>('/api/connections'),
     createConnection: (body: Schemas['ConnectionCreate']) =>
       $fetch<Schemas['ConnectionOut']>('/api/connections', { method: 'POST', body }),
