@@ -35,18 +35,22 @@ so the next file of the same account needs no mapping. File contents are not sto
 
 ## Reading
 
-- UTF-8 (with or without BOM), else Windows-1252. Delimiter `;`, `,`, tab or `|`, standard quoting. At most 5 MB and 50,000 rows.
+- UTF-8 (with or without BOM), else Windows-1252. Delimiter `;`, `,`, tab or `|`, standard quoting (an unclosed quote makes the file unreadable). At most 5 MB and 50,000 rows.
 - Bank exports often start with some lines of account information: the header is the first row with at least three
-  non-empty cells whose following row has the same number of cells and contains a date.
+  non-empty cells, none of them a date, whose following row contains a date and has the same number of cells, or
+  covers every named column with nothing but empty cells beyond them (an extra delimiter at the end of the header or
+  of the data rows does not matter, empty last columns neither). The delimiter whose rows fit its header best wins.
 - Mapping: `date` (required), `amount` **or** `debit` + `credit` (required), `value_date`, `counterparty`, `iban`, `purpose`
   (one or more, joined with a space), `currency`. Guessed from common German and English column names.
 - Dates: `dd.mm.yyyy`, `dd.mm.yy`, `yyyy-mm-dd` (also with a time behind it), `dd/mm/yyyy`; one format per file, guessed.
 - Amounts: German (`1.234,56`) or English (`1,234.56`); one style per file, guessed from all values; when both are
-  possible (`1.234`) the file is ambiguous and the user has to choose. A trailing `-`, `+`, a currency sign and thin or
-  non-breaking spaces are accepted. More than two decimals are an error, not rounded.
+  possible (`1.234`) the file is ambiguous and the user has to choose. A trailing `-`, `+`, a currency sign, a
+  three-letter currency code before or after the number (`12,00 EUR`, `EUR -12,00`) and thin or non-breaking spaces
+  are accepted. More than two decimals are an error, not rounded.
   `debit` always counts as negative, `credit` as positive.
 - Rows without date and amount (totals, footers) are skipped and counted. A row with only one of them, an unreadable value or
-  another currency than the account is an error. **Any error stops the whole import**; the response names line and column.
+  another currency than the account is an error, as is a
+  currency code in an amount cell that differs from the account's or from the row's currency column. **Any error stops the whole import**; the response names line and column.
 
 ## Duplicates
 
@@ -66,7 +70,8 @@ Content travels as base64 in JSON, because the API only accepts JSON (cross-site
   `{columns, mapping, date_format, decimal, decimal_ambiguous, rows: first 10 parsed, total, skipped, errors: first 20 {line, column, message}}`.
   Nothing is stored.
 - `POST /api/imports` `{content, mapping, date_format, decimal, connection_id | account: {label, kind, currency}, balance?, balance_date?}`
-  → `{connection_id, account_id, new, duplicates, skipped}`; 422 with the error list when a row is wrong; 409 while a deletion or sync runs
+  → `{connection_id, account_id, new, duplicates, skipped}`; 422 with the error list when a row is wrong. An import waits for a running deletion or another import of the same account;
+  404 when the account is deleted
 - Unreadable file, no header found, too large → 422 with a readable message. Messages name lines and columns, never cell contents.
 
 ## Interface
