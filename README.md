@@ -5,12 +5,11 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestone 4 (categorization) is done; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
 - Accounts from many banks via pluggable connectors (FinTS, PSD2 providers, broker exports, browser bots)
-- Automatic categorization of transactions
 - Spending overviews and cash-flow forecasts
 - Mobile-friendly web app (PWA), e.g. reachable over Tailscale
 - Bring your own credentials, stored encrypted on your own machine
@@ -72,6 +71,19 @@ until authentication exists (`scripts/check-compose-ports.sh` enforces it for th
 The interface is available in German (default) and English. On the first visit the browser's
 language decides; the switcher in the top right overrides it and is remembered in a cookie.
 The detected language is stored in that cookie too; the switcher changes it.
+
+## Categories
+
+Every transaction gets a category by itself: from your own rules, from transfers between your own
+accounts and from built-in patterns for common German merchants and booking terms. To correct one,
+click its category on **Buchungen** (Transactions). "Always for …" (on by default) applies your
+choice to all transactions of that counterparty, past and future; "Automatic" hands the transaction
+back to the rules. Payment services such as PayPal stand for many merchants, so no such rule can be
+learned for them. On **Kategorien** (Categories) you can add your own categories and text rules,
+rename categories and delete rules.
+
+Missing a merchant? Contributions to the default rules in
+[backend/ebbflow/default_rules.py](backend/ebbflow/default_rules.py) are welcome.
 
 ## Connecting a bank
 
