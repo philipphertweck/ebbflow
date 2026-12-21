@@ -56,7 +56,14 @@ function key(e: KeyboardEvent) {
         @keydown="key"
         @blur="active = null"
       >
-        <div v-for="v in ticks" :key="v" class="absolute inset-x-0 border-t border-default" :style="{ top: `${y(v)}%` }" />
+        <div
+          v-for="v in ticks"
+          :key="v"
+          class="absolute inset-x-0 border-t"
+          :class="v === 0 && low < 0 ? 'border-(--ui-text-muted)' : 'border-default'"
+          :data-testid="v === 0 && low < 0 ? 'zero-line' : undefined"
+          :style="{ top: `${y(v)}%` }"
+        />
         <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path :d="areaPath(values, low, high)" class="fill-(--chart-income) opacity-10" />
           <path

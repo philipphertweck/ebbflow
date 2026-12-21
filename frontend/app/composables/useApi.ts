@@ -26,6 +26,8 @@ export function useApi() {
       $fetch<Schemas['CategoryRuleOut']>('/api/category-rules', { method: 'POST', body }),
     deleteCategoryRule: (id: number) =>
       $fetch(`/api/category-rules/${id}`, { method: 'DELETE', body: {} }),
+    setRecurringDismissal: (body: Schemas['RecurringDismissalIn']) =>
+      $fetch('/api/recurring/dismissal', { method: 'PUT', body }),
     setTransactionCategory: (id: number, body: Schemas['TransactionCategoryIn']) =>
       $fetch<Schemas['TransactionCategoryOut']>(`/api/transactions/${id}/category`, { method: 'PUT', body })
   }

@@ -1,11 +1,14 @@
 {
   "nav": {
     "overview": "Overview",
-    "status": "Status",
-    "connections": "Connections",
-    "accounts": "Accounts",
+    "forecast": "Forecast",
+    "contracts": "Contracts",
     "transactions": "Transactions",
-    "categories": "Categories"
+    "categories": "Categories",
+    "accounts": "Accounts",
+    "connections": "Connections",
+    "status": "Status",
+    "menu": "Menu"
   },
   "lang": {
     "switch": "Language: {code}",
@@ -195,6 +198,52 @@
     "monthBar": "{month}: income {income}, expenses {expenses}",
     "expensesByCategory": "Expenses by category",
     "incomeByCategory": "Income by category",
-    "noExpenses": "No expenses in this month."
+    "noExpenses": "No expenses in this month.",
+    "monthEnd": "Expected at month end:",
+    "monthEndScope": "Current accounts and credit cards · see forecast"
+  },
+  "interval": {
+    "weekly": "weekly",
+    "monthly": "monthly",
+    "quarterly": "quarterly",
+    "half_yearly": "half-yearly",
+    "yearly": "yearly"
+  },
+  "forecast": {
+    "title": "Forecast",
+    "failed": "Could not load the forecast",
+    "today": "Today",
+    "monthEnd": "End of {month}",
+    "chart": "Expected balance",
+    "negative": "Your balance is expected to drop below zero on {date}.",
+    "alreadyNegative": "Your balance is already below zero today.",
+    "incomplete": "The forecast is incomplete: everyday spending needs at least 30 days of transactions.",
+    "upcoming": "Payments in the next 30 days",
+    "noUpcoming": "No regular payment is due in the next 30 days.",
+    "how": "How this is calculated",
+    "howStart": "It starts with today’s balance of these accounts: {accounts}. Only current accounts and credit cards count, savings do not.",
+    "howRecurring": "Each day adds the regular payments due then.",
+    "howEveryday": "Everyday spending takes off {amount} per day. That is the median of your other expenses in up to three 30-day blocks, so that a single large purchase does not distort it.",
+    "contracts": "Go to Contracts"
+  },
+  "contracts": {
+    "title": "Contracts",
+    "subtitle": "Contracts and other regular payments such as salary or rent, detected automatically from your transactions.",
+    "failed": "Could not load the contracts",
+    "saveFailed": "That could not be saved",
+    "empty": "No regular payments detected yet. A payment has to repeat a few times first.",
+    "totalIncome": "Regular income per month",
+    "totalExpenses": "Regular expenses per month",
+    "expenses": "Expenses",
+    "income": "Income",
+    "noExpenses": "No regular expenses.",
+    "noIncome": "No regular income.",
+    "perMonth": "{amount} per month",
+    "next": "next on {date}",
+    "dueSince": "due since {date}",
+    "bookings": "1 booking | {n} bookings",
+    "dismiss": "Not a contract",
+    "restore": "Restore",
+    "dismissed": "Dismissed ({n})"
   }
 }

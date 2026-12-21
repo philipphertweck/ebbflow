@@ -84,7 +84,7 @@ test.describe('switcher accessible name', () => {
 for (const locale of ['en-US', 'de-DE'] as const) {
   test.describe(`no hydration warning on other pages (${locale})`, () => {
     test.use({ locale })
-    for (const path of ['/', '/status', '/accounts', '/transactions', '/categories']) {
+    for (const path of ['/', '/forecast', '/contracts', '/status', '/accounts', '/transactions', '/categories']) {
       test(path, async ({ page }) => {
         const logs: string[] = []
         page.on('console', m => logs.push(m.text()))

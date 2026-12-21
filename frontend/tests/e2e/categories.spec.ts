@@ -80,8 +80,10 @@ test('a sync gives every transaction a category by itself', async ({ page }) => 
   await openTransactions(page)
   await expect(categoryButton(page, 'Demo Kino')).toContainText('Leisure & entertainment')
   await choose(page, page.getByRole('combobox', { name: 'Filter by category' }), 'Uncategorized')
-  await expect(page.getByText('No transactions.')).toBeVisible()
-  await expect(page.getByText('0 of 0')).toBeVisible()
+  // The demo's streaming subscription is the one merchant no default rule knows.
+  const rows = page.locator('tbody tr')
+  await expect(rows.first()).toContainText('Demo Streaming')
+  await expect(rows.filter({ hasNotText: 'Demo Streaming' })).toHaveCount(0)
 })
 
 test('"Always for" updates the other transactions of that counterparty', async ({ page }) => {

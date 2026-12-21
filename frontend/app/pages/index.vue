@@ -26,6 +26,12 @@ const { data: totals, error: totalsError } = await useFetch<OverviewCategoriesOu
   query: computed(() => (month.value ? { month: month.value.month } : {}))
 })
 
+// An extra: the overview works without it.
+const { data: forecast } = await useFetch<ForecastOut>('/api/forecast')
+const monthEnd = computed(() => forecast.value && hasCoveredBalance(accounts.value, forecast.value.currency)
+  ? { balance: forecast.value.month_ends[0]!.balance, currency: forecast.value.currency }
+  : null)
+
 const failed = computed(() =>
   accountsError.value || balancesError.value || monthsError.value || totalsError.value)
 const problem = computed(() => {
@@ -89,6 +95,11 @@ const income = computed(() => sideItems('income'))
             <p class="text-3xl font-semibold" data-testid="balance-total">
               {{ balances?.complete_from && points.length ? money(points.at(-1)!.balance) : '–' }}
             </p>
+            <NuxtLink v-if="monthEnd" to="/forecast" class="mt-1 block text-sm hover:underline" data-testid="month-end-forecast">
+              {{ t('overview.monthEnd') }}
+              <span class="font-semibold tabular-nums">{{ formatMoney(monthEnd.balance, monthEnd.currency, locale) }}</span>
+              <span class="block text-muted">{{ t('overview.monthEndScope') }}</span>
+            </NuxtLink>
           </div>
           <div v-if="balances?.complete_from" class="flex gap-1">
             <UButton

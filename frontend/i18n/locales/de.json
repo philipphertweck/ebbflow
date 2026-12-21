@@ -1,11 +1,14 @@
 {
   "nav": {
     "overview": "Übersicht",
-    "status": "Status",
-    "connections": "Verbindungen",
-    "accounts": "Konten",
+    "forecast": "Prognose",
+    "contracts": "Verträge",
     "transactions": "Buchungen",
-    "categories": "Kategorien"
+    "categories": "Kategorien",
+    "accounts": "Konten",
+    "connections": "Verbindungen",
+    "status": "Status",
+    "menu": "Menü"
   },
   "lang": {
     "switch": "Sprache: {code}",
@@ -195,6 +198,52 @@
     "monthBar": "{month}: Einnahmen {income}, Ausgaben {expenses}",
     "expensesByCategory": "Ausgaben nach Kategorie",
     "incomeByCategory": "Einnahmen nach Kategorie",
-    "noExpenses": "Keine Ausgaben in diesem Monat."
+    "noExpenses": "Keine Ausgaben in diesem Monat.",
+    "monthEnd": "Voraussichtlich am Monatsende:",
+    "monthEndScope": "Girokonten und Kreditkarten · zur Prognose"
+  },
+  "interval": {
+    "weekly": "wöchentlich",
+    "monthly": "monatlich",
+    "quarterly": "vierteljährlich",
+    "half_yearly": "halbjährlich",
+    "yearly": "jährlich"
+  },
+  "forecast": {
+    "title": "Prognose",
+    "failed": "Die Prognose konnte nicht geladen werden",
+    "today": "Heute",
+    "monthEnd": "Ende {month}",
+    "chart": "Voraussichtlicher Kontostand",
+    "negative": "Am {date} rutscht dein Kontostand voraussichtlich ins Minus.",
+    "alreadyNegative": "Dein Kontostand ist schon heute im Minus.",
+    "incomplete": "Die Prognose ist noch unvollständig: Für deine Ausgaben im Alltag braucht es mindestens 30 Tage Buchungen.",
+    "upcoming": "Zahlungen in den nächsten 30 Tagen",
+    "noUpcoming": "In den nächsten 30 Tagen ist keine regelmäßige Zahlung fällig.",
+    "how": "So wird gerechnet",
+    "howStart": "Los geht es mit dem heutigen Stand dieser Konten: {accounts}. Berücksichtigt werden nur Girokonten und Kreditkarten, Sparkonten nicht.",
+    "howRecurring": "Jeden Tag kommen die regelmäßigen Zahlungen dazu, die dann fällig sind.",
+    "howEveryday": "Für Ausgaben im Alltag werden {amount} pro Tag abgezogen. Das ist der mittlere Wert deiner übrigen Ausgaben aus bis zu drei 30-Tage-Abschnitten, damit ein einzelner großer Einkauf nicht durchschlägt.",
+    "contracts": "Zu den Verträgen"
+  },
+  "contracts": {
+    "title": "Verträge",
+    "subtitle": "Verträge und andere regelmäßige Zahlungen wie Gehalt oder Miete, automatisch aus deinen Buchungen erkannt.",
+    "failed": "Die Verträge konnten nicht geladen werden",
+    "saveFailed": "Das konnte nicht gespeichert werden",
+    "empty": "Noch keine regelmäßigen Zahlungen erkannt. Dafür muss sich eine Zahlung mehrmals wiederholt haben.",
+    "totalIncome": "Regelmäßige Einnahmen pro Monat",
+    "totalExpenses": "Regelmäßige Ausgaben pro Monat",
+    "expenses": "Ausgaben",
+    "income": "Einnahmen",
+    "noExpenses": "Keine regelmäßigen Ausgaben.",
+    "noIncome": "Keine regelmäßigen Einnahmen.",
+    "perMonth": "{amount} pro Monat",
+    "next": "nächste am {date}",
+    "dueSince": "fällig seit {date}",
+    "bookings": "1 Buchung | {n} Buchungen",
+    "dismiss": "Kein Vertrag",
+    "restore": "Wiederherstellen",
+    "dismissed": "Ausgeblendet ({n})"
   }
 }
