@@ -5,6 +5,10 @@ export type CategoryOut = components['schemas']['CategoryOut']
 export type CategoryKind = components['schemas']['CategoryKind']
 export type CategoryRuleOut = components['schemas']['CategoryRuleOut']
 
+export type BalancesOut = components['schemas']['BalancesOut']
+export type OverviewMonthsOut = components['schemas']['OverviewMonthsOut']
+export type OverviewCategoriesOut = components['schemas']['OverviewCategoriesOut']
+
 export const CATEGORY_KINDS: CategoryKind[] = ['expense', 'income', 'transfer']
 
 export function categoryName(t: Translate, c: CategoryOut): string {
