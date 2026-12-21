@@ -1,3 +1,4 @@
+import time
 from datetime import date
 from decimal import Decimal
 
@@ -223,7 +224,7 @@ def test_date_formats(value: str, fmt: str) -> None:
     ],
 )
 def test_bad_dates(value: str, message: str) -> None:
-    _, p = parse(table_of(f"01.02.2026;1;x\n02.02.2026;1;x\n{value};1;x"))
+    _, p = parse(table_of(f"01.02.2026;1;x\n02.02.2026;1;x\n{value};1;x\n03.02.2026;1;x"))
     assert p.errors == [c.RowError(4, "Datum", message)]
 
 
@@ -332,3 +333,99 @@ def test_currency_code_must_match() -> None:
 def test_currency_code_decides_ambiguity_like_a_bare_number() -> None:
     _, p = parse(table_of("01.02.2026;EUR 1.234;x"))
     assert p.decimal_ambiguous
+
+
+@pytest.mark.parametrize("closing", ["Summe;;3,00", "Summe;Total;3,00", ";;3,00"])
+def test_closing_lines_without_a_digit_in_the_date_cell(closing: str) -> None:
+    header = "Zweck;Datum;Betrag"
+    rows = f"a;01.02.2026;1,00\nb;02.02.2026;2,00\n{closing}\n{closing}"
+    _, p = parse(table_of(rows, header))
+    assert (len(p.rows), p.total, p.skipped, p.errors) == (2, 2, 2, [])
+
+
+@pytest.mark.parametrize(
+    "rows,message",
+    [
+        # in the middle of the file
+        ("01.02.2026;1;a\n;3;x\n02.02.2026;2;b", "Missing date"),
+        ("01.02.2026;1;a\nSumme;3;x\n02.02.2026;2;b", "Unreadable date"),
+        # at the end, but the date cell has a digit
+        ("01.02.2026;1;a\n31.02.2026;3;x", "Unreadable date"),
+    ],
+)
+def test_amount_without_date_is_still_an_error(rows: str, message: str) -> None:
+    _, p = parse(table_of(rows))
+    assert p.errors == [c.RowError(3, "Datum", message)]
+
+
+def test_no_footers_without_any_readable_date() -> None:
+    # e.g. a text column mapped as date: must not skip everything silently
+    table = c.read(table_of("01.02.2026;1;a\n02.02.2026;1;b"))
+    mapping = c.ColumnMapping(date="Zweck", amount="Betrag")
+    p = c.parse(table, mapping, TODAY, "EUR")
+    assert (p.skipped, len(p.errors)) == (0, 2)
+
+
+def _filled(head: str, line: str, tail: str = "") -> bytes:
+    """head, then `line` repeated up to the size limit."""
+    n = (c.MAX_BYTES - len(head) - len(tail)) // len(line)
+    return (head + line * n + tail).encode()
+
+
+_HALF = c.MAX_BYTES // 2
+_WIDE = ";".join(f"{'n' * 60}{i}" for i in range(c.MAX_COLUMNS))
+_FULL_ROW = "01.01.2026;1" + ";x" * (c.MAX_COLUMNS - 2) + "\n"
+_LONG = "1." * 65_000
+
+WORST = {
+    "padded header, short rows": _filled(
+        "a;b;c" + ";" * _HALF + "\n01.01.2026;1;x\n", "01.01.2026;1\n"
+    ),
+    # scored row by row against the header, within the row limit
+    "padded header, most rows allowed": _filled(
+        "a;b;c" + ";" * _HALF + "\n", f"01.01.2026;1;{'x' * 40}\n"
+    ),
+    "wide header, short rows": _filled(
+        "a;" * (_HALF // 4) + "\n01.01.2026" + ";x" * (_HALF // 4) + "\n", "1;1\n"
+    ),
+    "preamble without a header": _filled("", "a;b;c\n"),
+    "nothing but delimiters": _filled("", ";,\t|"),
+    "delimiter lines": _filled("", ";;;,,,\t|\n"),
+    "blank lines": _filled("", "\n"),
+    "most columns, full rows": _filled(_WIDE + "\n", _FULL_ROW),
+    "most columns, shortest rows": _filled(
+        _WIDE + "\n01.01.2026;1" + ";" * (c.MAX_COLUMNS - 2) + "\n", "1;1\n"
+    ),
+    "long cells": _filled("Datum;Betrag;Zweck\n01.01.2026;1;x\n", f"{_LONG};{_LONG};{_LONG}x\n"),
+}
+
+
+@pytest.mark.parametrize("name", WORST)
+def test_worst_shapes_finish_quickly(name: str) -> None:
+    started = time.perf_counter()
+    try:
+        table = c.read(WORST[name])
+        mapping = c.ColumnMapping(date=table.columns[0], amount=table.columns[1])
+        mapping.purpose = table.columns * 1000  # the list comes from the request
+        c.guess_mapping(table.columns)
+        c.parse(table, mapping, TODAY, "EUR")
+    except c.CsvError:
+        pass
+    assert time.perf_counter() - started < 5
+
+
+def test_column_limit_and_long_names() -> None:
+    def file(columns: int) -> bytes:
+        names = ";".join("n" * 100 for _ in range(columns))
+        return f"{names}\n01.01.2026;1{';x' * (columns - 2)}\n".encode()
+
+    names = c.read(file(c.MAX_COLUMNS)).columns
+    assert len(set(names)) == c.MAX_COLUMNS
+    assert max(map(len, names)) <= 70
+    with pytest.raises(c.CsvError, match="columns"):
+        c.read(file(c.MAX_COLUMNS + 1))
+
+
+def test_row_limit_stops_reading() -> None:
+    with pytest.raises(c.CsvError, match="50,000"):
+        c.read(_filled("Datum;Betrag;Zweck\n", "01.01.2026;1\n"))

@@ -14,6 +14,9 @@ from ebbflow.domain import TransactionRow
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 50_000
+MAX_COLUMNS = 200
+_MAX_PREAMBLE = 1000
+_MAX_NAME = 64  # every row stores the names in `raw`
 _CSV_DELIMITERS = (";", ",", "\t", "|")
 _MAX_AMOUNT = Decimal(10) ** 12  # NUMERIC(14,2)
 
@@ -113,35 +116,43 @@ def _is_date(cell: str) -> bool:
     return any(p.fullmatch(cell) for p in _DATES.values())
 
 
-def _records(text: str, delimiter: str) -> Iterator[tuple[int, list[str]]]:
+class _TooLong(Exception):
+    pass
+
+
+# line, cells, width (the cell count without trailing empty ones, computed once per row)
+_Record = tuple[int, list[str], int]
+
+
+def _records(text: str, delimiter: str) -> Iterator[_Record]:
     # strict: an unclosed quote would otherwise swallow the rest of the file without a word
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True)
     line = 1
+    count = 0
     for record in reader:
         cells = [c.strip() for c in record]
-        if any(cells):
-            yield line, cells
+        width = next((i for i in range(len(cells), 0, -1) if cells[i - 1]), 0)
+        if width:
+            count += 1
+            if count > MAX_ROWS + _MAX_PREAMBLE:
+                raise _TooLong
+            yield line, cells, width
         line = reader.line_num + 1
 
 
-def _width(cells: list[str]) -> int:
-    """Without trailing empty cells."""
-    return next((i for i in range(len(cells), 0, -1) if cells[i - 1]), 0)
-
-
-def _fits(head: list[str], row: list[str]) -> bool:
+def _fits(head: _Record, row: _Record) -> bool:
     # equal cell counts, or a row that covers every named column and has nothing beyond them
-    return len(row) == len(head) or _width(row) <= _width(head) <= len(row)
+    return len(row[1]) == len(head[1]) or row[2] <= head[2] <= len(row[1])
 
 
-def _header_at(rows: list[tuple[int, list[str]]]) -> int | None:
+def _header_at(rows: list[_Record]) -> int | None:
     for i in range(len(rows) - 1):
-        head, following = rows[i][1], rows[i + 1][1]
+        head, following = rows[i], rows[i + 1]
         if (
-            sum(map(bool, head)) >= 3
+            sum(map(bool, head[1])) >= 3
             and _fits(head, following)
-            and not any(map(_is_date, head))  # "period; from; to" lines of the preamble
-            and any(map(_is_date, following))
+            and not any(map(_is_date, head[1]))  # "period; from; to" lines of the preamble
+            and any(map(_is_date, following[1]))
         ):
             return i
     return None
@@ -152,7 +163,7 @@ def _unique(names: list[str]) -> list[str]:
     counts: dict[str, int] = {}
     out = []
     for position, raw in enumerate(names, 1):
-        base = " ".join(raw.split()) or f"Column {position}"
+        base = " ".join(raw.split())[:_MAX_NAME].strip() or f"Column {position}"
         name, n = base, counts.get(base, 1)
         while name in taken:
             n += 1
@@ -177,8 +188,8 @@ def read(data: bytes) -> Table:
             pass
     else:
         raise unreadable
-    best: tuple[tuple[int, int], list[tuple[int, list[str]]]] | None = None
-    broken = False
+    best: tuple[tuple[int, int], list[_Record]] | None = None
+    broken = too_long = False
     for delimiter in _CSV_DELIMITERS:
         if delimiter not in text:
             continue
@@ -187,22 +198,30 @@ def read(data: bytes) -> Table:
         except csv.Error:
             broken = True
             continue
+        except _TooLong:
+            too_long = True
+            continue
         start = _header_at(rows)
         if start is None:
             continue
         # the real delimiter gives the most rows the shape of the header
-        head = rows[start][1]
-        score = (sum(_fits(head, cells) for _, cells in rows[start + 1 :]), _width(head))
+        head = rows[start]
+        score = (sum(_fits(head, row) for row in rows[start + 1 :]), head[2])
         if best is None or score > best[0]:
             best = score, rows[start:]
+    too_many = CsvError("The file has more than 50,000 rows")
     if best is None:
+        if too_long:
+            raise too_many
         if broken:
             raise unreadable
         raise CsvError("No header row with transactions below it found")
     header, *rows = best[1]
     if len(rows) > MAX_ROWS:
-        raise CsvError("The file has more than 50,000 rows")
-    return Table(_unique(header[1]), rows)
+        raise too_many
+    if len(header[1]) > MAX_COLUMNS:
+        raise CsvError(f"Too many columns (at most {MAX_COLUMNS})")
+    return Table(_unique(header[1]), [(line, cells) for line, cells, _ in rows])
 
 
 def guess_mapping(columns: list[str]) -> ColumnMapping:
@@ -353,10 +372,13 @@ def parse(
     rows: list[TransactionRow] = []
     errors: list[RowError] = []
     total = skipped = 0
-    for line, cells in table.rows:
+    dates = [_date(cell(cells, mapping.date), fmt) for _, cells in table.rows]
+    last_dated = max((i for i, day in enumerate(dates) if day), default=len(dates))
+    for i, (line, cells) in enumerate(table.rows):
         get = {c: cell(cells, c) for c in used}
-        # totals and footers: neither an amount nor anything that reads as a date
-        if _date(get[mapping.date], fmt) is None and not any(get[c] for c in amount_columns if c):
+        # totals and footers: no date and no amount, or closing lines without a digit for a date
+        closing = i > last_dated and not any(c.isdigit() for c in get[mapping.date])
+        if closing or (dates[i] is None and not any(get[c] for c in amount_columns if c)):
             skipped += 1
             continue
         total += 1

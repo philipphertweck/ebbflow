@@ -35,7 +35,8 @@ so the next file of the same account needs no mapping. File contents are not sto
 
 ## Reading
 
-- UTF-8 (with or without BOM), else Windows-1252. Delimiter `;`, `,`, tab or `|`, standard quoting (an unclosed quote makes the file unreadable). At most 5 MB and 50,000 rows.
+- UTF-8 (with or without BOM), else Windows-1252. Delimiter `;`, `,`, tab or `|`, standard quoting (an unclosed quote makes the file unreadable). At most 5 MB, 50,000 rows and 200
+  columns; column names are cut to 64 characters.
 - Bank exports often start with some lines of account information: the header is the first row with at least three
   non-empty cells, none of them a date, whose following row contains a date and has the same number of cells, or
   covers every named column with nothing but empty cells beyond them (an extra delimiter at the end of the header or
@@ -48,7 +49,8 @@ so the next file of the same account needs no mapping. File contents are not sto
   three-letter currency code before or after the number (`12,00 EUR`, `EUR -12,00`) and thin or non-breaking spaces
   are accepted. More than two decimals are an error, not rounded.
   `debit` always counts as negative, `credit` as positive.
-- Rows without date and amount (totals, footers) are skipped and counted. A row with only one of them, an unreadable value or
+- Rows without date and amount (totals, footers) are skipped and counted, and so are the closing lines after the last
+  row with a readable date whose date cell contains no digit (`Summe;;;1,00`). Any other row with only one of them, an unreadable value or
   another currency than the account is an error, as is a
   currency code in an amount cell that differs from the account's or from the row's currency column. **Any error stops the whole import**; the response names line and column.
 
