@@ -140,7 +140,7 @@ anyone who wants to try Ebbflow without a bank.
 - `account`: id, connection_id, external_id (IBAN or bank id), name, currency
 - `balance_snapshot`: account_id, date, balance – one row per account per sync day, so milestone 5
   can show balances over time
-- There is no `user_id` yet: one installation is one household until milestone 7 adds login.
+- There is no `user_id`: one installation is one household, also with the milestone 7 login.
 - `transaction`: id, account_id, external_key, booking_date, value_date, amount, currency,
   counterparty_name, counterparty_iban, purpose, raw (JSON)
   - unique `(account_id, external_key)` so re-syncs never duplicate
@@ -158,8 +158,9 @@ the environment) comes with milestone 8.
 
 ### Security
 
-Until milestone 7 (login) Ebbflow binds to localhost only (`127.0.0.1` port bindings in compose) and
-the README says so. Logs never contain credentials or full transaction data.
+Ebbflow binds to localhost only (`127.0.0.1` port bindings in compose). Since milestone 7 everything
+is behind one household password; remote access goes through Tailscale, see the
+[M7 spec](2026-12-22-m7-login-pwa.md). Logs never contain credentials or full transaction data.
 
 ## Testing
 

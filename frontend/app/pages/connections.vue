@@ -39,7 +39,7 @@ function closeSync() {
       <li
         v-for="c in connections"
         :key="c.id"
-        class="flex items-center justify-between rounded-lg border border-default p-4"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-default p-4"
       >
         <div>
           <div class="font-semibold">{{ c.label }}</div>

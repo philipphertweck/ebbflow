@@ -40,6 +40,13 @@ describe('createRunPoller', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('stops when the session is gone', async () => {
+    const fetchRun = vi.fn().mockRejectedValue({ statusCode: 401 })
+    createRunPoller({ fetchRun, onUpdate: vi.fn() }).start()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fetchRun).toHaveBeenCalledTimes(1)
+  })
+
   it('does not overlap in-flight polls', async () => {
     let resolve!: (r: SyncRunOut) => void
     const fetchRun = vi.fn(() => new Promise<SyncRunOut>(r => (resolve = r)))
