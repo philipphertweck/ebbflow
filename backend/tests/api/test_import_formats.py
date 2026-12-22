@@ -367,7 +367,7 @@ HOSTILE: dict[str, tuple[bytes, str]] = {
     "mt940-nul": (MT940.replace(b"Demo", b"De\x00o"), "cannot be read as MT940"),
     "mt940-stray": (b":61:2606010601D1,00NMSCNONREF\n" + MT940, "cannot be read as MT940"),
     "mt940-many-details": (
-        MT940.replace(b":62F:", b":86:x\n" * 100 + b":62F:"),
+        MT940.replace(b":62F:", (b":86:" + b"x" * 500 + b"\n") * 20 + b":62F:"),
         "cannot be read as MT940",
     ),
     "mt940-only-header": (b":20:X\n", "incomplete"),
@@ -423,6 +423,11 @@ def _fill(head: bytes, unit: Callable[[int], bytes], tail: bytes) -> bytes:
     return head + b"".join(parts) + tail
 
 
+def _appending(head: bytes, tail: bytes, start: bytes) -> tuple[str, bytes]:
+    """Detail tags behind something that looks like, but is not, the next transaction."""
+    return "mt940", _fill(head, lambda i: start + b":86:\n" * 30, b":62F:" + tail)
+
+
 def _large() -> dict[str, tuple[str, bytes]]:
     entry = sf.camt_entry(1, "-1.00", "Demo Shop", "p" * 100).encode()
     head, tail = sf.camt(sf.camt_statement([])).split(b"</Stmt>")
@@ -430,7 +435,11 @@ def _large() -> dict[str, tuple[str, bytes]]:
     ofx_head, ofx_tail = sf.ofx([]).split(b"</BANKTRANLIST>")
     tx = ofx_one = sf.ofx([sf.TXS[0]]).split(b"<BANKTRANLIST>\n")[1].split(b"</BANKTRANLIST>")[0]
     tx = ofx_one.replace(b"Order 1", b"p" * 100)
+    booking = b":61:2606010601D1,00NMSCNONREF\n"
     return {
+        "mt940-append-20c": _appending(mt_head + booking, mt_tail, b":20C:x\n"),
+        "mt940-append-newline-20": _appending(mt_head + booking, mt_tail, b":\n20:x\n"),
+        "mt940-append-61-without-type": _appending(mt_head, mt_tail, b":61:2606010601D1,00\n"),
         "camt": ("camt", _fill(head, lambda i: entry, b"</Stmt>" + tail)),
         "mt940": (
             "mt940",
@@ -469,6 +478,7 @@ def test_5mb_is_read_in_seconds(name: str) -> None:
     started = time.monotonic()
     try:
         statement = statement_import.read(data, fmt, TODAY)
+        assert not name.startswith("mt940-append")
         assert name not in ("camt", "mt940", "ofx") or len(statement.rows) > 5000
     except statement_import.StatementError:
         assert name not in ("camt", "mt940", "ofx")

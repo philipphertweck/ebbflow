@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from xml.etree.ElementTree import Element, TreeBuilder
 
 import mt940
@@ -42,9 +42,8 @@ _XML_AMOUNT = re.compile(r"\+?(?=\.?\d)\d{0,30}(?:\.\d{0,30})?", re.ASCII)
 _OFX_AMOUNT = re.compile(r"[+-]?(?=[.,]?\d)\d{0,30}(?:[.,]\d{0,30})?", re.ASCII)
 _OFX_DATE = re.compile(r"(\d{4})(\d\d)(\d\d)", re.ASCII)
 _OFX_TAG = re.compile(r"<(/?)([A-Za-z0-9._]{1,40})>")
-_MT940_TAG = re.compile(r"^:\n?(\d\d|NS)[A-Z]?:", re.MULTILINE)
-# the MT940 parser appends each of these to a growing string: quadratic without a limit
-_MAX_DETAIL_TAGS = 30
+_MT940_BOOKING = re.compile(r"^:\n?61[A-Z]?:", re.MULTILINE)
+_MAX_DETAIL = 5_000  # characters; the parser itself cuts one :86: after about 600
 
 
 class StatementError(Exception):
@@ -272,19 +271,21 @@ def _decode(data: bytes) -> str:
     return text
 
 
+class _Transactions(mt940.models.Transactions):
+    # The parser appends every further detail tag to the transaction's strings, and which tags
+    # start a new transaction is its own business: limiting the strings keeps that linear.
+    def _update_transaction(self, result: dict[str, Any]) -> None:
+        super()._update_transaction(result)
+        data = self.transactions[-1].data
+        if any(isinstance(v, str) and len(v) > _MAX_DETAIL for v in (data.get(k) for k in result)):
+            raise StatementError("The file cannot be read as MT940")
+
+
 def _mt940(data: bytes, today: date) -> Statement:
     text = _decode(data).replace("@@", "\n").replace("\r\n", "\n").replace("\r", "\n")
     text = "\n".join(mt940.models.Transactions.strip(text.split("\n")))  # as the parser sees it
 
-    entries = details = 0
-    for tag in _MT940_TAG.finditer(text):
-        if tag[1] in ("20", "61"):
-            details = 0
-            entries += tag[1] == "61"
-        elif tag[1] in ("86", "NS"):
-            details += 1
-            if details > _MAX_DETAIL_TAGS:
-                raise StatementError("The file cannot be read as MT940")
+    entries = len(_MT940_BOOKING.findall(text))
     if entries > MAX_ROWS:
         raise StatementError("The file has more than 50,000 transactions")
 
@@ -297,7 +298,7 @@ def _mt940(data: bytes, today: date) -> Statement:
     balances: list[tuple[date, Decimal]] = []
     rows: list[TransactionRow] = []
     for block in blocks:
-        parsed = mt940.models.Transactions()
+        parsed = _Transactions()
         parsed.parse(block.replace("-0000", "+0000"))  # as fints.utils.mt940_to_array does
         final = parsed.data.get("final_closing_balance")
         if final is None and "intermediate_closing_balance" not in parsed.data:
