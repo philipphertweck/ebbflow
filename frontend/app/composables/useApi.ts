@@ -36,6 +36,10 @@ export function useApi() {
     setRecurringDismissal: (body: Schemas['RecurringDismissalIn']) =>
       $fetch('/api/recurring/dismissal', { method: 'PUT', body }),
     setTransactionCategory: (id: number, body: Schemas['TransactionCategoryIn']) =>
-      $fetch<Schemas['TransactionCategoryOut']>(`/api/transactions/${id}/category`, { method: 'PUT', body })
+      $fetch<Schemas['TransactionCategoryOut']>(`/api/transactions/${id}/category`, { method: 'PUT', body }),
+    patchTransaction: (id: number, body: Schemas['TransactionPatch']) =>
+      $fetch<Schemas['TransactionOut']>(`/api/transactions/${id}`, { method: 'PATCH', body }),
+    setSplits: (id: number, body: Schemas['SplitsIn']) =>
+      $fetch<Schemas['TransactionOut']>(`/api/transactions/${id}/splits`, { method: 'PUT', body })
   }
 }

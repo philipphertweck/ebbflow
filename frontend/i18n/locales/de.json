@@ -153,10 +153,14 @@
     "accountFilter": "Nach Konto filtern",
     "categoryFilter": "Nach Kategorie filtern",
     "categoryFor": "Kategorie für {name}: {category}",
-    "search": "Empfänger oder Verwendungszweck suchen",
+    "search": "Name, Zweck, Notiz suchen",
     "from": "Von",
     "to": "Bis",
-    "reset": "Filter zurücksetzen"
+    "reset": "Filter zurücksetzen",
+    "split": "Aufgeteilt",
+    "tagFilter": "Nach Schlagwort filtern",
+    "allTags": "Alle Schlagwörter",
+    "filterByTag": "Nach Schlagwort {tag} filtern"
   },
   "category": {
     "housing": "Wohnen",
@@ -192,13 +196,26 @@
     "transfer": "Umbuchungen & Sparen"
   },
   "categoryDialog": {
-    "title": "Kategorie ändern",
+    "title": "Buchung",
     "category": "Kategorie",
     "automatic": "Automatisch",
     "always": "Immer für {name}",
     "save": "Speichern",
-    "saveFailed": "Die Kategorie konnte nicht gespeichert werden",
-    "updated": "Keine weiteren Buchungen geändert | 1 weitere Buchung geändert | {n} weitere Buchungen geändert"
+    "saveFailed": "Nicht gespeichert: {what}.",
+    "updated": "Keine weiteren Buchungen geändert | 1 weitere Buchung geändert | {n} weitere Buchungen geändert",
+    "restSaved": "Alles andere wurde gespeichert.",
+    "note": "Notiz",
+    "tags": "Schlagwörter",
+    "tagsHelp": "Mit Enter oder Komma trennen",
+    "detailsPart": "Notiz und Schlagwörter",
+    "split": "Aufteilen",
+    "splitPart": "Aufteilung",
+    "partCategory": "Kategorie Teil {n}",
+    "partAmount": "Betrag Teil {n}",
+    "removeRow": "Teil {n} entfernen",
+    "addRow": "Teil hinzufügen",
+    "removeSplit": "Aufteilung entfernen",
+    "remainder": "Noch zu verteilen: {amount}"
   },
   "categories": {
     "title": "Kategorien",

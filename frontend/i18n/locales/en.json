@@ -153,10 +153,14 @@
     "accountFilter": "Filter by account",
     "categoryFilter": "Filter by category",
     "categoryFor": "Category for {name}: {category}",
-    "search": "Search counterparty or purpose",
+    "search": "Search payee, text, note",
     "from": "From",
     "to": "To",
-    "reset": "Reset filters"
+    "reset": "Reset filters",
+    "split": "Split",
+    "tagFilter": "Filter by tag",
+    "allTags": "All tags",
+    "filterByTag": "Filter by tag {tag}"
   },
   "category": {
     "housing": "Housing",
@@ -192,13 +196,26 @@
     "transfer": "Transfers & saving"
   },
   "categoryDialog": {
-    "title": "Change category",
+    "title": "Transaction",
     "category": "Category",
     "automatic": "Automatic",
     "always": "Always for {name}",
     "save": "Save",
-    "saveFailed": "Could not save the category",
-    "updated": "No other transactions updated | 1 other transaction updated | {n} other transactions updated"
+    "saveFailed": "Not saved: {what}.",
+    "updated": "No other transactions updated | 1 other transaction updated | {n} other transactions updated",
+    "restSaved": "Everything else was saved.",
+    "note": "Note",
+    "tags": "Tags",
+    "tagsHelp": "Separate with Enter or a comma",
+    "detailsPart": "note and tags",
+    "split": "Split",
+    "splitPart": "Split",
+    "partCategory": "Category of part {n}",
+    "partAmount": "Amount of part {n}",
+    "removeRow": "Remove part {n}",
+    "addRow": "Add part",
+    "removeSplit": "Remove split",
+    "remainder": "Still to assign: {amount}"
   },
   "categories": {
     "title": "Categories",

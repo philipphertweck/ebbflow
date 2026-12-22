@@ -5,9 +5,10 @@ export interface TransactionFilters {
   q: string
   from: string
   to: string
+  tag: string
 }
 
-export const NO_FILTERS: TransactionFilters = { account: '', category: '', q: '', from: '', to: '' }
+export const NO_FILTERS: TransactionFilters = { account: '', category: '', q: '', from: '', to: '', tag: '' }
 
 // Nine digits: larger numbers would overflow the backend's integer ids.
 const isId = (v: string) => /^[1-9]\d{0,8}$/.test(v)
@@ -29,7 +30,8 @@ export function parseFilters(query: Record<string, unknown>): TransactionFilters
     category: get('category', v => v === 'none' || isId(v)),
     q: get('q', v => v.length <= 100),
     from: get('from', isDate),
-    to: get('to', isDate)
+    to: get('to', isDate),
+    tag: get('tag', v => v.length <= 50)
   }
 }
 
@@ -43,6 +45,7 @@ export function apiQuery(f: TransactionFilters) {
     ...(f.category && (f.category === 'none' ? { uncategorized: true } : { category_id: f.category })),
     ...(f.q.trim() && { q: f.q.trim() }),
     ...(f.from && { date_from: f.from }),
-    ...(f.to && { date_to: f.to })
+    ...(f.to && { date_to: f.to }),
+    ...(f.tag && { tag: f.tag })
   }
 }
