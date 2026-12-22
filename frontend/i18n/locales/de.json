@@ -104,9 +104,8 @@
     "deleteText": "Verbindung „{label}“ löschen? Alle Konten und Buchungen dieser Verbindung werden gelöscht. Das lässt sich nicht rückgängig machen.",
     "deleteBusy": "Während einer Synchronisierung kann die Verbindung nicht gelöscht werden.",
     "deleteFailed": "Die Verbindung konnte nicht gelöscht werden.",
-    "importCsv": "CSV importieren",
     "importFile": "Datei importieren",
-    "csv": "Wird aus CSV-Dateien gefüllt",
+    "csv": "Wird aus Kontodateien gefüllt",
     "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben."
   },
   "depot": {
@@ -314,9 +313,9 @@
     "dismissed": "Ausgeblendet ({n})"
   },
   "import": {
-    "title": "CSV importieren",
+    "title": "Datei importieren",
     "titleFor": "Datei in „{label}“ importieren",
-    "file": "CSV-Datei",
+    "file": "Datei",
     "label": "Bezeichnung",
     "kind": "Kontoart",
     "currency": "Währung",
@@ -325,7 +324,7 @@
     "submit": "Importieren",
     "done": "Fertig",
     "failed": "Das hat nicht geklappt",
-    "intro": "Lade die CSV-Datei hoch, die du bei deiner Bank oder deinem Broker heruntergeladen hast.",
+    "intro": "Lade die Datei hoch, die du bei deiner Bank oder deinem Broker heruntergeladen hast: CSV, camt (XML), MT940 oder OFX/QFX.",
     "sameDays": "Die Datei sollte nur ganze Tage enthalten. Nimm bei späteren Dateien desselben Kontos dieselben Spalten, sonst können Buchungen doppelt erscheinen.",
     "amountMode": "Betrag steht in",
     "oneColumn": "einer Spalte",
@@ -370,6 +369,18 @@
     "new": "Keine neuen Buchungen | 1 neue Buchung | {n} neue Buchungen",
     "duplicates": "Keine Duplikate | 1 schon vorhandene Buchung übersprungen | {n} schon vorhandene Buchungen übersprungen",
     "skippedRows": "Keine Zeile ohne Buchung | 1 Zeile ohne Buchung übersprungen | {n} Zeilen ohne Buchung übersprungen",
+    "sameDaysStatement": "Die Datei sollte nur ganze Tage enthalten. Spätere Dateien desselben Kontos müssen dasselbe Format haben.",
+    "detected": "Erkanntes Format: {format}",
+    "currencyFromFile": "Aus der Datei übernommen",
+    "entries": "Keine Buchungen | 1 Buchung | {n} Buchungen",
+    "skippedPending": "keine vorgemerkte übersprungen | 1 vorgemerkte übersprungen | {n} vorgemerkte übersprungen",
+    "balanceFromFile": "Kontostand",
+    "balanceFileHint": "Stand aus der Datei. Korrigiere ihn, falls er nicht stimmt.",
+    "balanceRequired": "Die Datei nennt einen Kontostand, der mitgespeichert wird. Gib ihn an oder korrigiere ihn.",
+    "inTransaction": "Buchung {number}: {message}",
+    "inBalance": "Kontostand: {message}",
+    "unreadableAs": "Die Datei lässt sich nicht als {format} lesen",
+    "otherFormat": "Dieses Konto importiert {known}-Dateien, diese Datei ist {found}",
     "message": {
       "missingDate": "Datum fehlt",
       "unreadableDate": "Datum nicht lesbar",
@@ -388,7 +399,21 @@
       "noHeader": "Keine Kopfzeile mit Buchungen darunter gefunden",
       "unknownColumn": "Die Zuordnung nennt eine Spalte, die es in der Datei nicht gibt",
       "incomplete": "Wähle die Spalten für Datum und Betrag",
-      "unknownAccount": "Dieses Konto gibt es nicht mehr"
+      "unknownAccount": "Dieses Konto gibt es nicht mehr",
+      "unreadableText": "Text nicht lesbar",
+      "balanceDateRange": "Datum des Kontostands außerhalb des erlaubten Bereichs",
+      "severalAccounts": "Die Datei enthält mehrere Konten",
+      "severalCurrencies": "Die Datei enthält mehrere Währungen",
+      "unreadableCurrency": "Währung nicht lesbar",
+      "unreadableBalance": "Kontostand nicht lesbar",
+      "tooManyTransactions": "Die Datei hat mehr als 50.000 Buchungen",
+      "noCamt": "Keinen camt.052- oder camt.053-Auszug in der Datei gefunden",
+      "noMt940": "Keinen MT940-Auszug in der Datei gefunden",
+      "noStatement": "Keinen Kontoauszug in der Datei gefunden",
+      "statementIncomplete": "Der Auszug ist unvollständig",
+      "investment": "Depotauszüge werden nicht unterstützt",
+      "otherIban": "Die Datei gehört zu einer anderen IBAN als das Konto",
+      "otherCurrency": "Die Datei hat eine andere Währung als das Konto"
     }
   },
   "budgets": {

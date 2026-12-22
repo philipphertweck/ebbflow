@@ -394,8 +394,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import Csv */
-        post: operations["import_csv_api_imports_post"];
+        /** Import File */
+        post: operations["import_file_api_imports_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1067,17 +1067,11 @@ export interface components {
             connection_id?: number | null;
             /** Content */
             content: string;
-            /**
-             * Date Format
-             * @enum {string}
-             */
-            date_format: "dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy";
-            /**
-             * Decimal
-             * @enum {string}
-             */
-            decimal: "," | ".";
-            mapping: components["schemas"]["ColumnMapping"];
+            /** Date Format */
+            date_format?: ("dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy") | null;
+            /** Decimal */
+            decimal?: ("," | ".") | null;
+            mapping?: components["schemas"]["ColumnMapping"] | null;
         };
         /** ImportOut */
         ImportOut: {
@@ -1106,20 +1100,28 @@ export interface components {
         };
         /** ImportPreviewOut */
         ImportPreviewOut: {
+            /** Balance */
+            balance: string | null;
+            /** Balance Date */
+            balance_date: string | null;
             /** Columns */
             columns: string[];
-            /**
-             * Date Format
-             * @enum {string}
-             */
-            date_format: "dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy";
+            /** Currency */
+            currency: string | null;
+            /** Date Format */
+            date_format: ("dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy") | null;
             /** Decimal */
             decimal: ("," | ".") | null;
             /** Decimal Ambiguous */
             decimal_ambiguous: boolean;
             /** Errors */
             errors: components["schemas"]["ImportErrorOut"][];
-            mapping: components["schemas"]["ColumnMapping"];
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "camt" | "mt940" | "ofx";
+            mapping: components["schemas"]["ColumnMapping"] | null;
             /** Rows */
             rows: components["schemas"]["ImportRowOut"][];
             /** Skipped */
@@ -2270,7 +2272,7 @@ export interface operations {
             };
         };
     };
-    import_csv_api_imports_post: {
+    import_file_api_imports_post: {
         parameters: {
             query?: never;
             header?: never;

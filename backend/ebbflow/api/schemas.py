@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from ebbflow.csv_import import MAX_BYTES, ColumnMapping, DateFormat, DecimalMark
 from ebbflow.domain import AccountKind, CategoryKind, SyncStatus
+from ebbflow.statement_import import Format
 
 
 class FieldOut(BaseModel):
@@ -320,10 +321,14 @@ class ImportErrorOut(BaseModel):
 
 
 class ImportPreviewOut(BaseModel):
-    columns: list[str]
-    mapping: ColumnMapping
-    date_format: DateFormat
-    decimal: DecimalMark | None  # null: ambiguous, the user has to choose
+    format: Format
+    currency: str | None  # as the file states it; null for CSV
+    balance: Decimal | None  # closing balance of the file; null for CSV
+    balance_date: date | None
+    columns: list[str]  # empty unless CSV, as are mapping, date_format and decimal null
+    mapping: ColumnMapping | None
+    date_format: DateFormat | None
+    decimal: DecimalMark | None  # CSV: null is ambiguous, the user has to choose
     decimal_ambiguous: bool
     rows: list[ImportRowOut]
     total: int
@@ -344,9 +349,9 @@ class ImportAccountIn(BaseModel):
 
 class ImportIn(BaseModel):
     content: CsvContent
-    mapping: ColumnMapping
-    date_format: DateFormat
-    decimal: DecimalMark
+    mapping: ColumnMapping | None = None  # required for CSV, as are date_format and decimal
+    date_format: DateFormat | None = None
+    decimal: DecimalMark | None = None
     connection_id: int | None = None
     account: ImportAccountIn | None = None
     balance: Annotated[Decimal, Field(max_digits=14, decimal_places=2)] | None = None

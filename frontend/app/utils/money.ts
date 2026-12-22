@@ -11,6 +11,11 @@ export function formatBalanceDate(iso: string, locale: string): string {
   return locale === 'en' ? `${d}/${m}/${y}` : `${d}.${m}.${y}`
 }
 
+// A decimal string as the value of an amount field, e.g. "1.500,00" (de); parseBalance reads it back.
+export function formatAmountInput(amount: string, locale: string): string {
+  return format(amount, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 // Short form for axis labels, e.g. "€2.5K".
 export function formatAxis(value: number, currency: string, locale: string): string {
   return new Intl.NumberFormat(intlLocale(locale), {

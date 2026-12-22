@@ -6,6 +6,7 @@ import {
   DATE_FORMATS, IMPORT_MESSAGES, canImport, createSequence, importMessage, localToday, mappingComplete,
   parseBalance, readBase64, rowErrorText, rowErrors, type ImportPreviewOut
 } from '~/utils/imports'
+import { formatAmountInput } from '~/utils/money'
 
 const t = (key: string, named?: Record<string, unknown>) => (named ? `${key} ${JSON.stringify(named)}` : key)
 
@@ -30,7 +31,7 @@ describe('mapping and preview', () => {
   })
 
   it('allows the import only for a readable, unambiguous file', () => {
-    const ok = { decimal: ',', decimal_ambiguous: false, errors: [], total: 2 } as unknown as ImportPreviewOut
+    const ok = { format: 'csv', decimal: ',', decimal_ambiguous: false, errors: [], total: 2 } as unknown as ImportPreviewOut
     const mapping = { date: 'd', amount: 'a' }
     expect(canImport(ok, mapping)).toBe(true)
     expect(canImport(ok, {})).toBe(false)
@@ -38,12 +39,53 @@ describe('mapping and preview', () => {
     expect(canImport({ ...ok, errors: [{ line: 2, column: null, message: 'x' }] }, mapping)).toBe(false)
     expect(canImport({ ...ok, total: 0 }, mapping)).toBe(false)
   })
+
+  it('needs no mapping for a statement, but bookings or a balance', () => {
+    const statement = { format: 'camt', total: 2, balance: null } as unknown as ImportPreviewOut
+    expect(canImport(statement, {})).toBe(true)
+    expect(canImport({ ...statement, total: 0, balance: '1.00' }, {})).toBe(true)
+    expect(canImport({ ...statement, total: 0 }, {})).toBe(false)
+  })
 })
 
 describe('messages', () => {
   it('translates known messages and keeps the others', () => {
     expect(importMessage(t, 'Unreadable amount')).toBe('import.message.unreadableAmount')
     expect(importMessage(t, 'Something new')).toBe('Something new')
+  })
+
+  it.each([
+    'Unreadable text', 'Balance date out of range', 'The file contains several accounts',
+    'The file contains several currencies', 'Unreadable currency', 'Unreadable balance',
+    'The file has more than 50,000 transactions', 'No camt.052 or camt.053 statement found in the file',
+    'No MT940 statement found in the file', 'No bank statement found in the file', 'The statement is incomplete',
+    'Investment statements are not supported', 'The file belongs to another IBAN than the account',
+    'The file is in another currency than the account', 'The file is larger than 5 MB'
+  ])('translates the statement message %s', message =>
+    expect(importMessage(t, message)).toMatch(/^import\.message\./)
+  )
+
+  it.each([
+    'date out of range', 'unreadable text', 'missing date', 'unreadable date', 'unreadable amount', 'missing amount',
+    'amount too large', 'more than two decimals'
+  ])('translates "%s" of a transaction and of the balance', part => {
+    expect(importMessage(t, `Transaction 12: ${part}`)).toMatch(/^import\.inTransaction .*"number":"12".*import\.message\./)
+    expect(importMessage(t, `Balance: ${part}`)).toMatch(/^import\.inBalance .*import\.message\./)
+  })
+
+  it('takes the formats out of a message', () => {
+    for (const format of ['camt', 'MT940', 'OFX']) {
+      expect(importMessage(t, `The file cannot be read as ${format}`)).toBe(`import.unreadableAs {"format":"${format}"}`)
+    }
+    expect(importMessage(t, 'This account imports camt files, this file is CSV'))
+      .toBe('import.otherFormat {"known":"camt","found":"CSV"}')
+    expect(importMessage(t, 'Transaction 1: something new')).toBe('Transaction 1: something new')
+  })
+
+  it.each([['1500.00', 'de', '1.500,00'], ['-12.50', 'de', '-12,50'], ['1500.00', 'en', '1,500.00'], ['0', 'en', '0.00'],
+    ['999999999999.99', 'de', '999.999.999.999,99']])('prefills the balance %s (%s)', (amount, locale, shown) => {
+    expect(formatAmountInput(amount, locale)).toBe(shown)
+    expect(Number(parseBalance(shown))).toBe(Number(amount))
   })
 
   it('names line and column', () => {

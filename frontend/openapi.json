@@ -1391,32 +1391,50 @@
             "type": "string"
           },
           "date_format": {
-            "enum": [
-              "dd.mm.yyyy",
-              "dd.mm.yy",
-              "yyyy-mm-dd",
-              "dd/mm/yyyy"
+            "anyOf": [
+              {
+                "enum": [
+                  "dd.mm.yyyy",
+                  "dd.mm.yy",
+                  "yyyy-mm-dd",
+                  "dd/mm/yyyy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Date Format",
-            "type": "string"
+            "title": "Date Format"
           },
           "decimal": {
-            "enum": [
-              ",",
-              "."
+            "anyOf": [
+              {
+                "enum": [
+                  ",",
+                  "."
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Decimal",
-            "type": "string"
+            "title": "Decimal"
           },
           "mapping": {
-            "$ref": "#/components/schemas/ColumnMapping"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "content",
-          "mapping",
-          "date_format",
-          "decimal"
+          "content"
         ],
         "title": "ImportIn",
         "type": "object"
@@ -1523,6 +1541,29 @@
       },
       "ImportPreviewOut": {
         "properties": {
+          "balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "balance_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Date"
+          },
           "columns": {
             "items": {
               "type": "string"
@@ -1530,15 +1571,33 @@
             "title": "Columns",
             "type": "array"
           },
-          "date_format": {
-            "enum": [
-              "dd.mm.yyyy",
-              "dd.mm.yy",
-              "yyyy-mm-dd",
-              "dd/mm/yyyy"
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Date Format",
-            "type": "string"
+            "title": "Currency"
+          },
+          "date_format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dd.mm.yyyy",
+                  "dd.mm.yy",
+                  "yyyy-mm-dd",
+                  "dd/mm/yyyy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Format"
           },
           "decimal": {
             "anyOf": [
@@ -1566,8 +1625,25 @@
             "title": "Errors",
             "type": "array"
           },
+          "format": {
+            "enum": [
+              "csv",
+              "camt",
+              "mt940",
+              "ofx"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
           "mapping": {
-            "$ref": "#/components/schemas/ColumnMapping"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "rows": {
             "items": {
@@ -1586,6 +1662,10 @@
           }
         },
         "required": [
+          "format",
+          "currency",
+          "balance",
+          "balance_date",
           "columns",
           "mapping",
           "date_format",
@@ -3530,7 +3610,7 @@
     },
     "/api/imports": {
       "post": {
-        "operationId": "import_csv_api_imports_post",
+        "operationId": "import_file_api_imports_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3563,7 +3643,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Import Csv"
+        "summary": "Import File"
       }
     },
     "/api/imports/preview": {
