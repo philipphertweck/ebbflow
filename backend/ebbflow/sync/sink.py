@@ -5,10 +5,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ebbflow.categorize import recategorize
-from ebbflow.domain import AccountInfo, TransactionRow
+from ebbflow.domain import AccountInfo, PositionRow, TransactionRow
 from ebbflow.keys import assign_keys
 from ebbflow.models.banking import Account
-from ebbflow.storage import store_balance, store_transactions, upsert_account
+from ebbflow.storage import (
+    replace_positions,
+    store_balance,
+    store_transactions,
+    upsert_account,
+)
 
 
 def _plural(n: int, word: str) -> str:
@@ -44,6 +49,10 @@ class DbSink:
         # shortcut: a full pass over all rows per account; limit it to the new rows if syncs
         # get slow.
         recategorize(self._session)
+        self._session.commit()
+
+    def positions(self, external_id: str, rows: list[PositionRow]) -> None:
+        replace_positions(self._session, self._account_ids[external_id], rows)
         self._session.commit()
 
     def note(self, text: str) -> None:

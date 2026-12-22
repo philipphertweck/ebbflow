@@ -167,3 +167,12 @@ def test_ten_thousand_rows_are_fast() -> None:
     for i in range(10_000):
         run(r, f"Unbekannte Firma {i} GmbH", "Rechnung 2026 vielen Dank fuer Ihren Auftrag " * 3)
     assert time.perf_counter() - start < 2
+
+
+def test_hint_comes_after_own_ibans_and_before_default_rules() -> None:
+    ids = {"savings": (1, "transfer"), "transfer": (2, "transfer"), "shopping": (3, "expense")}
+    rules = prepare({}, {}, ["DE00 1"], ids)
+    minus = Decimal(-1)
+    assert match(rules, minus, "Amazon", None, None, "savings") == (1, "default")
+    assert match(rules, minus, "Amazon", "DE001", None, "savings") == (2, "default")
+    assert match(rules, minus, "Amazon", None, None, "no_such_key") == (3, "default")

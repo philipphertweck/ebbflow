@@ -71,6 +71,7 @@ class Rules:
     own_ibans: frozenset[str]
     transfer_id: int | None
     defaults: list[tuple[str, int, bool]]  # pattern, category id, positive amounts only
+    built_ins: Mapping[str, int]  # key -> id, for the connector's category hints
 
 
 def _longest_first(pattern: str) -> tuple[int, str]:
@@ -95,6 +96,7 @@ def prepare(
         own_ibans=frozenset(_iban(i) for i in own_ibans),
         transfer_id=built_ins["transfer"][0] if "transfer" in built_ins else None,
         defaults=[(f" {p} ", *defaults[p]) for p in sorted(defaults, key=_longest_first)],
+        built_ins={key: category_id for key, (category_id, _) in built_ins.items()},
     )
 
 
@@ -104,6 +106,7 @@ def match(
     name: str | None,
     iban: str | None,
     purpose: str | None,
+    hint: str | None = None,
 ) -> tuple[int | None, str | None]:
     """(category_id, source) for a transaction the user has not set; first hit wins."""
     key = counterparty_key(name)
@@ -115,6 +118,8 @@ def match(
             return category_id, "rule"
     if iban and rules.transfer_id is not None and _iban(iban) in rules.own_ibans:
         return rules.transfer_id, "default"
+    if hint is not None and hint in rules.built_ins:
+        return rules.built_ins[hint], "default"
     positive = amount > 0
     for text in texts:  # counterparty first, then purpose
         for pattern, category_id, income_only in rules.defaults:
@@ -145,7 +150,12 @@ def _load(session: Session) -> Rules:
         )
         if key is not None
     }
-    ibans = session.scalars(select(Account.external_id)).all()
+    ibans = [
+        value
+        for row in session.execute(select(Account.external_id, Account.iban))
+        for value in row
+        if value
+    ]
     return prepare(by_match["counterparty"], by_match["text"], ibans, built_ins)
 
 
@@ -172,6 +182,7 @@ def recategorize(session: Session) -> int:
             t.counterparty_name,
             t.counterparty_iban,
             t.purpose,
+            t.category_hint,
             t.category_id,
             t.category_source,
         )
@@ -179,8 +190,8 @@ def recategorize(session: Session) -> int:
         .order_by(t.id)
     )
     changed = []
-    for tx_id, amount, name, iban, purpose, old_id, old_source in rows:
-        category_id, source = match(rules, amount, name, iban, purpose)
+    for tx_id, amount, name, iban, purpose, hint, old_id, old_source in rows:
+        category_id, source = match(rules, amount, name, iban, purpose, hint)
         if (category_id, source) != (old_id, old_source):
             changed.append({"tx_id": tx_id, "new_id": category_id, "new_source": source})
     if changed:

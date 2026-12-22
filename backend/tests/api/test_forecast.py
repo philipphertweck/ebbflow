@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ebbflow.api.deps import get_today
 from ebbflow.connectors.demo import DemoConnector
-from ebbflow.domain import AccountInfo, TransactionRow
+from ebbflow.domain import AccountInfo, PositionRow, TransactionRow
 from ebbflow.models.banking import (
     Account,
     BalanceSnapshot,
@@ -246,6 +246,8 @@ class Sink:
                 r.counterparty_name,
                 r.counterparty_iban,
             )
+
+    def positions(self, external_id: str, rows: list[PositionRow]) -> None: ...
 
     def note(self, text: str) -> None:
         pass

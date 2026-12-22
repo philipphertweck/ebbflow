@@ -79,6 +79,34 @@ class AccountPatch(BaseModel):
     kind: AccountKind | None = None
 
 
+class PositionOut(BaseModel):
+    account_id: int
+    isin: str
+    name: str
+    quantity: Decimal
+    average_price: Decimal
+    price: Decimal | None
+    value: Decimal | None
+    cost: Decimal
+    gain: Decimal | None
+    gain_percent: Decimal | None
+    as_of: datetime
+
+
+class DepotOut(BaseModel):
+    account_id: int
+    name: str
+    positions: list[PositionOut]
+    value: Decimal | None  # value, gain and gain_percent are null while a price is missing
+    cost: Decimal
+    gain: Decimal | None
+    gain_percent: Decimal | None
+
+
+class PositionsOut(BaseModel):
+    accounts: list[DepotOut]
+
+
 class TransactionOut(BaseModel):
     id: int
     account_id: int

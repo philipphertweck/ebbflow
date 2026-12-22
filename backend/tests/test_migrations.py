@@ -64,3 +64,18 @@ def test_login_migration_downgrades(migrated_engine: Engine, test_database_url: 
         conn.execute(
             text("INSERT INTO app_password (id, salt, hash, n, r, p) VALUES (2, '', '', 1, 1, 1)")
         )
+
+
+def test_trade_republic_migration_downgrades(
+    migrated_engine: Engine, test_database_url: str
+) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0005")
+        assert not inspect(migrated_engine).has_table("position")
+        assert "iban" not in {c["name"] for c in inspect(migrated_engine).get_columns("account")}
+    finally:
+        command.upgrade(cfg, "head")
+        get_engine().dispose()
+    assert inspect(migrated_engine).has_table("position")

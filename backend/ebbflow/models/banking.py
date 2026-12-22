@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -45,6 +46,7 @@ class Account(Base):
         Boolean, default=False, server_default=text("false")
     )
     currency: Mapped[str] = mapped_column(String(3))
+    iban: Mapped[str | None] = mapped_column(String(34))
     transactions_available: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=text("true")
     )
@@ -104,6 +106,22 @@ class Transaction(Base):
     raw: Mapped[dict[str, Any]] = mapped_column(JSONB)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("category.id", ondelete="SET NULL"))
     category_source: Mapped[str | None] = mapped_column(String(8))
+    category_hint: Mapped[str | None] = mapped_column(String(64))
+
+
+class Position(Base):
+    __tablename__ = "position"
+    __table_args__ = (UniqueConstraint("account_id", "isin"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    isin: Mapped[str] = mapped_column(String(12))
+    name: Mapped[str] = mapped_column(String(255))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 8))
+    average_price: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    price: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    value: Mapped[Decimal | None] = mapped_column(Money)
+    as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class SyncRun(Base):

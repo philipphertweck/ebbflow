@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal, Protocol
 
-from ebbflow.domain import AccountInfo, TransactionRow
+from ebbflow.domain import AccountInfo, PositionRow, TransactionRow
 
 
 @dataclass(frozen=True)
@@ -40,6 +40,10 @@ class SyncSink(Protocol):
 
     def transactions(self, external_id: str, rows: list[TransactionRow], available: bool) -> None:
         """Called exactly once per account, last."""
+        ...
+
+    def positions(self, external_id: str, rows: list[PositionRow]) -> None:
+        """Replaces all positions of a depot account."""
         ...
 
     def note(self, text: str) -> None: ...

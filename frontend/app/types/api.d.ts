@@ -382,6 +382,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Positions
+         * @description Accounts with positions, each sorted by value (positions without a price last).
+         */
+        get: operations["list_positions_api_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recurring": {
         parameters: {
             query?: never;
@@ -674,6 +694,23 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DepotOut */
+        DepotOut: {
+            /** Account Id */
+            account_id: number;
+            /** Cost */
+            cost: string;
+            /** Gain */
+            gain: string | null;
+            /** Gain Percent */
+            gain_percent: string | null;
+            /** Name */
+            name: string;
+            /** Positions */
+            positions: components["schemas"]["PositionOut"][];
+            /** Value */
+            value: string | null;
+        };
         /** FieldOut */
         FieldOut: {
             /** Label */
@@ -885,6 +922,39 @@ export interface components {
             new_password: string;
             /** Old Password */
             old_password: string;
+        };
+        /** PositionOut */
+        PositionOut: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Average Price */
+            average_price: string;
+            /** Cost */
+            cost: string;
+            /** Gain */
+            gain: string | null;
+            /** Gain Percent */
+            gain_percent: string | null;
+            /** Isin */
+            isin: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Value */
+            value: string | null;
+        };
+        /** PositionsOut */
+        PositionsOut: {
+            /** Accounts */
+            accounts: components["schemas"]["DepotOut"][];
         };
         /** RecurringDismissalIn */
         RecurringDismissalIn: {
@@ -1806,6 +1876,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_positions_api_positions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionsOut"];
                 };
             };
         };

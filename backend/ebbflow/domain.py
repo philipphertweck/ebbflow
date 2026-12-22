@@ -59,6 +59,7 @@ class AccountInfo:
     currency: str
     supports_balance: bool
     supports_transactions: bool
+    iban: str | None = None  # own IBAN where the external id is not one
 
 
 @dataclass(frozen=True)
@@ -74,3 +75,14 @@ class TransactionRow:
     # connectors stringify those).
     raw: dict[str, Any]
     bank_id: str | None = None
+    category_hint: str | None = None  # key of a built-in category the connector is sure about
+
+
+@dataclass(frozen=True)
+class PositionRow:
+    isin: str
+    name: str
+    quantity: Decimal
+    average_price: Decimal
+    price: Decimal | None
+    value: Decimal | None
