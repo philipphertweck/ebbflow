@@ -74,11 +74,23 @@ def test_tax_sign(item: dict[str, Any], section: str, title: str, text: str, exp
 def test_no_tax_row_is_zero_and_unreadable_details_are_unknown() -> None:
     row = mapping.row(sale(), tax_details(None))
     assert row is not None and str(row.tax) == "0.00"
+    no_amount = tax_details(None)
+    no_amount["sections"][0]["data"][0]["detail"]["text"] = "Ausgeführt"
     empty_text = tax_details("")
     twice = tax_details("1,00 €")
     twice["sections"] += tax_details("2,00 €")["sections"]
     bad: Any
-    for bad in (None, {}, [], "x", {"sections": []}, {"sections": [1]}, empty_text, twice):
+    for bad in (
+        None,
+        {},
+        [],
+        "x",
+        {"sections": []},
+        {"sections": [1]},
+        empty_text,
+        twice,
+        no_amount,
+    ):
         row = mapping.row(sale(), bad)
         assert row is not None and row.tax is None, bad
 

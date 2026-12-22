@@ -305,10 +305,8 @@ def _euros(text: str) -> Decimal | None:
 
 
 def _withheld_tax(details: Any) -> Decimal | None:
-    """Positive = withheld; 0 if readable details have no tax row, None if unreadable."""
+    """Positive = withheld; 0 if details with euro amounts have no tax row, None if unknown."""
     rows = list(_detail_rows(details))
-    if not any(text for _, _, text in rows):
-        return None
     found: set[Decimal | None] = set()
     for section, title, text in rows:
         if title in _TAX_TITLES:
@@ -317,7 +315,8 @@ def _withheld_tax(details: Any) -> Decimal | None:
             # interest as positive.
             found.add(-number if number is not None and section == "Geschäft" else number)
     if not found:
-        return Decimal("0.00")
+        # Without any euro amount the details say nothing about money, as on some corrections.
+        return Decimal("0.00") if any("€" in text for _, _, text in rows) else None
     return found.pop() if len(found) == 1 else None
 
 

@@ -446,6 +446,7 @@ class CapitalIncomeAccountOut(CapitalIncomeSums):
     account_id: int
     name: str
     other_tax: Decimal
+    unknown_other_tax: int  # sales whose tax is not known
     payers: list[CapitalIncomePayerOut]
 
 
@@ -454,3 +455,4 @@ class CapitalIncomeOut(OverviewOut, CapitalIncomeSums):
     year: int
     accounts: list[CapitalIncomeAccountOut]
     other_tax: Decimal
+    unknown_other_tax: int  # sales whose tax is not known

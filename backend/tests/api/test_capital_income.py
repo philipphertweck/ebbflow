@@ -33,11 +33,13 @@ def tx(
     name: str | None = "Demo AG",
     category: str | None = "capital_income",
     parts: list[tuple[str | None, str]] | None = None,
+    hint: str | None = None,
 ) -> None:
     data.tx(account, day, amount, category)
     t = data.session.query(Transaction).order_by(Transaction.id.desc()).first()
     assert t is not None
     t.counterparty_name = name
+    t.category_hint = hint
     t.tax = None if tax is None else Decimal(tax)
     for key, part in parts or []:
         data.session.add(
@@ -69,6 +71,7 @@ def test_empty(api: TestClient) -> None:
         "EUR",
     )
     assert sums(body) == ("0.00", "0.00", "0.00", 0) and body["other_tax"] == "0.00"
+    assert body["unknown_other_tax"] == 0
 
 
 def test_sums_payers_and_other_taxes(api: TestClient, data: Data) -> None:
@@ -113,6 +116,30 @@ def test_one_unknown_tax_hides_the_amount_before_tax(api: TestClient, data: Data
         ("Demo AG", "12.00"),
         (None, None),
     ]
+
+
+def test_sales_with_unknown_tax_are_counted_and_listed(api: TestClient, data: Data) -> None:
+    a, b = data.account(), data.account()
+    sale: dict[str, Any] = {"category": "savings", "hint": "savings"}
+    tx(data, a, "2026-03-01", "100.00", None, **sale)
+    tx(data, a, "2026-03-02", "100.00", "3.00", **sale)
+    tx(data, b, "2025-03-01", "50.00", None, **sale)
+    # not sales with an unknown tax: a purchase, and incoming money without the hint
+    tx(data, b, "2024-03-01", "-50.00", None, **sale)
+    tx(data, b, "2023-03-01", "50.00", None, category="savings")
+    # booked as income, it is missing there and not a second time
+    tx(data, a, "2026-03-03", "5.00", None, hint="savings")
+
+    body = get(api)
+    assert body["years"] == [2026, 2025]
+    assert (body["other_tax"], body["unknown_other_tax"], body["unknown_tax"]) == ("3.00", 1, 1)
+    [account] = body["accounts"]
+    assert account["unknown_other_tax"] == 1
+
+    before = get(api, year=2025)
+    [account] = before["accounts"]
+    assert (account["account_id"], account["payers"], before["unknown_other_tax"]) == (b, [], 1)
+    assert before["other_tax"] == "0.00"
 
 
 def test_splits(api: TestClient, data: Data) -> None:

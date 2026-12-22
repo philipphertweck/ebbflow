@@ -773,6 +773,8 @@ export interface components {
             received: string;
             /** Tax */
             tax: string;
+            /** Unknown Other Tax */
+            unknown_other_tax: number;
             /** Unknown Tax */
             unknown_tax: number;
         };
@@ -792,6 +794,8 @@ export interface components {
             received: string;
             /** Tax */
             tax: string;
+            /** Unknown Other Tax */
+            unknown_other_tax: number;
             /** Unknown Tax */
             unknown_tax: number;
             /** Year */

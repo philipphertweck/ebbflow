@@ -381,6 +381,10 @@
             "title": "Tax",
             "type": "string"
           },
+          "unknown_other_tax": {
+            "title": "Unknown Other Tax",
+            "type": "integer"
+          },
           "unknown_tax": {
             "title": "Unknown Tax",
             "type": "integer"
@@ -394,6 +398,7 @@
           "account_id",
           "name",
           "other_tax",
+          "unknown_other_tax",
           "payers"
         ],
         "title": "CapitalIncomeAccountOut",
@@ -442,6 +447,10 @@
             "title": "Tax",
             "type": "string"
           },
+          "unknown_other_tax": {
+            "title": "Unknown Other Tax",
+            "type": "integer"
+          },
           "unknown_tax": {
             "title": "Unknown Tax",
             "type": "integer"
@@ -468,7 +477,8 @@
           "years",
           "year",
           "accounts",
-          "other_tax"
+          "other_tax",
+          "unknown_other_tax"
         ],
         "title": "CapitalIncomeOut",
         "type": "object"

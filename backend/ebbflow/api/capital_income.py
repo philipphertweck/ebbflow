@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
-from sqlalchemy import Row, func, or_, select
+from sqlalchemy import Row, and_, func, or_, select
 
 from ebbflow import overview
 from ebbflow.api.deps import invalid
@@ -41,9 +41,12 @@ def _payers(rows: Sequence[Row[Any]]) -> list[CapitalIncomePayerOut]:
 
 
 def _split_off(rows: Sequence[Row[Any]]) -> dict[str, Any]:
-    """Sums of the income rows, and the tax of all others."""
+    """Sums of the income rows, and the tax of all others (known sum, number unknown)."""
     return _sums([r for r in rows if r.income is not None]) | {
-        "other_tax": sum((r.tax for r in rows if r.income is None), overview.ZERO)
+        "other_tax": sum(
+            (r.tax for r in rows if r.income is None and r.tax is not None), overview.ZERO
+        ),
+        "unknown_other_tax": sum(r.income is None and r.tax is None for r in rows),
     }
 
 
@@ -77,7 +80,16 @@ def get_capital_income(
         .outerjoin(income, income.c.transaction_id == Transaction.id)
         .where(
             Transaction.account_id.in_(scope.account_ids),
-            or_(income.c.amount.is_not(None), Transaction.tax != 0),
+            or_(
+                income.c.amount.is_not(None),
+                Transaction.tax != 0,
+                # A sale whose tax could not be read.
+                and_(
+                    Transaction.tax.is_(None),
+                    Transaction.category_hint == "savings",
+                    Transaction.amount > 0,
+                ),
+            ),
         )
         .order_by(Transaction.booking_date.desc(), Transaction.id.desc())  # newest spelling wins
     ).all()
