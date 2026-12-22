@@ -40,6 +40,7 @@ def test_unusable_timestamp(timestamp: Any) -> None:
         event(amount=0),
         event(event_type="TRADING_SAVINGSPLAN_EXECUTION_PENDING"),
         event(event_type="IPO_SUBSCRIPTION_CREATED"),
+        event(event_type="card_failed_transaction"),
         event(event_type="benefits_saveback_execution"),
         event(event_type="SAVEBACK_AGGREGATE"),
         event(event_type="ACQUISITION_TRADE_PERK"),
@@ -133,13 +134,16 @@ def test_category_hints(hint: str | None, kwargs: dict[str, Any]) -> None:
     assert row is not None and row.category_hint == hint
 
 
-def test_private_order_is_left_out_only_with_its_execution() -> None:
+def test_private_order_is_left_out_with_its_execution_or_while_young() -> None:
     order = event("o", -101, "private_markets_order_created", "Private Equity", "Kauforder")
     trade = event("t", -101, "private_markets_trade_executed", "Private Equity", "Kauforder")
     other = event("u", -50, "private_markets_trade_executed", "Private Equity", "Kauforder")
-    assert mapping.superseded_orders([order, trade]) == {"o"}
-    assert mapping.superseded_orders([order, other]) == set()
-    assert mapping.superseded_orders([order, order | {"id": "o2"}, trade]) == {"o"}
+    later = date(2027, 1, 1)  # the order of 2026-12-10 is older than 14 days
+    assert mapping.withheld_orders([order, trade], later) == {"o"}
+    assert mapping.withheld_orders([order, other], later) == set()
+    assert mapping.withheld_orders([order, order | {"id": "o2"}, trade], later) == {"o"}
+    assert mapping.withheld_orders([order, other], date(2026, 12, 24)) == {"o"}
+    assert mapping.withheld_orders([order], date(2026, 12, 25)) == set()
 
 
 def test_cash_settings_and_balance() -> None:

@@ -301,3 +301,29 @@ def test_endless_paging_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(SyncError, match="more pages"):
         sync_items(Endless(), lambda _e: TODAY)
+
+
+def private(event_id: str, kind: str, day: str) -> dict[str, Any]:
+    return event(
+        event_id, -101.0, kind, "Private Equity", "Kauforder", timestamp=f"{day}T12:00:00.000+0000"
+    )
+
+
+def test_private_order_is_booked_once_across_syncs(committed_db: sessionmaker[Session]) -> None:
+    order = private("o", "private_markets_order_created", "2026-12-20")
+    fake = FakeSession()
+    fake.pages = [([order], None)]
+    first = run(committed_db, fake)
+    with committed_db() as s:
+        assert s.scalars(select(Transaction)).all() == []
+    trade = private("t", "private_markets_trade_executed", "2026-12-21")
+    fake.pages, fake.asked = [([trade, order], None)], []
+    run(committed_db, fake, first.connection_id)
+    with committed_db() as s:
+        assert [t.raw["id"] for t in s.scalars(select(Transaction))] == ["t"]
+
+
+def test_old_private_order_without_execution_is_booked() -> None:
+    fake = FakeSession()
+    fake.pages = [([private("o", "private_markets_order_created", "2026-12-07")], None)]
+    assert sync_items(fake, lambda _e: TODAY) == ["o"]

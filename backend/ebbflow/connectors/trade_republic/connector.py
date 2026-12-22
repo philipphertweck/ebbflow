@@ -114,10 +114,10 @@ class TradeRepublicConnector:
         sink.balance(CASH, today, mapping.cash_balance(session.cash()))
         start = min(since_for(CASH), today - _MIN_WINDOW)
         items = _timeline(session, start)
-        superseded = mapping.superseded_orders(items)
+        withheld = mapping.withheld_orders(items, today)
         rows = []
         for item in items:
-            if item["id"] in superseded or (row := mapping.row(item)) is None:
+            if item["id"] in withheld or (row := mapping.row(item)) is None:
                 continue
             if mapping.is_transfer(item):
                 try:

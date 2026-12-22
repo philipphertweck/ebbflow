@@ -27,8 +27,9 @@ _SAVEBACK = {"ACQUISITION_TRADE_PERK", "BENEFITS_SAVEBACK_EXECUTION", "SAVEBACK_
 _PRIVATE_ORDER = "PRIVATE_MARKETS_ORDER_CREATED"
 _PRIVATE_EXECUTED = {"PRIVATE_MARKETS_TRADE_EXECUTED", "PRIVATE_MARKET_FUND_TRADE_EXECUTED"}
 _ORDER_MATCH = timedelta(days=14)
-# These can carry an amount although no money moves (yet); storing them would count it twice.
+# These can carry an amount although no money moves (yet).
 _NO_CASH = {
+    "CARD_FAILED_TRANSACTION",
     "CARD_FAILED_VERIFICATION",
     "CARD_SUCCESSFUL_VERIFICATION",
     "CARD_VERIFICATION",
@@ -232,8 +233,9 @@ def _is_private_order(item: dict[str, Any]) -> bool:
     return item.get("title") == "Private Equity" and payload != item.get("id")
 
 
-def superseded_orders(items: Iterable[dict[str, Any]]) -> set[str]:
-    """Ids of private market orders whose execution is in the list as well."""
+def withheld_orders(items: Iterable[dict[str, Any]], today: date) -> set[str]:
+    """Ids of private market orders not to book: executed by another event in the list, or so
+    young that the execution may still appear (stored rows are never removed)."""
     items = [i for i in items if _status(i) == "EXECUTED" and isinstance(i.get("amount"), dict)]
     executions = [
         i
@@ -252,6 +254,9 @@ def superseded_orders(items: Iterable[dict[str, Any]]) -> set[str]:
                 executions.remove(execution)
                 result.add(order["id"])
                 break
+        else:
+            if today - booking_date(order) <= _ORDER_MATCH:
+                result.add(order["id"])
     return result
 
 

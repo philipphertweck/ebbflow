@@ -47,22 +47,30 @@ README says so.
 - Source: `timelineTransactions`, newest first, paged by `cursors.after` until older than the window.
   The window is `min(since_for, today - 60 days)`: the ids are stable, and a card payment can stay
   pending for weeks before it counts.
-- A row is stored when `status` is `EXECUTED`, it has an amount, and it moves cash:
-  - **Saveback and share bonus are left out**: they are listed as negative amounts, but Trade Republic
-    pays for them. Told by event type, or by subtitle/title where the event type is missing.
-  - `PRIVATE_MARKETS_ORDER_CREATED` is left out only if its execution is in the list as well.
+- A row is stored when `status` is `EXECUTED`, it has an amount, and it moves cash. A wrong amount is
+  worse than a late one:
+  - **Saveback, share bonus and the private markets "1 % Bonus" are left out**: they are listed as
+    negative amounts, but Trade Republic pays for them. Told by event type, or by subtitle/title where
+    the event type is missing.
+  - Left out because no money moves or it would be booked twice: `CARD_FAILED_TRANSACTION` (whatever
+    its status), card verifications, pending or failed savings plan executions, created, cancelled,
+    expired or rejected orders, IPO subscriptions created or cancelled.
+  - `PRIVATE_MARKETS_ORDER_CREATED` is left out if its execution (same amount and subtitle, within 14
+    days) is in the list as well. Without one it is held back for 14 days, since stored rows are never
+    removed, and stored after that.
   - Pending payments are not stored; the sync result says how many there are.
 - Mapping: `bank_id` = event id; booking date = timestamp in Europe/Berlin; amount through
   `Decimal(str(...))`; counterparty = title (merchant, person, security); purpose = subtitle unless it is
   only a status word ("Fertig", "Gesendet"), for transfers the reference; `raw` = the list item
   without the logo fields.
 - Details (`timelineDetailV2`) are fetched only for transfers, for IBAN and reference. Malformed or masked
-  IBANs are dropped. If a detail request fails, the transfer is stored without them.
+  IBANs are dropped. If a detail request fails (timeout or error reply), the transfer is stored without
+  them. A lost connection fails the sync instead, so the transfer is not stored without IBAN for good.
 - **Category hint:** new nullable column `transaction.category_hint` with a built-in category key. A security
   named "Amazon" must not count as shopping. Order: the user, the user's rules, own IBAN, hint, default
   rules. Hints: trades, savings plans, round up, private markets -> `savings`; interest and dividends ->
-  `capital_income`; taxes on securities and tax corrections -> `taxes`; cash withdrawal -> `cash`; top-ups
-  by card, direct debit, Apple/Google Pay -> `transfer`. Card payments and transfers get none.
+  `capital_income`; redemptions (Tilgung) -> `savings`; taxes on securities and tax corrections -> `taxes`;
+  cash withdrawal -> `cash`; top-ups by card, direct debit, Apple/Google Pay -> `transfer`. Card payments and transfers get none.
 - Balance: subscription `cash`, the EUR entry.
 
 ## Depot
@@ -74,7 +82,8 @@ README says so.
   `NUMERIC(18,6)` (price nullable), value `NUMERIC(14,2)` (nullable), as of. A sync replaces all positions of
   the account in one transaction. An empty depot is stored as empty.
 - The depot balance is written only when every position has a price. Otherwise the old balance stays and
-  the sync result names how many prices are missing.
+  the sync result names how many prices are missing. A timeout or error for one instrument or ticker
+  stores that position without a price; a lost connection keeps the old positions.
 - A failing depot never costs the Girokonto its data: the cash account is synced and committed first.
   A depot failure ends as a note in the sync result, not as a failed sync.
 - `GET /api/positions` lists the positions of all accounts. Page "Depot": total value and gain, one table per
