@@ -423,3 +423,29 @@ class GoalOut(BaseModel):
     percent: int | None
     per_month: Decimal | None
     state: Literal["reached", "overdue", "open", "unknown"]
+
+
+class CapitalIncomeSums(BaseModel):
+    received: Decimal
+    tax: Decimal  # of the transactions where it is known
+    before_tax: Decimal | None  # null while a tax is unknown
+    unknown_tax: int
+
+
+class CapitalIncomePayerOut(CapitalIncomeSums):
+    name: str | None  # null: the transactions name no counterparty
+    count: int
+
+
+class CapitalIncomeAccountOut(CapitalIncomeSums):
+    account_id: int
+    name: str
+    other_tax: Decimal
+    payers: list[CapitalIncomePayerOut]
+
+
+class CapitalIncomeOut(OverviewOut, CapitalIncomeSums):
+    years: list[int]
+    year: int
+    accounts: list[CapitalIncomeAccountOut]
+    other_tax: Decimal

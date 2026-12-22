@@ -18,7 +18,7 @@ from ebbflow.models.banking import (
 
 FIRST_SYNC_DAYS = 365
 RESYNC_OVERLAP_DAYS = 14
-CHUNK_SIZE = 1000  # 11 params/row; keeps each INSERT far below the 65535 bind limit
+CHUNK_SIZE = 1000  # 12 params/row; keeps each INSERT far below the 65535 bind limit
 
 
 def upsert_account(session: Session, connection_id: int, info: AccountInfo) -> Account:
@@ -71,6 +71,7 @@ def store_transactions(
             "purpose": row.purpose,
             "raw": row.raw,
             "category_hint": row.category_hint,
+            "tax": row.tax,
         }
         for key, row in keyed_rows
     ]
@@ -133,6 +134,8 @@ def correct_transactions(
             "counterparty_iban": iban,
             "purpose": purpose,
         }
+        if row.tax is not None:  # an unknown tax never replaces a known one
+            visible["tax"] = row.tax
         if t.amount != row.amount:
             resized.append(t.id)
         corrected += any(getattr(t, name) != value for name, value in visible.items())

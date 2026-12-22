@@ -19,6 +19,8 @@ DEPOT = "depot"
 # Card payments can stay pending for weeks before they count; the ids are stable.
 _MIN_WINDOW = timedelta(days=60)
 _MAX_PAGES = 1000
+# Each unanswered request costs the adapter's full timeout; a first sync has hundreds of them.
+_MAX_TAX_FAILURES = 5
 
 
 def normalize_phone(phone: str) -> str:
@@ -117,6 +119,7 @@ class TradeRepublicConnector:
         items = _timeline(session, start)
         withheld = mapping.withheld_orders(items, today)
         rows = []
+        tax_failures = 0  # in a row
         for item in items:
             if item["id"] in withheld or (row := mapping.row(item)) is None:
                 continue
@@ -126,6 +129,14 @@ class TradeRepublicConnector:
                 except NoAnswer:
                     # stored without IBAN and reference
                     row = replace(row, details_missing=True)
+            elif mapping.has_tax_details(row) and tax_failures < _MAX_TAX_FAILURES:
+                # shortcut: after that many the older taxes stay unknown; retry them in a
+                # later sync if that happens in practice.
+                try:
+                    row = mapping.row(item, session.detail(item["id"])) or row
+                    tax_failures = 0
+                except SyncError:  # the tax is never worth the transactions
+                    tax_failures += 1
             rows.append(row)
         sink.transactions(CASH, rows, True)
         if pending := sum(mapping.is_pending(i) for i in items):

@@ -341,6 +341,190 @@
         "title": "BudgetsOut",
         "type": "object"
       },
+      "CapitalIncomeAccountOut": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "integer"
+          },
+          "before_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Tax"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "other_tax": {
+            "title": "Other Tax",
+            "type": "string"
+          },
+          "payers": {
+            "items": {
+              "$ref": "#/components/schemas/CapitalIncomePayerOut"
+            },
+            "title": "Payers",
+            "type": "array"
+          },
+          "received": {
+            "title": "Received",
+            "type": "string"
+          },
+          "tax": {
+            "title": "Tax",
+            "type": "string"
+          },
+          "unknown_tax": {
+            "title": "Unknown Tax",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "received",
+          "tax",
+          "before_tax",
+          "unknown_tax",
+          "account_id",
+          "name",
+          "other_tax",
+          "payers"
+        ],
+        "title": "CapitalIncomeAccountOut",
+        "type": "object"
+      },
+      "CapitalIncomeOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/CapitalIncomeAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "before_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Tax"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "other_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Currencies",
+            "type": "array"
+          },
+          "other_tax": {
+            "title": "Other Tax",
+            "type": "string"
+          },
+          "received": {
+            "title": "Received",
+            "type": "string"
+          },
+          "tax": {
+            "title": "Tax",
+            "type": "string"
+          },
+          "unknown_tax": {
+            "title": "Unknown Tax",
+            "type": "integer"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "received",
+          "tax",
+          "before_tax",
+          "unknown_tax",
+          "currency",
+          "other_currencies",
+          "years",
+          "year",
+          "accounts",
+          "other_tax"
+        ],
+        "title": "CapitalIncomeOut",
+        "type": "object"
+      },
+      "CapitalIncomePayerOut": {
+        "properties": {
+          "before_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Tax"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "received": {
+            "title": "Received",
+            "type": "string"
+          },
+          "tax": {
+            "title": "Tax",
+            "type": "string"
+          },
+          "unknown_tax": {
+            "title": "Unknown Tax",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "received",
+          "tax",
+          "before_tax",
+          "unknown_tax",
+          "name",
+          "count"
+        ],
+        "title": "CapitalIncomePayerOut",
+        "type": "object"
+      },
       "CategoryCreate": {
         "properties": {
           "kind": {
@@ -2724,6 +2908,53 @@
           }
         },
         "summary": "Put Budget"
+      }
+    },
+    "/api/capital-income": {
+      "get": {
+        "operationId": "get_capital_income_api_capital_income_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1970,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalIncomeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Capital Income"
       }
     },
     "/api/categories": {

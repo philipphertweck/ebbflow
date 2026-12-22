@@ -13,6 +13,7 @@ from ebbflow.api import (
     accounts,
     auth,
     budgets,
+    capital_income,
     categories,
     connections,
     connectors,
@@ -123,6 +124,7 @@ def create_app() -> FastAPI:
         positions,
         budgets,
         goals,
+        capital_income,
     ):
         app.include_router(module.router, prefix="/api")
     return app

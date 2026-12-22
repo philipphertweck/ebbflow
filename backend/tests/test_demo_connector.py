@@ -107,6 +107,14 @@ def test_demo_emits_accounts_with_kinds() -> None:
             json.dumps(r.raw)
 
 
+def test_demo_income_has_a_known_tax() -> None:
+    sink, _ = run()
+    income = sink.rows["demo-tagesgeld"]
+    taxed = [r for r in income if r.tax is not None]
+    assert {r.purpose for r in taxed} == {"Zinsgutschrift", "Dividende"}
+    assert all(r.tax is not None and r.tax > 0 and r.amount > 0 for r in taxed)
+
+
 def test_festgeld_is_balance_only() -> None:
     sink, _ = run()
     festgeld = next(a for a in sink.accounts if a.external_id == "demo-festgeld")

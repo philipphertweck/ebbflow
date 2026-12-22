@@ -43,3 +43,17 @@ def details(iban: str, reference: str | None = None) -> dict[str, Any]:
             {"type": "table", "title": "Empfänger", "data": [entry("IBAN", iban)]},
         ]
     }
+
+
+def tax_details(
+    tax: str | None, section: str = "Übersicht", title: str = "Steuer"
+) -> dict[str, Any]:
+    """Details of income or a sale; `tax` None leaves the row out."""
+
+    def entry(name: str, text: str) -> dict[str, Any]:
+        return {"title": name, "detail": {"text": text, "type": "text"}}
+
+    rows = [entry("Gesamt", "1,00 €")]
+    if tax is not None:
+        rows.append(entry(title, tax))
+    return {"sections": [{"type": "table", "title": section, "data": rows}]}

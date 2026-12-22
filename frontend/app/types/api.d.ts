@@ -158,6 +158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/capital-income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capital Income */
+        get: operations["get_capital_income_api_capital_income_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -739,6 +756,63 @@ export interface components {
             remaining: string;
             /** Spent */
             spent: string;
+        };
+        /** CapitalIncomeAccountOut */
+        CapitalIncomeAccountOut: {
+            /** Account Id */
+            account_id: number;
+            /** Before Tax */
+            before_tax: string | null;
+            /** Name */
+            name: string;
+            /** Other Tax */
+            other_tax: string;
+            /** Payers */
+            payers: components["schemas"]["CapitalIncomePayerOut"][];
+            /** Received */
+            received: string;
+            /** Tax */
+            tax: string;
+            /** Unknown Tax */
+            unknown_tax: number;
+        };
+        /** CapitalIncomeOut */
+        CapitalIncomeOut: {
+            /** Accounts */
+            accounts: components["schemas"]["CapitalIncomeAccountOut"][];
+            /** Before Tax */
+            before_tax: string | null;
+            /** Currency */
+            currency: string;
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Other Tax */
+            other_tax: string;
+            /** Received */
+            received: string;
+            /** Tax */
+            tax: string;
+            /** Unknown Tax */
+            unknown_tax: number;
+            /** Year */
+            year: number;
+            /** Years */
+            years: number[];
+        };
+        /** CapitalIncomePayerOut */
+        CapitalIncomePayerOut: {
+            /** Before Tax */
+            before_tax: string | null;
+            /** Count */
+            count: number;
+            /** Name */
+            name: string | null;
+            /** Received */
+            received: string;
+            /** Tax */
+            tax: string;
+            /** Unknown Tax */
+            unknown_tax: number;
         };
         /** CategoryCreate */
         CategoryCreate: {
@@ -1651,6 +1725,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capital_income_api_capital_income_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapitalIncomeOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -21,6 +21,7 @@ _NAMES = [
     "Demo Hausverwaltung",
     "Demo Streaming",
     "Demo Stadtwerke",
+    "Demo Welt ETF",
 ]
 _IBAN_INDEX = {n: i + 1 for i, n in enumerate(_NAMES)}
 
@@ -60,7 +61,19 @@ def _cents(rng: random.Random, low: int, high: int) -> Decimal:
     return (Decimal(rng.randint(low, high)) / 100).quantize(Decimal("0.01"))
 
 
-def _row(day: date, amount: Decimal, name: str, purpose: str, rng: random.Random) -> TransactionRow:
+def _demo_tax(net: Decimal) -> Decimal:
+    """German flat tax with surcharge (26.375 %) behind a net amount."""
+    return (net * Decimal("26.375") / Decimal("73.625")).quantize(Decimal("0.01"))
+
+
+def _row(
+    day: date,
+    amount: Decimal,
+    name: str,
+    purpose: str,
+    rng: random.Random,
+    tax: Decimal | None = None,
+) -> TransactionRow:
     iban = f"DE00{_IBAN_INDEX[name]:018d}"  # DE00 0000 test range, no spaces; fixed per name
     return TransactionRow(
         booking_date=day,
@@ -71,6 +84,7 @@ def _row(day: date, amount: Decimal, name: str, purpose: str, rng: random.Random
         counterparty_iban=iban,
         purpose=purpose,
         raw={"demo": "1", "amount": str(amount), "day": day.isoformat()},
+        tax=tax,
     )
 
 
@@ -101,9 +115,13 @@ def _day_rows(login: str, ext: str, day: date) -> list[TransactionRow]:
             rows.append(_row(day, -_cents(rng, 500, 15000), shop, f"Kartenzahlung {shop}", rng))
     elif ext == "demo-tagesgeld":
         if day.day == 28:
-            rows.append(
-                _row(day, _cents(rng, 100, 1500), "Demo Bank Zinsen", "Zinsgutschrift", rng)
-            )
+            net = _cents(rng, 100, 1500)
+            rows.append(_row(day, net, "Demo Bank Zinsen", "Zinsgutschrift", rng, _demo_tax(net)))
+        # Irregular months, so that no contract is detected from them.
+        if day.day == 15 and day.month in (3, 5, 10):
+            paid = random.Random(f"{login}|{ext}|{day.isoformat()}|dividend")
+            net = _cents(paid, 1500, 4000)
+            rows.append(_row(day, net, "Demo Welt ETF", "Dividende", rng, _demo_tax(net)))
         if rng.randint(0, 19) == 0:
             sign = rng.choice([-1, 1])
             rows.append(

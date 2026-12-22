@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
@@ -19,6 +19,8 @@ _CENT = Decimal("0.01")
 _PRICE = Decimal("0.000001")
 _IBAN = re.compile(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}")
 _ISIN = re.compile(r"[A-Z0-9]{12}")
+_EURO = re.compile(r"([+\-−–]?)([0-9]{1,3}(?:\.[0-9]{3})+|[0-9]+)(,[0-9]{1,2})?€")
+_TAX_TITLES = {"Steuer", "Steuern"}
 _LOGO_FIELDS = {"icon", "avatar"}
 _STATUS_WORDS = {"Fertig", "Gesendet", "Abgeschlossen", "Ausgeführt"}
 _NAME_LENGTH = 255
@@ -276,15 +278,54 @@ def category_hint(item: dict[str, Any], amount: Decimal) -> str | None:
     return by_subtitle or _HINT_TITLES.get(_text(item.get("title")))
 
 
-def _detail_rows(details: Any) -> Iterator[tuple[str, str]]:
-    """(title, text) of the table rows; details are optional, so odd shapes are skipped."""
+def _detail_rows(details: Any) -> Iterator[tuple[str, str, str]]:
+    """(section, title, text) of the table rows; details are optional, so odd shapes are
+    skipped."""
     sections = details.get("sections") if isinstance(details, dict) else None
     for section in sections if isinstance(sections, list) else []:
         data = section.get("data") if isinstance(section, dict) else None
         for entry in data if isinstance(data, list) else []:
             detail = entry.get("detail") if isinstance(entry, dict) else None
-            if isinstance(detail, dict) and (text := _text(detail.get("text"))):
-                yield _text(entry.get("title")), text
+            if isinstance(detail, dict):
+                title = _text(entry.get("title"))
+                yield _text(section.get("title")), title, _text(detail.get("text"))
+
+
+def _euros(text: str) -> Decimal | None:
+    """A German amount like "-1.234,56 €"; None for anything else."""
+    match = _EURO.fullmatch("".join(text.split()))  # also drops non-breaking spaces
+    if match is None:
+        return None
+    sign, whole, fraction = match.groups()
+    whole = whole.replace(".", "")
+    if len(whole) > 12:  # would not fit NUMERIC(14,2)
+        return None
+    number = Decimal(whole + (fraction or "").replace(",", ".")).quantize(_CENT)
+    return -number if sign not in ("", "+") else number
+
+
+def _withheld_tax(details: Any) -> Decimal | None:
+    """Positive = withheld; 0 if readable details have no tax row, None if unreadable."""
+    rows = list(_detail_rows(details))
+    if not any(text for _, _, text in rows):
+        return None
+    found: set[Decimal | None] = set()
+    for section, title, text in rows:
+        if title in _TAX_TITLES:
+            number = _euros(text)
+            # Corporate actions ("Geschäft") show a withheld tax as negative, trades and
+            # interest as positive.
+            found.add(-number if number is not None and section == "Geschäft" else number)
+    if not found:
+        return Decimal("0.00")
+    return found.pop() if len(found) == 1 else None
+
+
+def has_tax_details(row: TransactionRow) -> bool:
+    """Whether the event's details say what tax was withheld."""
+    return row.category_hint == "capital_income" or (
+        row.category_hint == "savings" and row.amount > 0
+    )
 
 
 def row(item: dict[str, Any], details: Any = None) -> TransactionRow | None:
@@ -303,10 +344,11 @@ def row(item: dict[str, Any], details: Any = None) -> TransactionRow | None:
     purpose = None if subtitle in _STATUS_WORDS else subtitle
     other_iban = None
     if is_transfer(item):
-        rows = list(_detail_rows(details))
+        rows = [(title, text) for _, title, text in _detail_rows(details) if text]
         other_iban = next((v for t, text in rows if t == "IBAN" and (v := iban(text))), None)
         purpose = next((text for t, text in rows if t == "Referenz"), purpose)
-    return TransactionRow(
+    hint = category_hint(item, amount)
+    result = TransactionRow(
         booking_date=booking_date(item),
         value_date=None,
         amount=amount,
@@ -316,8 +358,13 @@ def row(item: dict[str, Any], details: Any = None) -> TransactionRow | None:
         purpose=purpose or None,
         raw={k: v for k, v in item.items() if k not in _LOGO_FIELDS},
         bank_id=item["id"],
-        category_hint=category_hint(item, amount),
+        category_hint=hint,
     )
+    if hint == "taxes":  # the whole transaction is the tax
+        return replace(result, tax=-amount)
+    if details is not None and has_tax_details(result):
+        return replace(result, tax=_withheld_tax(details))
+    return result
 
 
 def holdings(answer: Any) -> list[Holding]:

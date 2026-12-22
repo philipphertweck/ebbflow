@@ -108,6 +108,8 @@ class Transaction(Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("category.id", ondelete="SET NULL"))
     category_source: Mapped[str | None] = mapped_column(String(8))
     category_hint: Mapped[str | None] = mapped_column(String(64))
+    # Withheld and part of amount; negative = refunded, null = not known.
+    tax: Mapped[Decimal | None] = mapped_column(Money)
     # The user's; no sync, import or rule writes them.
     note: Mapped[str | None] = mapped_column(Text)
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))

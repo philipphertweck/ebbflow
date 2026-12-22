@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
@@ -121,6 +123,37 @@ def test_splits_migration_keeps_existing_rows(
         command.upgrade(cfg, "head")
         with migrated_engine.connect() as conn:
             assert conn.execute(text("SELECT note, tags FROM transaction")).all() == [(None, [])]
+    finally:
+        command.upgrade(cfg, "head")
+        with migrated_engine.begin() as conn:
+            conn.execute(text("DELETE FROM connection WHERE connector_id = 'm'"))
+        get_engine().dispose()
+
+
+def test_tax_migration_fills_tax_payments_and_downgrades(
+    migrated_engine: Engine, test_database_url: str
+) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0008")
+        assert "tax" not in {c["name"] for c in inspect(migrated_engine).get_columns("transaction")}
+        with migrated_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "WITH c AS (INSERT INTO connection (connector_id, label) VALUES ('m', 'm') "
+                    "RETURNING id), a AS (INSERT INTO account (connection_id, external_id, "
+                    "bank_name, kind, currency) SELECT id, 'm', 'm', 'current', 'EUR' FROM c "
+                    "RETURNING id) INSERT INTO transaction (account_id, external_key, "
+                    "booking_date, amount, currency, raw, category_hint) "
+                    "SELECT a.id, v.k, '2026-12-01', v.amount, 'EUR', '{}', v.hint FROM a, "
+                    "(VALUES ('1', -0.19, 'taxes'), ('2', 5, NULL)) AS v(k, amount, hint)"
+                )
+            )
+        command.upgrade(cfg, "head")
+        with migrated_engine.connect() as conn:
+            rows = conn.execute(text("SELECT tax FROM transaction ORDER BY external_key")).all()
+            assert rows == [(Decimal("0.19"),), (None,)]
     finally:
         command.upgrade(cfg, "head")
         with migrated_engine.begin() as conn:
