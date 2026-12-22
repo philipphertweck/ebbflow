@@ -3,6 +3,7 @@
     "overview": "Overview",
     "forecast": "Forecast",
     "contracts": "Contracts",
+    "depot": "Portfolio",
     "transactions": "Transactions",
     "categories": "Categories",
     "accounts": "Accounts",
@@ -59,7 +60,8 @@
   },
   "fields": {
     "login": "Login",
-    "pin": "PIN"
+    "pin": "PIN",
+    "phone": "Phone number"
   },
   "accountKind": {
     "current": "Current account",
@@ -106,7 +108,25 @@
     "csv": "Filled from CSV files",
     "noBalance": "Without a balance this account is missing from the overview balance and the forecast. You can enter it when you import."
   },
+  "depot": {
+    "title": "Portfolio",
+    "failed": "Could not load the portfolio",
+    "empty": "No positions yet. Connect a bank with a portfolio and sync it.",
+    "toConnections": "Go to Connections",
+    "toDepot": "View positions",
+    "total": "Total value",
+    "gain": "Gain/loss",
+    "asOf": "as of {date}",
+    "name": "Name",
+    "quantity": "Quantity",
+    "averagePrice": "Average price",
+    "price": "Price",
+    "value": "Value",
+    "noPrice": "No price",
+    "incomplete": "Incomplete: 1 position has no price. | Incomplete: {n} positions have no price."
+  },
   "connect": {
+    "tradeRepublicNote": "You confirm every login in the Trade Republic app. Your PIN is asked for on every sync and never stored. The interface is unofficial and can stop working at any time.",
     "title": "Connect a bank",
     "bank": "Bank",
     "label": "Label",

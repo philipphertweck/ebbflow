@@ -38,7 +38,7 @@ test('contracts are detected and linked to their transactions', async ({ page })
   await connectDemo(page, login, label)
   await startSync(page, label, '1234')
   await answerTan(page)
-  await expect(dialog(page).getByText(/4 accounts/)).toBeVisible()
+  await expect(dialog(page).getByText(/5 accounts/)).toBeVisible()
   giro = (await accountsOf(page, label)).find(a => a.bank_name === 'Girokonto')!.id
 
   await open(page, '/contracts')
@@ -134,7 +134,7 @@ test.describe('small screens', () => {
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(forecast).toHaveCount(0)
 
-    for (const path of ['/', '/forecast', '/contracts']) {
+    for (const path of ['/', '/forecast', '/contracts', '/depot']) {
       await open(page, path)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
     }

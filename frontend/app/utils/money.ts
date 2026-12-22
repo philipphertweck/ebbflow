@@ -29,3 +29,34 @@ export function sumMoney(amounts: string[]): string {
   const digits = String(total < 0n ? -total : total).padStart(3, '0')
   return `${total < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`
 }
+
+// The strings go to Intl as they are: it formats decimal strings exactly, a Number would round them.
+const format = (value: string, locale: string, options: Intl.NumberFormatOptions) =>
+  new Intl.NumberFormat(intlLocale(locale), options).format(value as `${number}`)
+
+export function formatQuantity(quantity: string, locale: string): string {
+  return format(quantity, locale, { maximumFractionDigits: 8 })
+}
+
+export function formatPrice(price: string, currency: string, locale: string): string {
+  return format(price, locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 6 })
+}
+
+// Always signed, so that gain and loss read without colour.
+export function formatGain(amount: string, currency: string, locale: string): string {
+  return format(amount, locale, { style: 'currency', currency, signDisplay: 'exceptZero' })
+}
+
+// The backend sends percent (18.32), which the unit style takes as it is.
+export function formatPercent(percent: string, locale: string): string {
+  return format(percent, locale, {
+    style: 'unit', unit: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2
+  })
+}
+
+// Fixed time zone: server and browser render the same text.
+export function formatDateTime(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin'
+  }).format(new Date(iso))
+}

@@ -44,11 +44,12 @@ async function submit() {
             class="w-full"
           />
         </UFormField>
+        <p v-if="connectorId === 'trade_republic'" class="text-sm text-muted">{{ t('connect.tradeRepublicNote') }}</p>
         <UFormField :label="t('connect.label')">
           <UInput v-model="label" required class="w-full" />
         </UFormField>
         <UFormField v-for="f in plainFields" :key="f.name" :label="fieldLabel(t, f)">
-          <UInput v-model="values[f.name]" :type="f.type" required class="w-full" />
+          <UInput v-model="values[f.name]" :type="f.type" v-bind="fieldAttrs(connectorId, f.name)" required class="w-full" />
         </UFormField>
         <UAlert v-if="error" color="error" :title="error" />
         <UButton type="submit" :loading="busy">{{ t('connect.submit') }}</UButton>

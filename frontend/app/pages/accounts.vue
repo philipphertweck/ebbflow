@@ -18,7 +18,7 @@ const editing = ref<AccountOut | null>(null)
         <div>
           <div class="font-semibold">{{ a.name }}</div>
           <div class="text-sm text-muted">
-            {{ accountKindLabel(t, a.kind) }}<template v-if="accountNote(t, a)"> · {{ accountNote(t, a) }}</template>
+            {{ accountKindLabel(t, a.kind) }}<template v-if="accountNote(t, a)"> · {{ accountNote(t, a) }}</template><template v-if="a.kind === 'depot'"> · <NuxtLink to="/depot" class="text-primary underline">{{ t('depot.toDepot') }}</NuxtLink></template>
           </div>
         </div>
         <div class="flex items-center gap-4">

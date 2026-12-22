@@ -32,8 +32,8 @@ test('shows balance and month, and switching the month changes the numbers', asy
   await connectDemo(page, login, label)
   await startSync(page, label, '1234')
   await answerTan(page)
-  await expect(dialog(page).getByText(/4 accounts/)).toBeVisible()
-  expect(await accountsOf(page, label)).toHaveLength(4)
+  await expect(dialog(page).getByText(/5 accounts/)).toBeVisible()
+  expect(await accountsOf(page, label)).toHaveLength(5)
 
   const { months }: { months: Month[] } = await get(page, '/api/overview/months?months=12')
   const { points }: { points: { balance: string }[] } = await get(page, '/api/overview/balances?days=365')

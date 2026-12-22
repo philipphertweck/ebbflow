@@ -39,6 +39,8 @@ describe('accountNote', () => {
   it('neither', () =>
     expect(accountNote(t, acc({ balance_available: false, transactions_available: false }))).toBe('account.noData'))
   it('none', () => expect(accountNote(t, acc())).toBeNull())
+  it('a depot without transactions lacks nothing', () =>
+    expect(accountNote(t, acc({ kind: 'depot', transactions_available: false }))).toBeNull())
 })
 
 describe('accountPatch', () => {

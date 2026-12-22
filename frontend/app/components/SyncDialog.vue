@@ -109,6 +109,7 @@ onBeforeUnmount(() => {
               v-model="secrets[f.name]"
               type="password"
               autocomplete="off"
+              v-bind="fieldAttrs(connection.connector_id, f.name)"
               required
               class="w-full"
             />

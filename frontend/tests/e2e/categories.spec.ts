@@ -72,7 +72,7 @@ test('a sync gives every transaction a category by itself', async ({ page }) => 
   await connectDemo(page, login, label)
   await startSync(page, label, '1234')
   await answerTan(page)
-  await expect(dialog(page).getByText(/4 accounts/)).toBeVisible()
+  await expect(dialog(page).getByText(/5 accounts/)).toBeVisible()
   // Every demo connection names its accounts alike: rename to pick this run's in the filter.
   await page.request.patch(`/api/accounts/${await giroId(page)}`, { data: { display_name: giro } })
 

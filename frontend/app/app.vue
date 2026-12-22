@@ -7,6 +7,7 @@ const links = computed(() => [
   { label: t('nav.overview'), to: '/' },
   { label: t('nav.forecast'), to: '/forecast' },
   { label: t('nav.contracts'), to: '/contracts' },
+  { label: t('nav.depot'), to: '/depot' },
   { label: t('nav.transactions'), to: '/transactions' },
   { label: t('nav.categories'), to: '/categories' },
   { label: t('nav.accounts'), to: '/accounts' },
@@ -39,7 +40,7 @@ async function logout() {
     toast.add({ title: t('auth.logoutFailed'), color: 'error' })
   }
 }
-// Below lg the eight entries live behind a menu button.
+// Below lg the nine entries live behind a menu button.
 const menuOpen = ref(false)
 const route = useRoute()
 watch(() => route.path, () => (menuOpen.value = false))

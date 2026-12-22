@@ -30,18 +30,20 @@ test('connect the demo bank and sync, with a reload during the approval', async 
   await page.reload()
   await expect(dialog(page)).toContainText(`Sync ${label}`)
   await answerTan(page)
-  await expect(dialog(page).getByText(/4 accounts/)).toBeVisible()
+  await expect(dialog(page).getByText(/5 accounts/)).toBeVisible()
 })
 
-test('accounts: four of them, Festgeld is balance only; rename and set the kind', async ({ page }) => {
+test('accounts: five of them, Festgeld is balance only; rename and set the kind', async ({ page }) => {
   const accounts = await myAccounts(page)
   expect(accounts.map(a => a.bank_name).sort()).toEqual(
-    ['Festgeld 12 Monate', 'Girokonto', 'Tagesgeld', 'Visa Kreditkarte']
+    ['Demo Depot', 'Festgeld 12 Monate', 'Girokonto', 'Tagesgeld', 'Visa Kreditkarte']
   )
   const byName = (n: string) => accounts.find(a => a.bank_name === n)!
   await page.goto('/accounts')
   const row = (n: string) => page.getByTestId(`account-${byName(n).id}`)
   await expect(row('Festgeld 12 Monate')).toContainText('balance only')
+  await expect(row('Demo Depot')).not.toContainText('balance only')
+  await expect(row('Demo Depot').getByRole('link', { name: 'View positions' })).toHaveAttribute('href', '/depot')
 
   await row('Girokonto').getByRole('button', { name: 'Edit' }).click()
   await dialog(page).getByLabel('Name').fill('Shared account')
@@ -62,10 +64,10 @@ test('a second sync keeps names, kinds and the transaction count', async ({ page
   await startSync(page, label, '1234')
   await expect(dialog(page).getByText('Please approve in the demo app')).toBeVisible()
   await answerTan(page)
-  await expect(dialog(page).getByText(/4 accounts/)).toBeVisible()
+  await expect(dialog(page).getByText(/5 accounts/)).toBeVisible()
 
   const accounts = await myAccounts(page)
-  expect(accounts).toHaveLength(4)
+  expect(accounts).toHaveLength(5)
   const byBank = (n: string) => accounts.find(a => a.bank_name === n)!
   expect(byBank('Girokonto').name).toBe('Shared account')
   expect(byBank('Tagesgeld')).toMatchObject({ kind: 'savings', kind_set_by_user: true })
