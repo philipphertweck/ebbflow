@@ -1,6 +1,7 @@
 {
   "nav": {
     "overview": "Übersicht",
+    "budgets": "Budgets",
     "forecast": "Prognose",
     "contracts": "Verträge",
     "depot": "Depot",
@@ -388,6 +389,60 @@
       "unknownColumn": "Die Zuordnung nennt eine Spalte, die es in der Datei nicht gibt",
       "incomplete": "Wähle die Spalten für Datum und Betrag",
       "unknownAccount": "Dieses Konto gibt es nicht mehr"
+    }
+  },
+  "budgets": {
+    "title": "Budgets",
+    "failed": "Die Budgets konnten nicht geladen werden",
+    "everyMonth": "Ein Budget gilt für jeden Monat.",
+    "empty": "Noch keine Budgets.",
+    "add": "Budget hinzufügen",
+    "addTitle": "Budget hinzufügen",
+    "editTitle": "Budget ändern",
+    "edit": "Ändern",
+    "remove": "Entfernen",
+    "removeFailed": "Das Budget konnte nicht entfernt werden",
+    "amount": "Betrag pro Monat",
+    "amountHint": "z. B. 250 oder 250,50",
+    "amountInvalid": "Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen ein.",
+    "save": "Speichern",
+    "saveFailed": "Das Budget konnte nicht gespeichert werden",
+    "total": "Gesamt",
+    "spentOf": "{spent} von {amount} ausgegeben",
+    "left": "Noch {amount} übrig",
+    "over": "{amount} über dem Budget",
+    "all": "Alle Budgets"
+  },
+  "goals": {
+    "title": "Sparziele",
+    "failed": "Die Sparziele konnten nicht geladen werden",
+    "empty": "Noch keine Sparziele.",
+    "add": "Sparziel hinzufügen",
+    "addTitle": "Sparziel hinzufügen",
+    "editTitle": "Sparziel ändern",
+    "name": "Name",
+    "target": "Zielbetrag",
+    "date": "Zieldatum (optional)",
+    "source": "Gespart wird auf",
+    "manual": "Betrag selbst eintragen",
+    "saved": "Schon gespart",
+    "savedInvalid": "Gib einen Betrag ab 0 mit höchstens zwei Nachkommastellen ein.",
+    "delete": "Löschen",
+    "deleteTitle": "Sparziel löschen",
+    "deleteText": "Sparziel „{name}“ löschen?",
+    "deleteFailed": "Das Sparziel konnte nicht gelöscht werden",
+    "saveFailed": "Das Sparziel konnte nicht gespeichert werden",
+    "accountTaken": "Dieses Konto gehört schon zu einem anderen Sparziel.",
+    "invalid": "Das Sparziel wurde nicht angenommen. Das Konto gibt es vielleicht nicht mehr – lade die Seite neu.",
+    "savedOf": "{saved} von {target} gespart",
+    "targetOnly": "Ziel: {target}",
+    "perMonth": "{amount} pro Monat nötig",
+    "until": "Bis {date}",
+    "account": "Konto: {name}",
+    "state": {
+      "reached": "Ziel erreicht",
+      "overdue": "Termin verstrichen",
+      "unknown": "Gesparter Betrag unbekannt"
     }
   }
 }

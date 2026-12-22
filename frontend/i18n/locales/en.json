@@ -1,6 +1,7 @@
 {
   "nav": {
     "overview": "Overview",
+    "budgets": "Budgets",
     "forecast": "Forecast",
     "contracts": "Contracts",
     "depot": "Portfolio",
@@ -388,6 +389,60 @@
       "unknownColumn": "The mapping names a column the file does not have",
       "incomplete": "Choose the date and the amount columns",
       "unknownAccount": "This account no longer exists"
+    }
+  },
+  "budgets": {
+    "title": "Budgets",
+    "failed": "The budgets could not be loaded",
+    "everyMonth": "A budget applies to every month.",
+    "empty": "No budgets yet.",
+    "add": "Add budget",
+    "addTitle": "Add budget",
+    "editTitle": "Change budget",
+    "edit": "Change",
+    "remove": "Remove",
+    "removeFailed": "The budget could not be removed",
+    "amount": "Amount per month",
+    "amountHint": "e.g. 250 or 250.50",
+    "amountInvalid": "Enter an amount above 0 with at most two decimals.",
+    "save": "Save",
+    "saveFailed": "The budget could not be saved",
+    "total": "Total",
+    "spentOf": "{spent} of {amount} spent",
+    "left": "{amount} left",
+    "over": "{amount} over budget",
+    "all": "All budgets"
+  },
+  "goals": {
+    "title": "Savings goals",
+    "failed": "The savings goals could not be loaded",
+    "empty": "No savings goals yet.",
+    "add": "Add goal",
+    "addTitle": "Add savings goal",
+    "editTitle": "Change savings goal",
+    "name": "Name",
+    "target": "Target amount",
+    "date": "Target date (optional)",
+    "source": "Saved on",
+    "manual": "Enter the amount myself",
+    "saved": "Saved so far",
+    "savedInvalid": "Enter an amount of 0 or more with at most two decimals.",
+    "delete": "Delete",
+    "deleteTitle": "Delete savings goal",
+    "deleteText": "Delete the savings goal “{name}”?",
+    "deleteFailed": "The savings goal could not be deleted",
+    "saveFailed": "The savings goal could not be saved",
+    "accountTaken": "This account already belongs to another savings goal.",
+    "invalid": "The savings goal was not accepted. The account may no longer exist – reload the page.",
+    "savedOf": "{saved} of {target} saved",
+    "targetOnly": "Target: {target}",
+    "perMonth": "{amount} needed per month",
+    "until": "By {date}",
+    "account": "Account: {name}",
+    "state": {
+      "reached": "Goal reached",
+      "overdue": "Date has passed",
+      "unknown": "Saved amount unknown"
     }
   }
 }

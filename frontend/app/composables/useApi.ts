@@ -33,6 +33,14 @@ export function useApi() {
       $fetch<Schemas['CategoryRuleOut']>('/api/category-rules', { method: 'POST', body }),
     deleteCategoryRule: (id: number) =>
       $fetch(`/api/category-rules/${id}`, { method: 'DELETE', body: {} }),
+    putBudget: (categoryId: number, body: Schemas['BudgetIn']) =>
+      $fetch<Schemas['BudgetOut']>(`/api/budgets/${categoryId}`, { method: 'PUT', body }),
+    deleteBudget: (categoryId: number) =>
+      $fetch(`/api/budgets/${categoryId}`, { method: 'DELETE', body: {} }),
+    createGoal: (body: Schemas['GoalIn']) => $fetch<Schemas['GoalOut']>('/api/goals', { method: 'POST', body }),
+    putGoal: (id: number, body: Schemas['GoalIn']) =>
+      $fetch<Schemas['GoalOut']>(`/api/goals/${id}`, { method: 'PUT', body }),
+    deleteGoal: (id: number) => $fetch(`/api/goals/${id}`, { method: 'DELETE', body: {} }),
     setRecurringDismissal: (body: Schemas['RecurringDismissalIn']) =>
       $fetch('/api/recurring/dismissal', { method: 'PUT', body }),
     setTransactionCategory: (id: number, body: Schemas['TransactionCategoryIn']) =>
