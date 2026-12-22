@@ -2,6 +2,7 @@
 const { t, locale } = useI18n()
 const PAGE = 50
 const ALL = 'all'
+const ALL_TAGS = ' all' // tags are trimmed, so none can be this
 const route = useRoute()
 const router = useRouter()
 const { data: accounts } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
@@ -17,6 +18,10 @@ const accountId = computed({
 const categoryId = computed({
   get: () => filters.value.category || ALL,
   set: v => setFilter({ category: v === ALL ? '' : v })
+})
+const tagFilter = computed({
+  get: () => filters.value.tag || ALL_TAGS,
+  set: v => setFilter({ tag: v === ALL_TAGS ? '' : v })
 })
 const setDate = (key: 'from' | 'to', value: string) => {
   // A date field reports half-typed years like 0002; those are not a filter yet.
@@ -45,6 +50,12 @@ const { data: page, refresh } = await useFetch<TransactionPage>('/api/transactio
   default: () => ({ items: [], total: 0 })
 })
 
+const { data: tags, refresh: refreshTags } = await useFetch<string[]>('/api/tags', { default: () => [] })
+// A tag from the URL stays selectable even when no transaction carries it any more.
+const tagItems = computed(() => [
+  { label: t('transactions.allTags'), value: ALL_TAGS },
+  ...[...new Set([...tags.value, filters.value.tag].filter(Boolean))].map(tag => ({ label: tag, value: tag }))
+])
 const accountItems = computed(() => [
   { label: t('transactions.allAccounts'), value: ALL },
   ...accounts.value.map(a => ({ label: a.name, value: String(a.id) }))
@@ -57,10 +68,16 @@ const names = computed(() => new Map(categories.value.map(c => [c.id, categoryNa
 const editing = ref<TransactionOut | null>(null)
 const categoryLabel = (tx: TransactionOut) =>
   (tx.category_id !== null && names.value.get(tx.category_id)) || t('transactions.uncategorized')
+const splitNames = (tx: TransactionOut) =>
+  tx.splits.map(s => (s.category_id !== null && names.value.get(s.category_id)) || t('transactions.uncategorized')).join(', ')
+const buttonLabel = (tx: TransactionOut) => t('transactions.categoryFor', {
+  name: tx.counterparty_name ?? tx.purpose ?? formatMoney(tx.amount, tx.currency, locale.value),
+  category: tx.splits.length ? `${t('transactions.split')} (${splitNames(tx)})` : categoryLabel(tx)
+})
 
 async function saved() {
   editing.value = null
-  await refresh()
+  await Promise.all([refresh(), refreshTags()])
   offset.value = clampOffset(offset.value, page.value.total, PAGE)
 }
 const from = computed(() => (page.value.total ? offset.value + 1 : 0))
@@ -75,6 +92,13 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
     <div class="mb-6 flex flex-wrap items-end gap-2">
       <USelect v-model="accountId" :items="accountItems" :aria-label="t('transactions.accountFilter')" class="w-full sm:w-56" />
       <USelect v-model="categoryId" :items="categoryFilterItems" :aria-label="t('transactions.categoryFilter')" class="w-full sm:w-56" />
+      <USelect
+        v-if="tags.length || filters.tag"
+        v-model="tagFilter"
+        :items="tagItems"
+        :aria-label="t('transactions.tagFilter')"
+        class="w-full sm:w-44"
+      />
       <UInput
         v-model="search"
         type="search"
@@ -112,17 +136,34 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
             <td class="py-2">{{ formatBalanceDate(tx.booking_date, locale) }}</td>
             <td>{{ tx.account_name }}</td>
             <td>{{ tx.counterparty_name ?? '' }}</td>
-            <td>{{ tx.purpose ?? '' }}</td>
+            <td>
+              {{ tx.purpose ?? '' }}
+              <p v-if="tx.note" class="max-w-xs whitespace-pre-line break-words text-muted" data-testid="note">{{ tx.note }}</p>
+              <div v-if="tx.tags.length" class="flex max-w-xs flex-wrap gap-1">
+                <UButton
+                  v-for="tag in tx.tags"
+                  :key="tag"
+                  size="xs"
+                  color="neutral"
+                  variant="soft"
+                  :aria-label="t('transactions.filterByTag', { tag })"
+                  @click="setFilter({ tag })"
+                >
+                  {{ tag }}
+                </UButton>
+              </div>
+            </td>
             <td>
               <UButton
                 color="neutral"
                 variant="ghost"
-                  :class="{ 'text-muted': tx.category_id === null }"
+                :class="{ 'text-muted': !tx.splits.length && tx.category_id === null }"
                 :data-testid="`category-${tx.id}`"
-                :aria-label="t('transactions.categoryFor', { name: tx.counterparty_name ?? tx.purpose ?? formatMoney(tx.amount, tx.currency, locale), category: categoryLabel(tx) })"
+                :aria-label="buttonLabel(tx)"
+                :title="tx.splits.length ? splitNames(tx) : undefined"
                 @click="editing = tx"
               >
-                {{ categoryLabel(tx) }}
+                {{ tx.splits.length ? t('transactions.split') : categoryLabel(tx) }}
               </UButton>
             </td>
             <td class="whitespace-nowrap text-right" :class="{ 'text-red-600': tx.amount.startsWith('-') }">

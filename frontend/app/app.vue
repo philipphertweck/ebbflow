@@ -5,6 +5,7 @@ import type { AppLocale } from '~/utils/i18n'
 const { t, locale, locales, setLocale } = useI18n()
 const links = computed(() => [
   { label: t('nav.overview'), to: '/' },
+  { label: t('nav.budgets'), to: '/budgets' },
   { label: t('nav.forecast'), to: '/forecast' },
   { label: t('nav.contracts'), to: '/contracts' },
   { label: t('nav.depot'), to: '/depot' },
@@ -40,7 +41,7 @@ async function logout() {
     toast.add({ title: t('auth.logoutFailed'), color: 'error' })
   }
 }
-// Below lg the nine entries live behind a menu button.
+// Below lg the ten entries live behind a menu button.
 const menuOpen = ref(false)
 const route = useRoute()
 watch(() => route.path, () => (menuOpen.value = false))
