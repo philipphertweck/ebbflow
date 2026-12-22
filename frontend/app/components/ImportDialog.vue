@@ -79,7 +79,7 @@ async function runPreview() {
     preview.value = answer
     if (!mappingChanged.value) {
       mapping.value = { ...answer.mapping }
-      split.value = !answer.mapping.amount && Boolean(answer.mapping.debit || answer.mapping.credit)
+      split.value = !answer.mapping?.amount && Boolean(answer.mapping?.debit || answer.mapping?.credit)
     }
     error.value = ''
   } catch (e) {
@@ -239,7 +239,7 @@ async function submit() {
           </UFormField>
           <UFormField :label="t('import.dateFormatLabel')">
             <USelect
-              :model-value="preview.date_format"
+              :model-value="preview.date_format ?? undefined"
               :items="dateItems"
               class="w-full"
               @update:model-value="setDateFormat"
