@@ -16,7 +16,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ebbflow.models.base import Base, Money
@@ -108,6 +108,22 @@ class Transaction(Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("category.id", ondelete="SET NULL"))
     category_source: Mapped[str | None] = mapped_column(String(8))
     category_hint: Mapped[str | None] = mapped_column(String(64))
+    # The user's; no sync, import or rule writes them.
+    note: Mapped[str | None] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
+
+
+class TransactionSplit(Base):
+    """One part of a split transaction; category sums use the parts instead of the row."""
+
+    __tablename__ = "transaction_split"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey("transaction.id", ondelete="CASCADE"), index=True
+    )
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("category.id", ondelete="SET NULL"))
+    amount: Mapped[Decimal] = mapped_column(Money)
 
 
 class Position(Base):

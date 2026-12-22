@@ -2,6 +2,7 @@ import logging
 import re
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -123,7 +124,8 @@ class TradeRepublicConnector:
                 try:
                     row = mapping.row(item, session.detail(item["id"])) or row
                 except NoAnswer:
-                    pass  # stored without IBAN and reference
+                    # stored without IBAN and reference
+                    row = replace(row, details_missing=True)
             rows.append(row)
         sink.transactions(CASH, rows, True)
         if pending := sum(mapping.is_pending(i) for i in items):

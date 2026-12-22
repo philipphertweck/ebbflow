@@ -76,6 +76,7 @@ class TransactionRow:
     raw: dict[str, Any]
     bank_id: str | None = None
     category_hint: str | None = None  # key of a built-in category the connector is sure about
+    details_missing: bool = False  # IBAN and purpose could not be read this time
 
 
 @dataclass(frozen=True)

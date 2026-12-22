@@ -541,6 +541,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tags */
+        get: operations["list_tags_api_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -558,6 +575,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Transaction */
+        patch: operations["patch_transaction_api_transactions__transaction_id__patch"];
+        trace?: never;
+    };
     "/api/transactions/{transaction_id}/category": {
         parameters: {
             query?: never;
@@ -568,6 +602,23 @@ export interface paths {
         get?: never;
         /** Set Category */
         put: operations["set_category_api_transactions__transaction_id__category_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{transaction_id}/splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Splits */
+        put: operations["put_splits_api_transactions__transaction_id__splits_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1173,6 +1224,25 @@ export interface components {
             /** Items */
             items: components["schemas"]["RecurringItemOut"][];
         };
+        /** SplitOut */
+        SplitOut: {
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number | null;
+        };
+        /** SplitPartIn */
+        SplitPartIn: {
+            /** Amount */
+            amount: number | string;
+            /** Category Id */
+            category_id: number | null;
+        };
+        /** SplitsIn */
+        SplitsIn: {
+            /** Parts */
+            parts: components["schemas"]["SplitPartIn"][];
+        };
         /** SyncRunOut */
         SyncRunOut: {
             /** Connection Id */
@@ -1251,8 +1321,14 @@ export interface components {
             id: number;
             /** Learnable */
             learnable: boolean;
+            /** Note */
+            note: string | null;
             /** Purpose */
             purpose: string | null;
+            /** Splits */
+            splits: components["schemas"]["SplitOut"][];
+            /** Tags */
+            tags: string[];
             /** Value Date */
             value_date: string | null;
         };
@@ -1262,6 +1338,13 @@ export interface components {
             items: components["schemas"]["TransactionOut"][];
             /** Total */
             total: number;
+        };
+        /** TransactionPatch */
+        TransactionPatch: {
+            /** Note */
+            note?: string | null;
+            /** Tags */
+            tags?: string[] | null;
         };
         /** UpcomingOut */
         UpcomingOut: {
@@ -2379,6 +2462,26 @@ export interface operations {
             };
         };
     };
+    list_tags_api_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
     list_transactions_api_transactions_get: {
         parameters: {
             query?: {
@@ -2388,6 +2491,7 @@ export interface operations {
                 date_from?: string | null;
                 date_to?: string | null;
                 q?: string | null;
+                tag?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -2404,6 +2508,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_transaction_api_transactions__transaction_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
                 };
             };
             /** @description Validation Error */
@@ -2439,6 +2578,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionCategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_splits_api_transactions__transaction_id__splits_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
                 };
             };
             /** @description Validation Error */

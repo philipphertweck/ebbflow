@@ -107,6 +107,34 @@ class PositionsOut(BaseModel):
     accounts: list[DepotOut]
 
 
+class SplitOut(BaseModel):
+    category_id: int | None  # null = uncategorized
+    amount: Decimal
+
+
+class SplitPartIn(BaseModel):
+    category_id: int | None
+    amount: Annotated[Decimal, Field(max_digits=14, decimal_places=2)]
+
+
+class SplitsIn(BaseModel):
+    parts: list[SplitPartIn] = Field(max_length=20)  # empty removes the split
+
+
+Note = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=1000, pattern=r"^[^\x00]*$")
+]
+Tag = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=50, pattern=r"^[^\x00]*$"),
+]
+
+
+class TransactionPatch(BaseModel):
+    note: Note | None = None  # left out: stays; null or empty: none
+    tags: Annotated[list[Tag], Field(max_length=20)] | None = None
+
+
 class TransactionOut(BaseModel):
     id: int
     account_id: int
@@ -121,6 +149,9 @@ class TransactionOut(BaseModel):
     category_id: int | None
     category_source: Literal["user", "rule", "default"] | None
     learnable: bool  # whether "always for this counterparty" is possible
+    note: str | None
+    tags: list[str]
+    splits: list[SplitOut]  # empty = not split
 
 
 class TransactionPage(BaseModel):

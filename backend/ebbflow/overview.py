@@ -12,17 +12,45 @@ from operator import itemgetter
 from sqlalchemy import ColumnElement, and_, case, func, select
 from sqlalchemy.orm import Session
 
-from ebbflow.models.banking import Account, BalanceSnapshot, Category, Transaction
+from ebbflow.models.banking import (
+    Account,
+    BalanceSnapshot,
+    Category,
+    Transaction,
+    TransactionSplit,
+)
 
 ZERO = Decimal("0.00")
 
+
+def _side(amount: ColumnElement[Decimal]) -> ColumnElement[str]:
+    return case(
+        (Category.kind.in_(("expense", "income")), Category.kind),
+        (and_(Category.id.is_(None), amount < 0), "expense"),
+        (and_(Category.id.is_(None), amount > 0), "income"),
+    )
+
+
 # "expense", "income" or NULL (transfers, uncategorized zero amounts).
 # Needs an outer join of Category on Transaction.category_id.
-SIDE: ColumnElement[str] = case(
-    (Category.kind.in_(("expense", "income")), Category.kind),
-    (and_(Category.id.is_(None), Transaction.amount < 0), "expense"),
-    (and_(Category.id.is_(None), Transaction.amount > 0), "income"),
+SIDE = _side(Transaction.__table__.c.amount)
+
+# What counts per category: the parts of a split transaction, otherwise the transaction itself.
+LINES = (
+    select(
+        Transaction.id.label("transaction_id"),
+        Transaction.account_id,
+        Transaction.booking_date,
+        case(
+            (TransactionSplit.id.is_(None), Transaction.category_id),
+            else_=TransactionSplit.category_id,
+        ).label("category_id"),
+        func.coalesce(TransactionSplit.amount, Transaction.amount).label("amount"),
+    )
+    .outerjoin(TransactionSplit, TransactionSplit.transaction_id == Transaction.id)
+    .subquery("line")
 )
+_LINE_SIDE = _side(LINES.c.amount)
 
 
 @dataclass(frozen=True)
@@ -76,14 +104,14 @@ def monthly_totals(
     """Oldest first, the month of `today` last."""
     current = today.year * 12 + today.month - 1
     firsts = [date(i // 12, i % 12 + 1, 1) for i in range(current - months + 1, current + 1)]
-    month = func.to_char(Transaction.booking_date, "YYYY-MM").label("month")
+    month = func.to_char(LINES.c.booking_date, "YYYY-MM").label("month")
     rows = session.execute(
-        select(month, SIDE.label("side"), func.sum(Transaction.amount))
-        .outerjoin(Category, Category.id == Transaction.category_id)
+        select(month, _LINE_SIDE.label("side"), func.sum(LINES.c.amount))
+        .outerjoin(Category, Category.id == LINES.c.category_id)
         .where(
-            Transaction.account_id.in_(account_ids),
-            Transaction.booking_date.between(firsts[0], _last_day(today)),
-            SIDE.is_not(None),
+            LINES.c.account_id.in_(account_ids),
+            LINES.c.booking_date.between(firsts[0], _last_day(today)),
+            _LINE_SIDE.is_not(None),
         )
         .group_by("month", "side")
     )
@@ -101,19 +129,19 @@ def category_totals(session: Session, account_ids: list[int], month: date) -> li
     """Totals of the month containing `month`, largest first."""
     rows = session.execute(
         select(
-            Transaction.category_id,
-            SIDE.label("side"),
-            func.sum(Transaction.amount),
-            func.count(),
+            LINES.c.category_id,
+            _LINE_SIDE.label("side"),
+            func.sum(LINES.c.amount),
+            func.count(LINES.c.transaction_id.distinct()),
         )
-        .outerjoin(Category, Category.id == Transaction.category_id)
+        .outerjoin(Category, Category.id == LINES.c.category_id)
         .where(
-            Transaction.account_id.in_(account_ids),
-            Transaction.booking_date.between(month.replace(day=1), _last_day(month)),
-            SIDE.is_not(None),
+            LINES.c.account_id.in_(account_ids),
+            LINES.c.booking_date.between(month.replace(day=1), _last_day(month)),
+            _LINE_SIDE.is_not(None),
         )
-        .group_by(Transaction.category_id, "side")
-        .order_by(Transaction.category_id, "side")
+        .group_by(LINES.c.category_id, "side")
+        .order_by(LINES.c.category_id, "side")
     )
     totals = [
         CategoryTotal(category_id, side, -amount if side == "expense" else amount, count)

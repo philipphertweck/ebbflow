@@ -95,3 +95,34 @@ def test_budgets_goals_migration_downgrades(
         get_engine().dispose()
     assert inspect(migrated_engine).has_table("budget")
     assert inspect(migrated_engine).has_table("savings_goal")
+
+
+def test_splits_migration_keeps_existing_rows(
+    migrated_engine: Engine, test_database_url: str
+) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0007")
+        assert not inspect(migrated_engine).has_table("transaction_split")
+        columns = {c["name"] for c in inspect(migrated_engine).get_columns("transaction")}
+        assert not columns & {"note", "tags"}
+        with migrated_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "WITH c AS (INSERT INTO connection (connector_id, label) VALUES ('m', 'm') "
+                    "RETURNING id), a AS (INSERT INTO account (connection_id, external_id, "
+                    "bank_name, kind, currency) SELECT id, 'm', 'm', 'current', 'EUR' FROM c "
+                    "RETURNING id) INSERT INTO transaction (account_id, external_key, "
+                    "booking_date, amount, currency, raw) "
+                    "SELECT id, 'm', '2026-12-01', -1, 'EUR', '{}' FROM a"
+                )
+            )
+        command.upgrade(cfg, "head")
+        with migrated_engine.connect() as conn:
+            assert conn.execute(text("SELECT note, tags FROM transaction")).all() == [(None, [])]
+    finally:
+        command.upgrade(cfg, "head")
+        with migrated_engine.begin() as conn:
+            conn.execute(text("DELETE FROM connection WHERE connector_id = 'm'"))
+        get_engine().dispose()
