@@ -5,7 +5,7 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestone 3 (Trade Republic) is built, its first real sync is outstanding too. Milestones 4 (categorization), 5 (overviews), 6 (forecasts), 7 (login, phone) and the CSV import of milestone 8 are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestone 3 (Trade Republic) is built, its first real sync is outstanding too. Milestones 4 (categorization), 5 (overviews), 6 (forecasts), 7 (login, phone), the CSV import of milestone 8, and 9 to 12 (budgets, more import formats, working with transactions, depot history and capital income) are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
@@ -13,7 +13,7 @@ money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, 
 - Bring your own credentials, stored encrypted on your own machine
 
 Connectors: DKB and [Trade Republic](#connecting-trade-republic); Scalable Capital is planned. Until
-a bank has one, you can [import its CSV files](#importing-a-csv-file).
+a bank has one, you can [import its files](#importing-a-file) (CSV, camt, MT940, OFX).
 
 ## First start
 
@@ -126,6 +126,15 @@ next 30 days and the first day the balance would fall below zero.
   same counterparty, direction and interval are dismissed together. A subscription at a shop where you
   also buy other things can disappear after a price change until the new price has repeated.
 
+## Budgets and savings goals
+
+On **Budgets** you set a monthly amount per expense category and see what is spent and left in any of
+the last 12 months. The overview shows the budgets closest to their limit. A budget is valid for every
+month, so changing it also changes how past months look. Refunds lower the spending.
+
+A savings goal has a target and, if you like, a date; Ebbflow then shows how much is needed per month.
+What is saved is either the balance of a linked account (one goal per account) or an amount you enter.
+
 ## Categories
 
 Every transaction gets a category by itself: from your own rules, from transfers between your own
@@ -135,6 +144,10 @@ choice to all transactions of that counterparty, past and future; "Automatic" ha
 back to the rules. Payment services such as PayPal stand for many merchants, so no such rule can be
 learned for them. On **Kategorien** (Categories) you can add your own categories and text rules,
 rename categories and delete rules.
+
+The same dialog holds a note and tags; both can be searched or filtered on the page. **Aufteilen**
+(Split) spreads one payment over several categories, and the overview and budgets then use the parts.
+Contracts and the forecast keep looking at the whole payment.
 
 Missing a merchant? Contributions to the default rules in
 [backend/ebbflow/default_rules.py](backend/ebbflow/default_rules.py) are welcome.
@@ -228,7 +241,14 @@ Ebbflow asks for its code first.
 - **The PIN is never stored.** You enter it on every sync.
 - **One login attempt per sync**, never an automatic retry. Check the PIN before you try again:
   several wrong PINs can lock your Trade Republic account.
-- **History.** The first sync reads one year of transactions.
+- **History.** The first sync reads one year of transactions, later ones about the last 60 days. Corrections by
+  Trade Republic within that time are taken over; your notes, tags and categories stay. If the amount of a
+  split transaction changes, the split is removed and the sync result says so.
+- **Capital income.** The **Depot** page links to a yearly list of interest and dividends with the withheld tax,
+  as Trade Republic states it. Realized gains are not included, and your yearly tax certificate is what counts.
+  Transactions synced before this was built have no tax information; to get it for the last year, delete the
+  connection and connect again (notes, tags, splits and your own category choices of its transactions are lost).
+- **Depot value over time** is recorded with each sync, so the curve starts with your first one.
 - **Pending card payments** are not included. They appear once Trade Republic has settled them, and
   the sync result says how many are pending.
 - **Saveback and share bonus are left out.** Trade Republic lists them as money going out, but pays
@@ -236,25 +256,28 @@ Ebbflow asks for its code first.
 - **Depot.** If a price is missing, the depot balance keeps its old value and the sync result says
   so. A depot that cannot be read does not affect the Girokonto.
 
-## Importing a CSV file
+## Importing a file
 
-Any bank or broker that exports your transactions as CSV works, without a connector. On
-**Verbindungen** (Connections) choose **CSV importieren** (Import CSV), pick the file and give the
-account a label, type and currency. Ebbflow guesses the columns, the date format and the decimal
+Any bank or broker that exports your transactions works without a connector: as camt.052/053 (XML), MT940,
+OFX/QFX or CSV. Ebbflow recognises the format from the content. On
+**Verbindungen** (Connections) choose **Datei importieren** (Import file), pick the file and give the
+account a label, type and currency. For CSV, Ebbflow guesses the columns, the date format and the decimal
 mark; check them in the preview and correct what is wrong. Nothing is stored until you import, and
-a single unreadable row stops the whole import, naming line and column. For the next file use
+a single unreadable row stops the whole import and is named. For the next file use
 **Datei importieren** (Import file) on that account: the columns are remembered and transactions you
 already have are skipped.
 
-- **Balance.** CSV files rarely contain one. Enter it with the import; without one the account is
+- **One format per account.** Each format words transactions differently, so later files of an account need the
+  format of the first. A file has to contain a single account; files of another IBAN are refused.
+- **Balance.** camt, MT940 and OFX files usually contain it; you can correct it. CSV files rarely do. Enter it with the import; without one the account is
   missing from the total balance and the forecast.
 - **Whole days only.** Duplicates are recognised per day, so export complete days. Use the same
   columns for later files of an account, or transactions can appear twice.
 - **No bank presets yet.** You check the guessed columns yourself the first time.
-- **Files.** UTF-8 or Windows-1252, at most 5 MB and 50,000 rows. UTF-16 is not supported (save the
-  file as UTF-8 first), and neither are Excel or PDF files.
+- **Files.** At most 5 MB and 50,000 rows. CSV in UTF-8 or Windows-1252, not UTF-16. ZIP, Excel and PDF
+  files are not supported.
 - **Not on top of a connector.** Do not import data a connector already syncs: both word their texts
-  differently, so every transaction would appear twice. A CSV account is always an account of its own.
+  differently, so every transaction would appear twice. An imported account is always an account of its own.
 
 ## License
 
