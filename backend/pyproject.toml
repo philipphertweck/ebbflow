@@ -38,5 +38,5 @@ filterwarnings = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["fints.*"]
+module = ["fints.*", "pytr.*"]
 ignore_missing_imports = true

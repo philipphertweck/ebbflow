@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from ebbflow.connectors.base import ChallengeHandler, Field, SyncError, SyncSink
-from ebbflow.domain import AccountInfo, AccountKind, TransactionRow
+from ebbflow.domain import AccountInfo, AccountKind, PositionRow, TransactionRow
 
 _APPROVAL_SECONDS = 3.0
 _SHOPS = ["Demo Supermarkt", "Demo Drogerie", "Demo Tankstelle", "Demo Bäckerei", "Demo Kino"]
@@ -31,6 +31,29 @@ _ACCOUNTS = [
     ("demo-tagesgeld", "Tagesgeld", AccountKind.INSTANT_SAVINGS, True),
     ("demo-festgeld", "Festgeld 12 Monate", AccountKind.FIXED_TERM, False),
 ]
+
+
+# (isin, name, quantity, average price, price); invented, the second one has a loss
+_POSITIONS = [
+    ("XF0000000001", "Demo Welt ETF", "42.5", "88.20", "104.36"),
+    ("XF0000000002", "Demo Solar AG", "30", "41.50", "29.84"),
+    ("XF0000000003", "Demo Robotik AG", "8", "132.00", "171.45"),
+    ("XF0000000004", "Demo Staatsanleihen ETF", "120.1234", "9.95", "10.12"),
+]
+
+
+def _positions() -> list[PositionRow]:
+    return [
+        PositionRow(
+            isin,
+            name,
+            Decimal(quantity),
+            Decimal(average),
+            Decimal(price),
+            (Decimal(quantity) * Decimal(price)).quantize(Decimal("0.01")),
+        )
+        for isin, name, quantity, average, price in _POSITIONS
+    ]
 
 
 def _cents(rng: random.Random, low: int, high: int) -> Decimal:
@@ -135,3 +158,8 @@ class DemoConnector:
                 rows.extend(_day_rows(login, ext, day))
                 day += timedelta(days=1)
             sink.transactions(ext, rows, True)
+        sink.account(AccountInfo("demo-depot", "Demo Depot", AccountKind.DEPOT, "EUR", True, False))
+        positions = _positions()
+        sink.positions("demo-depot", positions)
+        total = sum((p.value for p in positions if p.value is not None), Decimal("0.00"))
+        sink.balance("demo-depot", today, total)

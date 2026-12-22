@@ -13,7 +13,7 @@ from ebbflow.config import Settings
 from ebbflow.connectors import available_connectors
 from ebbflow.connectors.base import SyncError
 from ebbflow.connectors.demo import DemoConnector
-from ebbflow.domain import AccountInfo, AccountKind, TransactionRow
+from ebbflow.domain import AccountInfo, AccountKind, PositionRow, TransactionRow
 from ebbflow.models.banking import Account, Connection, SyncRun
 from ebbflow.sync.runtime import SyncRuntime
 
@@ -37,6 +37,7 @@ class Sink:
         self.accounts: list[AccountInfo] = []
         self.balances: dict[str, Decimal] = {}
         self.rows: dict[str, list[TransactionRow]] = {}
+        self.depots: dict[str, list[PositionRow]] = {}
 
     def account(self, info: AccountInfo) -> None:
         self.accounts.append(info)
@@ -47,6 +48,9 @@ class Sink:
     def transactions(self, external_id: str, rows: list[TransactionRow], available: bool) -> None:
         assert external_id not in self.rows
         self.rows[external_id] = rows
+
+    def positions(self, external_id: str, rows: list[PositionRow]) -> None:
+        self.depots[external_id] = rows
 
     def note(self, text: str) -> None:
         pass
@@ -78,13 +82,14 @@ def run(login: str = "alice", pin: str = "1234", tan: str = "123456") -> tuple[S
     return sink, challenge
 
 
-def test_demo_emits_four_accounts_with_kinds() -> None:
+def test_demo_emits_accounts_with_kinds() -> None:
     sink, challenge = run()
     assert [(a.external_id, a.bank_name, a.kind) for a in sink.accounts] == [
         ("demo-giro", "Girokonto", AccountKind.CURRENT),
         ("demo-visa", "Visa Kreditkarte", AccountKind.CREDIT_CARD),
         ("demo-tagesgeld", "Tagesgeld", AccountKind.INSTANT_SAVINGS),
         ("demo-festgeld", "Festgeld 12 Monate", AccountKind.FIXED_TERM),
+        ("demo-depot", "Demo Depot", AccountKind.DEPOT),
     ]
     assert challenge.approvals == ["Please approve in the demo app"]
     assert challenge.questions == ["Enter the TAN shown in the demo app (any 6 digits)"]
@@ -108,6 +113,15 @@ def test_festgeld_is_balance_only() -> None:
     assert festgeld.supports_balance and not festgeld.supports_transactions
     assert "demo-festgeld" in sink.balances
     assert "demo-festgeld" not in sink.rows
+
+
+def test_depot_balance_is_the_sum_of_its_positions() -> None:
+    sink, _ = run()
+    positions = sink.depots["demo-depot"]
+    assert 3 <= len(positions) <= 4 and all(p.isin.startswith("XF") for p in positions)
+    assert sink.balances["demo-depot"] == sum(p.value or 0 for p in positions)
+    assert any(p.price is not None and p.price < p.average_price for p in positions)
+    assert "demo-depot" not in sink.rows
 
 
 def test_same_window_same_rows() -> None:
@@ -157,9 +171,12 @@ def test_approval_needs_three_seconds() -> None:
 
 
 def test_registered_only_when_enabled() -> None:
-    assert list(available_connectors(Settings(enable_demo_connector=False))) == ["dkb"]
+    assert list(available_connectors(Settings(enable_demo_connector=False))) == [
+        "dkb",
+        "trade_republic",
+    ]
     on = available_connectors(Settings(enable_demo_connector=True))
-    assert list(on) == ["dkb", "demo"] and on["demo"].name == "Demo bank"
+    assert list(on) == ["dkb", "trade_republic", "demo"] and on["demo"].name == "Demo bank"
 
 
 def test_demo_full_run_through_runtime(committed_db: sessionmaker[Session]) -> None:
@@ -192,5 +209,5 @@ def test_demo_full_run_through_runtime(committed_db: sessionmaker[Session]) -> N
     with committed_db() as s:
         assert s.scalar(select(SyncRun.status).where(SyncRun.id == run_id)) == "done"
         count = select(func.count()).select_from(Account).where(Account.connection_id == conn_id)
-        assert s.scalar(count) == 4
+        assert s.scalar(count) == 5
     assert answered == [True]
