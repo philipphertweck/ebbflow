@@ -5,15 +5,15 @@
 Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
 money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestones 4 (categorization), 5 (overviews), 6 (forecasts), 7 (login, phone) and the CSV import of milestone 8 are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding. Milestone 3 (Trade Republic) is built, its first real sync is outstanding too. Milestones 4 (categorization), 5 (overviews), 6 (forecasts), 7 (login, phone) and the CSV import of milestone 8 are built; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Planned
 
 - Accounts from many banks via pluggable connectors (FinTS, PSD2 providers, broker exports, browser bots)
 - Bring your own credentials, stored encrypted on your own machine
 
-First connectors: DKB, Trade Republic, Scalable Capital. Until a bank has one, you can
-[import its CSV files](#importing-a-csv-file).
+Connectors: DKB and [Trade Republic](#connecting-trade-republic); Scalable Capital is planned. Until
+a bank has one, you can [import its CSV files](#importing-a-csv-file).
 
 ## First start
 
@@ -205,6 +205,36 @@ For anything but the Tailscale setup above you also have to publish the ports be
 yourself. Without HTTPS the password and your data then cross the network readably, so this is not
 recommended. Why the name checks: without them a website you visit could reach your local Ebbflow
 through your browser (DNS rebinding).
+
+## Connecting Trade Republic
+
+Ebbflow reads two accounts from one Trade Republic login:
+
+- **Trade Republic Girokonto:** card payments with their merchant, transfers, interest, dividends,
+  trades and savings plans as normal transactions, plus the balance.
+- **Trade Republic Depot:** your positions with quantity, average price, price, value and gain, on
+  the **Depot** (Portfolio) page.
+
+Trade Republic has no official interface for this. Ebbflow uses the unofficial API of its app through
+[pytr](https://github.com/pytr-org/pytr). It can break at any time, and using it may conflict with
+Trade Republic's terms. You use it at your own risk. Ebbflow only reads: no orders, no payments.
+
+**Log in.** On **Verbindungen** (Connections) choose **Bank verbinden** (Connect a bank), pick Trade
+Republic and enter the phone number of your account, for example `+49 170 1234567` (`0170 1234567`
+is read as a German number, `00` as `+`). Then press **Synchronisieren** (Sync), enter your 4-digit
+PIN and confirm the login in the Trade Republic app. If your account uses an authenticator app,
+Ebbflow asks for its code first.
+
+- **The PIN is never stored.** You enter it on every sync.
+- **One login attempt per sync**, never an automatic retry. Check the PIN before you try again:
+  several wrong PINs can lock your Trade Republic account.
+- **History.** The first sync reads one year of transactions.
+- **Pending card payments** are not included. They appear once Trade Republic has settled them, and
+  the sync result says how many are pending.
+- **Saveback and share bonus are left out.** Trade Republic lists them as money going out, but pays
+  for them itself, so your account would not add up.
+- **Depot.** If a price is missing, the depot balance keeps its old value and the sync result says
+  so. A depot that cannot be read does not affect the Girokonto.
 
 ## Importing a CSV file
 
