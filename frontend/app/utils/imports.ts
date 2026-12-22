@@ -11,6 +11,11 @@ export type DecimalMark = NonNullable<ImportPreviewOut['decimal']>
 export type ColumnField = Exclude<keyof ColumnMapping, 'purpose'>
 export type RowError = Schemas['ImportErrorOut']
 
+// product names, the same in every language
+export const FORMAT_NAMES: Record<ImportPreviewOut['format'], string> = {
+  csv: 'CSV', camt: 'camt', mt940: 'MT940', ofx: 'OFX'
+}
+
 export const MAX_FILE_BYTES = 5 * 1024 * 1024 // the backend's limit
 
 // i18n keys under import.dateFormat (the formats themselves contain dots).
@@ -18,7 +23,7 @@ export const DATE_FORMATS: Record<DateFormat, string> = {
   'dd.mm.yyyy': 'dmy', 'dd.mm.yy': 'dmyShort', 'yyyy-mm-dd': 'iso', 'dd/mm/yyyy': 'slash'
 }
 
-// The backend's messages (csv_import.py, api/imports.py) and their keys under import.message.
+// The backend's messages (csv_import.py, statement_import.py, api/imports.py) and their keys under import.message.
 export const IMPORT_MESSAGES: Record<string, string> = {
   'Missing date': 'missingDate',
   'Unreadable date': 'unreadableDate',
@@ -37,12 +42,39 @@ export const IMPORT_MESSAGES: Record<string, string> = {
   'No header row with transactions below it found': 'noHeader',
   'The mapping names a column the file does not have': 'unknownColumn',
   'Choose the date and the amount columns': 'incomplete',
-  'Unknown CSV account': 'unknownAccount'
+  'Unknown CSV account': 'unknownAccount',
+  'Unreadable text': 'unreadableText',
+  'Balance date out of range': 'balanceDateRange',
+  'The file contains several accounts': 'severalAccounts',
+  'The file contains several currencies': 'severalCurrencies',
+  'Unreadable currency': 'unreadableCurrency',
+  'Unreadable balance': 'unreadableBalance',
+  'The file has more than 50,000 transactions': 'tooManyTransactions',
+  'No camt.052 or camt.053 statement found in the file': 'noCamt',
+  'No MT940 statement found in the file': 'noMt940',
+  'No bank statement found in the file': 'noStatement',
+  'The statement is incomplete': 'statementIncomplete',
+  'Investment statements are not supported': 'investment',
+  'The file belongs to another IBAN than the account': 'otherIban',
+  'The file is in another currency than the account': 'otherCurrency'
 }
 
 export function importMessage(t: Translate, message: string): string {
   const key = IMPORT_MESSAGES[message]
-  return key ? t(`import.message.${key}`) : message
+  if (key) return t(`import.message.${key}`)
+  // messages with variable parts
+  let m = /^(?:Transaction (\d+)|Balance): (.)(.*)$/.exec(message)
+  if (m) {
+    // the part after the colon is one of the messages above, in lower case
+    const part = IMPORT_MESSAGES[m[2]!.toUpperCase() + m[3]]
+    if (!part) return message
+    const text = t(`import.message.${part}`)
+    return m[1] ? t('import.inTransaction', { number: m[1], message: text }) : t('import.inBalance', { message: text })
+  }
+  m = /^The file cannot be read as (camt|MT940|OFX)$/.exec(message)
+  if (m) return t('import.unreadableAs', { format: m[1] })
+  m = /^This account imports (CSV|camt|MT940|OFX) files, this file is (CSV|camt|MT940|OFX)$/.exec(message)
+  return m ? t('import.otherFormat', { known: m[1], found: m[2] }) : message
 }
 
 export function rowErrorText(t: Translate, e: RowError): string {
@@ -66,6 +98,8 @@ export function mappingComplete(m: ColumnMapping): boolean {
 }
 
 export function canImport(preview: ImportPreviewOut, mapping: ColumnMapping): boolean {
+  // a statement without bookings can still bring a new balance
+  if (preview.format !== 'csv') return preview.total > 0 || preview.balance !== null
   return mappingComplete(mapping) && !preview.decimal_ambiguous && preview.decimal !== null
     && !preview.errors.length && preview.total > 0
 }

@@ -35,10 +35,22 @@ const error = ref('')
 const refused = shallowRef<RowError[]>([])
 const result = shallowRef<ImportOut | null>(null)
 
+// camt, MT940 and OFX: no column step, and the file may bring currency and balance
+const statement = computed(() => (preview.value && preview.value.format !== 'csv' ? preview.value : null))
+const fileCurrency = computed(() => (props.connection ? null : statement.value?.currency ?? null))
+// The backend stores the file's balance when none is sent, so the fields must not be left empty.
+const fileBalance = computed(() => statement.value?.balance != null)
+const balanceError = computed(() => {
+  if (parsedBalance.value === null) return t('import.balanceInvalid')
+  return fileBalance.value && parsedBalance.value === undefined ? t('import.balanceRequired') : undefined
+})
+const rowCurrency = (row: ImportPreviewOut['rows'][number]) =>
+  props.account?.currency ?? (statement.value ? statement.value.currency ?? currency.value.toUpperCase() : row.currency)
+
 const parsedBalance = computed(() => (balance.value.trim() ? parseBalance(balance.value) : undefined))
 const errors = computed(() => (refused.value.length ? refused.value : preview.value?.errors ?? []))
 const ready = computed(() =>
-  !loading.value && !error.value && !refused.value.length && parsedBalance.value !== null
+  !loading.value && !error.value && !refused.value.length && !balanceError.value
   && preview.value !== null && canImport(preview.value, mapping.value)
 )
 
@@ -91,6 +103,11 @@ async function runPreview() {
 
 function chooseFile(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0] ?? null
+  if (fileBalance.value) { // the balance belonged to the previous file
+    balance.value = ''
+    balanceDate.value = localToday()
+  }
+  preview.value = null
   error.value = ''
 }
 
@@ -115,7 +132,14 @@ async function openFile() {
     return
   }
   await runPreview()
-  if (preview.value) step.value = 'columns'
+  // runPreview has set it; TypeScript only sees the null from above
+  const answer = preview.value as ImportPreviewOut | null
+  if (!answer) return
+  if (answer.balance !== null && answer.balance_date) {
+    balance.value = formatAmountInput(answer.balance, locale.value)
+    balanceDate.value = answer.balance_date
+  }
+  step.value = 'columns'
 }
 
 function back() {
@@ -148,18 +172,18 @@ function setDecimal(value: DecimalMark) {
 }
 
 async function submit() {
-  if (!ready.value || !preview.value?.decimal) return
+  if (!ready.value || !preview.value) return
   submitting.value = true
   error.value = ''
   try {
     result.value = await api.importCsv({
       content: content.value,
-      mapping: mapping.value,
-      date_format: preview.value.date_format,
-      decimal: preview.value.decimal,
+      ...(statement.value
+        ? {}
+        : { mapping: mapping.value, date_format: preview.value.date_format, decimal: preview.value.decimal }),
       ...(props.connection
         ? { connection_id: props.connection.id }
-        : { account: { label: label.value.trim(), kind: kind.value, currency: currency.value.toUpperCase() } }),
+        : { account: { label: label.value.trim(), kind: kind.value, currency: fileCurrency.value ?? currency.value.toUpperCase() } }),
       ...(parsedBalance.value ? { balance: parsedBalance.value, balance_date: balanceDate.value || null } : {})
     })
     content.value = ''
@@ -186,7 +210,7 @@ async function submit() {
       <form v-show="step === 'file'" class="space-y-4" @submit.prevent="openFile">
         <p class="text-sm text-muted">{{ t('import.intro') }}</p>
         <UFormField :label="t('import.file')">
-          <UInput type="file" accept=".csv,.txt,text/csv" required class="w-full" @change="chooseFile" />
+          <UInput type="file" accept=".csv,.xml,.sta,.mt940,.940,.txt,.ofx,.qfx,text/csv" required class="w-full" @change="chooseFile" />
         </UFormField>
         <p v-if="connection && account" class="text-sm">
           {{ connection.label }} · {{ accountKindLabel(t, account.kind) }} · {{ account.currency }}
@@ -209,8 +233,16 @@ async function submit() {
       </form>
 
       <form v-if="step === 'columns' && preview" class="space-y-4" @submit.prevent="submit">
-        <p class="text-sm text-muted">{{ t('import.sameDays') }}</p>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <p class="text-sm text-muted">{{ t(statement ? 'import.sameDaysStatement' : 'import.sameDays') }}</p>
+        <template v-if="statement">
+          <p class="font-semibold" data-testid="import-format">
+            {{ t('import.detected', { format: FORMAT_NAMES[statement.format] }) }}
+          </p>
+          <UFormField v-if="fileCurrency" :label="t('import.currency')" :help="t('import.currencyFromFile')">
+            <UInput :model-value="fileCurrency" disabled class="w-full" />
+          </UFormField>
+        </template>
+        <div v-else class="grid gap-3 sm:grid-cols-2">
           <UFormField :label="t('import.amountMode')" class="sm:col-span-2">
             <USelect
               :model-value="split ? 'split' : 'single'"
@@ -256,13 +288,21 @@ async function submit() {
           </UFormField>
         </div>
 
-        <UAlert v-if="!mappingComplete(mapping)" color="info" variant="soft" :title="t('import.incomplete')" />
+        <UAlert
+          v-if="!statement && !mappingComplete(mapping)"
+          color="info"
+          variant="soft"
+          :title="t('import.incomplete')"
+        />
         <UAlert v-else-if="preview.decimal_ambiguous" color="warning" variant="soft" :title="t('import.ambiguous')" />
 
-        <section v-if="preview.total" class="space-y-2" :aria-busy="loading">
+        <section v-if="statement || preview.total" class="space-y-2" :aria-busy="loading">
           <h3 class="font-semibold">{{ t('import.preview') }}</h3>
           <p class="text-sm text-muted" data-testid="import-counts">
-            {{ t('import.rows', preview.total) }}, {{ t('import.skipped', preview.skipped) }}
+            <template v-if="statement">
+              {{ t('import.entries', preview.total) }}, {{ t('import.skippedPending', preview.skipped) }}
+            </template>
+            <template v-else>{{ t('import.rows', preview.total) }}, {{ t('import.skipped', preview.skipped) }}</template>
           </p>
           <div v-if="preview.rows.length" class="overflow-x-auto">
             <table class="w-full text-sm" data-testid="import-preview">
@@ -283,7 +323,7 @@ async function submit() {
                     <div class="text-muted sm:hidden">{{ row.purpose }}</div>
                   </td>
                   <td class="hidden py-1 pr-3 wrap-anywhere sm:table-cell">{{ row.purpose }}</td>
-                  <td class="py-1 text-right whitespace-nowrap">{{ formatMoney(row.amount, account?.currency ?? row.currency, locale) }}</td>
+                  <td class="py-1 text-right whitespace-nowrap">{{ formatMoney(row.amount, rowCurrency(row), locale) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -300,14 +340,14 @@ async function submit() {
 
         <div class="grid gap-3 sm:grid-cols-2">
           <UFormField
-            :label="t('import.balance')"
-            :help="t('import.balanceHint')"
-            :error="parsedBalance === null ? t('import.balanceInvalid') : undefined"
+            :label="t(fileBalance ? 'import.balanceFromFile' : 'import.balance')"
+            :help="t(fileBalance ? 'import.balanceFileHint' : 'import.balanceHint')"
+            :error="balanceError"
           >
             <UInput v-model="balance" autocomplete="off" class="w-full" />
           </UFormField>
           <UFormField :label="t('import.balanceDate')">
-            <UInput v-model="balanceDate" type="date" :max="localToday()" class="w-full" />
+            <UInput v-model="balanceDate" type="date" :max="localToday()" :required="fileBalance" class="w-full" />
           </UFormField>
         </div>
 
@@ -322,7 +362,7 @@ async function submit() {
         <ul data-testid="import-result">
           <li>{{ t('import.new', result.new) }}</li>
           <li>{{ t('import.duplicates', result.duplicates) }}</li>
-          <li>{{ t('import.skippedRows', result.skipped) }}</li>
+          <li>{{ t(statement ? 'import.skippedPending' : 'import.skippedRows', result.skipped) }}</li>
         </ul>
         <UButton @click="emit('close')">{{ t('import.done') }}</UButton>
       </div>

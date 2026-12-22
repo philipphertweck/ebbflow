@@ -46,7 +46,7 @@ function closeSync() {
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-3xl font-bold">{{ t('connections.title') }}</h1>
       <div class="flex flex-wrap gap-2">
-        <UButton variant="outline" @click="importing = 'new'">{{ t('connections.importCsv') }}</UButton>
+        <UButton variant="outline" @click="importing = 'new'">{{ t('connections.importFile') }}</UButton>
         <UButton @click="connecting = true">{{ t('connections.connect') }}</UButton>
       </div>
     </div>
@@ -69,7 +69,13 @@ function closeSync() {
           </div>
         </div>
         <div class="flex gap-2">
-          <UButton v-if="c.connector_id === 'csv'" @click="importing = c">{{ t('connections.importFile') }}</UButton>
+          <UButton
+            v-if="c.connector_id === 'csv'"
+            :aria-label="`${t('connections.importFile')}: ${c.label}`"
+            @click="importing = c"
+          >
+            {{ t('connections.importFile') }}
+          </UButton>
           <UButton v-else @click="syncing = c">{{ t('connections.sync') }}</UButton>
           <UButton
             color="error"

@@ -103,9 +103,8 @@
     "deleteText": "Delete the connection “{label}”? All accounts and transactions of this connection will be deleted. This cannot be undone.",
     "deleteBusy": "The connection can't be deleted while a sync is running.",
     "deleteFailed": "The connection could not be deleted.",
-    "importCsv": "Import CSV",
     "importFile": "Import file",
-    "csv": "Filled from CSV files",
+    "csv": "Filled from statement files",
     "noBalance": "Without a balance this account is missing from the overview balance and the forecast. You can enter it when you import."
   },
   "depot": {
@@ -296,9 +295,9 @@
     "dismissed": "Dismissed ({n})"
   },
   "import": {
-    "title": "Import CSV",
+    "title": "Import file",
     "titleFor": "Import a file into “{label}”",
-    "file": "CSV file",
+    "file": "File",
     "label": "Label",
     "kind": "Account type",
     "currency": "Currency",
@@ -307,7 +306,7 @@
     "submit": "Import",
     "done": "Done",
     "failed": "That did not work",
-    "intro": "Upload the CSV file you downloaded from your bank or broker.",
+    "intro": "Upload the file you downloaded from your bank or broker: CSV, camt (XML), MT940 or OFX/QFX.",
     "sameDays": "The file should contain whole days only. Use the same columns for later files of this account, or transactions can appear twice.",
     "amountMode": "The amount is in",
     "oneColumn": "one column",
@@ -352,6 +351,18 @@
     "new": "No new transactions | 1 new transaction | {n} new transactions",
     "duplicates": "No duplicates | 1 existing transaction skipped | {n} existing transactions skipped",
     "skippedRows": "No rows without a transaction | 1 row without a transaction skipped | {n} rows without a transaction skipped",
+    "sameDaysStatement": "The file should contain whole days only. Later files of this account need the same format.",
+    "detected": "Detected format: {format}",
+    "currencyFromFile": "Taken from the file",
+    "entries": "No entries | 1 entry | {n} entries",
+    "skippedPending": "no pending ones skipped | 1 pending one skipped | {n} pending ones skipped",
+    "balanceFromFile": "Balance",
+    "balanceFileHint": "From the file. Correct it if it is wrong.",
+    "balanceRequired": "The file states a balance, which is stored with it. Enter or correct it.",
+    "inTransaction": "Transaction {number}: {message}",
+    "inBalance": "Balance: {message}",
+    "unreadableAs": "The file cannot be read as {format}",
+    "otherFormat": "This account imports {known} files, this file is {found}",
     "message": {
       "missingDate": "Missing date",
       "unreadableDate": "Unreadable date",
@@ -370,7 +381,21 @@
       "noHeader": "No header row with transactions below it found",
       "unknownColumn": "The mapping names a column the file does not have",
       "incomplete": "Choose the date and the amount columns",
-      "unknownAccount": "This account no longer exists"
+      "unknownAccount": "This account no longer exists",
+      "unreadableText": "Unreadable text",
+      "balanceDateRange": "Balance date out of range",
+      "severalAccounts": "The file contains several accounts",
+      "severalCurrencies": "The file contains several currencies",
+      "unreadableCurrency": "Unreadable currency",
+      "unreadableBalance": "Unreadable balance",
+      "tooManyTransactions": "The file has more than 50,000 transactions",
+      "noCamt": "No camt.052 or camt.053 statement found in the file",
+      "noMt940": "No MT940 statement found in the file",
+      "noStatement": "No bank statement found in the file",
+      "statementIncomplete": "The statement is incomplete",
+      "investment": "Investment statements are not supported",
+      "otherIban": "The file belongs to another IBAN than the account",
+      "otherCurrency": "The file is in another currency than the account"
     }
   }
 }

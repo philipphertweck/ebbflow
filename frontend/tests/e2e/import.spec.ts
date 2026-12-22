@@ -32,8 +32,8 @@ const result = (page: Page) => dialog(page).getByTestId('import-result')
 async function openNew(page: Page, name: string, upload: ReturnType<typeof file>) {
   await page.goto('/connections')
   await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: 'Import CSV' }).click()
-  await dialog(page).getByLabel('CSV file').setInputFiles(upload)
+  await page.getByRole('button', { name: 'Import file', exact: true }).click()
+  await dialog(page).getByLabel('File', { exact: true }).setInputFiles(upload)
   await dialog(page).getByLabel('Label').fill(name)
   await dialog(page).getByRole('button', { name: 'Continue' }).click()
 }
@@ -41,8 +41,8 @@ async function openNew(page: Page, name: string, upload: ReturnType<typeof file>
 async function openAgain(page: Page, name: string, upload: ReturnType<typeof file>) {
   await page.goto('/connections')
   await page.waitForLoadState('networkidle')
-  await row(page, name).getByRole('button', { name: 'Import file' }).click()
-  await dialog(page).getByLabel('CSV file').setInputFiles(upload)
+  await row(page, name).getByRole('button', { name: `Import file: ${name}` }).click()
+  await dialog(page).getByLabel('File', { exact: true }).setInputFiles(upload)
   await dialog(page).getByRole('button', { name: 'Continue' }).click()
 }
 
@@ -72,7 +72,7 @@ test('import a German file: preview, new account, categories', async ({ page }) 
   await expect(result(page)).toContainText('No duplicates')
   await dialog(page).getByRole('button', { name: 'Done' }).click()
 
-  await expect(row(page, label)).toContainText('Filled from CSV files')
+  await expect(row(page, label)).toContainText('Filled from statement files')
   await expect(row(page, label)).toContainText('Without a balance')
   await expect(row(page, label).getByRole('button', { name: 'Sync' })).toHaveCount(0)
 
@@ -132,4 +132,101 @@ test('delete removes the CSV accounts', async ({ page }) => {
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(row(page, label)).toHaveCount(0)
   expect(await connectionId(page, label)).toBeUndefined()
+})
+
+// camt, MT940 and OFX: invented data, published example IBAN
+const IBAN = 'DE89370400440532013000'
+const upload = (name: string, text: string) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(text) })
+
+const entry = (day: string, amount: string, side: 'CRDT' | 'DBIT', party: string, status = 'BOOK') =>
+  `<Ntry><Amt Ccy="EUR">${amount}</Amt><CdtDbtInd>${side}</CdtDbtInd><Sts>${status}</Sts>`
+  + `<BookgDt><Dt>2026-06-${day}</Dt></BookgDt><NtryDtls><TxDtls><RltdPties><${side === 'DBIT' ? 'Cdtr' : 'Dbtr'}>`
+  + `<Nm>${party}</Nm></${side === 'DBIT' ? 'Cdtr' : 'Dbtr'}></RltdPties></TxDtls></NtryDtls></Ntry>`
+const camt = '<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">'
+  + `<BkToCstmrStmt><Stmt><Acct><Id><IBAN>${IBAN}</IBAN></Id><Ccy>EUR</Ccy></Acct>`
+  + '<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1500.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>'
+  + '<Dt><Dt>2026-06-30</Dt></Dt></Bal>'
+  + entry('01', '12.34', 'DBIT', 'Demo Shop') + entry('02', '2000.00', 'CRDT', 'Demo Employer')
+  + entry('03', '5.00', 'DBIT', 'Demo Kiosk', 'PDNG') + '</Stmt></BkToCstmrStmt></Document>'
+
+const mt940 = [
+  ':20:STARTUMS', `:25:${IBAN}`, ':28C:1/1', ':60F:C260601EUR0,00',
+  ':61:2606010601D23,45NMSCNONREF', ':86:166?00Booking?20Order 1?32Demo Shop',
+  ':61:2606020602C100,00NMSCNONREF', ':86:166?00Booking?20Refund?32Demo Club',
+  ':62F:C260630EUR876,55', '-', ''
+].join('\r\n')
+
+const ofxTx = (id: string, amount: string, name: string) =>
+  `<STMTTRN>\n<TRNTYPE>OTHER\n<DTPOSTED>20260605\n<TRNAMT>${amount}\n<FITID>${id}\n<NAME>${name}\n</STMTTRN>\n`
+const ofx = 'OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n<OFX>\n<BANKMSGSRSV1>\n<STMTTRNRS>\n<STMTRS>\n<CURDEF>CHF\n'
+  + `<BANKACCTFROM>\n<ACCTID>${IBAN}\n<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n<BANKTRANLIST>\n`
+  + ofxTx('A1', '-7.50', 'Demo Bakery') + ofxTx('A2', '300.00', 'Demo Friend')
+  + '</BANKTRANLIST>\n<LEDGERBAL>\n<BALAMT>-42.10\n<DTASOF>20260630\n</LEDGERBAL>\n'
+  + '</STMTRS>\n</STMTTRNRS>\n</BANKMSGSRSV1>\n</OFX>\n'
+
+const statements = [
+  { format: 'camt', file: upload('auszug.xml', camt), currency: 'EUR', balance: '1,500.00', shown: '€1,500.00', pending: '1 pending one skipped' },
+  { format: 'MT940', file: upload('auszug.sta', mt940), currency: 'EUR', balance: '876.55', shown: '€876.55', pending: 'no pending ones skipped' },
+  { format: 'OFX', file: upload('export.qfx', ofx), currency: 'CHF', balance: '-42.10', shown: '-CHF', pending: 'no pending ones skipped' }
+]
+
+test.describe('statement files', () => {
+  // also after a failure, so that the database stays as it was
+  test.afterAll(async ({ browser }) => {
+    const page = await browser.newPage()
+    for (const { format } of statements) {
+      const id = await connectionId(page, `${format} ${run}`)
+      if (id) await page.request.delete(`/api/connections/${id}`, { data: {} })
+    }
+    await page.close()
+  })
+
+  for (const s of statements) {
+    test(`${s.format}: no column step, balance from the file, re-import gives duplicates`, async ({ page }) => {
+      const name = `${s.format} ${run}`
+      await openNew(page, name, s.file)
+      await expect(dialog(page).getByTestId('import-format')).toHaveText(`Detected format: ${s.format}`)
+      await expect(dialog(page).getByTestId('import-counts')).toHaveText(`2 entries, ${s.pending}`)
+      await expect(dialog(page).getByRole('textbox', { name: 'Currency' })).toHaveValue(s.currency)
+      await expect(dialog(page).getByRole('textbox', { name: 'Currency' })).toBeDisabled()
+      await expect(dialog(page).getByLabel('Booking date')).toHaveCount(0)
+      const balance = dialog(page).getByLabel('Balance', { exact: true })
+      await expect(balance).toHaveValue(s.balance)
+      await expect(dialog(page).getByLabel('Balance date')).toHaveValue('2026-06-30')
+      await balance.fill('')
+      await expect(dialog(page).getByText('The file states a balance')).toBeVisible()
+      await expect(submit(page)).toBeDisabled()
+      await balance.fill(s.balance)
+      await submit(page).click()
+      await expect(result(page)).toContainText('2 new transactions')
+      await dialog(page).getByRole('button', { name: 'Done' }).click()
+
+      await openAgain(page, name, s.file)
+      await submit(page).click()
+      await expect(result(page)).toContainText('No new transactions')
+      await expect(result(page)).toContainText('2 existing transactions skipped')
+
+      const [account] = await accountsOf(page, name)
+      await page.goto('/accounts')
+      await expect(page.getByTestId(`account-${account!.id}`)).toContainText(s.shown)
+      await expect(page.getByTestId(`account-${account!.id}`)).toContainText(s.balance.replace('-', ''))
+    })
+  }
+
+  test('a corrected balance wins; another format and a broken file show why', async ({ page }) => {
+    const name = `camt ${run}`
+    await openAgain(page, name, statements[0]!.file)
+    await dialog(page).getByLabel('Balance', { exact: true }).fill('1,234.56')
+    await submit(page).click()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    const [account] = await accountsOf(page, name)
+    await page.goto('/accounts')
+    await expect(page.getByTestId(`account-${account!.id}`)).toContainText('€1,234.56')
+
+    await openAgain(page, name, statements[1]!.file)
+    await expect(dialog(page).getByText('This account imports camt files, this file is MT940')).toBeVisible()
+
+    await openAgain(page, name, upload('kaputt.xml', camt.slice(0, 300)))
+    await expect(dialog(page).getByText('The file cannot be read as camt')).toBeVisible()
+  })
 })
