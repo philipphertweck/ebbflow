@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
 const route = useRoute()
-const router = useRouter()
 
 const { health } = await useHealth()
 const { data: accounts, error: accountsError } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
@@ -13,14 +12,8 @@ const { data: months, error: monthsError } = await useFetch<OverviewMonthsOut>('
   query: { months: 12 }
 })
 
-// The month lives in the URL; anything outside the loaded months means the current one.
 const list = computed(() => months.value?.months ?? [])
-const index = computed(() => {
-  const i = list.value.findIndex(m => m.month === route.query.month)
-  return i === -1 ? list.value.length - 1 : i
-})
-const month = computed(() => list.value[index.value])
-const select = (value: string) => router.replace({ query: value === list.value.at(-1)?.month ? {} : { month: value } })
+const { index, month, select } = useMonth(list)
 
 const { data: totals, error: totalsError } = await useFetch<OverviewCategoriesOut>('/api/overview/categories', {
   query: computed(() => (month.value ? { month: month.value.month } : {}))
@@ -31,6 +24,11 @@ const { data: forecast } = await useFetch<ForecastOut>('/api/forecast')
 const monthEnd = computed(() => forecast.value && hasCoveredBalance(accounts.value, forecast.value.currency)
   ? { balance: forecast.value.month_ends[0]!.balance, currency: forecast.value.currency }
   : null)
+
+// An extra as well: a failure only hides the block.
+const { data: budgets } = await useFetch<BudgetsOut>('/api/budgets', {
+  query: computed(() => (month.value ? { month: month.value.month } : {}))
+})
 
 const failed = computed(() =>
   accountsError.value || balancesError.value || monthsError.value || totalsError.value)
@@ -71,6 +69,11 @@ function sideItems(side: 'income' | 'expense') {
     }
   })
 }
+const closest = computed(() => closestBudgets(budgets.value?.items ?? []).map(item => ({
+  ...item,
+  name: names.value.get(item.category_id) ?? '',
+  to: { path: '/transactions', query: { category: String(item.category_id), ...monthRange(budgets.value!.month) } }
+})))
 const expenses = computed(() => sideItems('expense'))
 const income = computed(() => sideItems('income'))
 </script>
@@ -125,27 +128,7 @@ const income = computed(() => sideItems('income'))
       </section>
 
       <template v-if="month">
-        <div class="flex items-center justify-between gap-2 pt-4">
-          <UButton
-            color="neutral"
-            variant="outline"
-            :disabled="index <= 0"
-            :aria-label="t('overview.previousMonth')"
-            @click="select(list[index - 1]!.month)"
-          >
-            ←
-          </UButton>
-          <h2 class="text-xl font-semibold" data-testid="month-title">{{ formatMonth(month.month, locale, 'long') }}</h2>
-          <UButton
-            color="neutral"
-            variant="outline"
-            :disabled="index >= list.length - 1"
-            :aria-label="t('overview.nextMonth')"
-            @click="select(list[index + 1]!.month)"
-          >
-            →
-          </UButton>
-        </div>
+        <MonthSwitch class="pt-4" :months="list" :index="index" @select="select" />
 
         <dl class="grid gap-3 sm:grid-cols-3">
           <div v-for="tile in tiles" :key="tile.key" class="rounded-lg border border-default p-4">
@@ -155,6 +138,37 @@ const income = computed(() => sideItems('income'))
             <dd class="text-2xl font-semibold" :data-testid="`tile-${tile.key}`">{{ money(tile.value) }}</dd>
           </div>
         </dl>
+
+        <section v-if="budgets?.items.length" class="space-y-3 rounded-lg border border-default p-4" data-testid="budget-block">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="font-semibold">{{ t('budgets.title') }}</h2>
+            <NuxtLink
+              :to="{ path: '/budgets', query: route.query.month ? { month: month.month } : {} }"
+              class="text-sm text-primary underline"
+            >
+              {{ t('budgets.all') }}
+            </NuxtLink>
+          </div>
+          <BudgetRow
+            :name="t('budgets.total')"
+            :amount="budgets.amount"
+            :spent="budgets.spent"
+            :remaining="budgets.remaining"
+            :currency="budgets.currency"
+          />
+          <ul class="space-y-3 border-t border-default pt-3">
+            <li v-for="row in closest" :key="row.category_id">
+              <BudgetRow
+                :name="row.name"
+                :amount="row.amount"
+                :spent="row.spent"
+                :remaining="row.remaining"
+                :currency="budgets.currency"
+                :to="row.to"
+              />
+            </li>
+          </ul>
+        </section>
 
         <section class="rounded-lg border border-default p-4">
           <MonthBars :months="list" :currency="currency" :selected="month.month" @select="select" />
