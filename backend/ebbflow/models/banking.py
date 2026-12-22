@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -147,3 +148,35 @@ class RecurringDismissal(Base):
     counterparty_key: Mapped[str] = mapped_column(String(255))
     direction: Mapped[str] = mapped_column(String(3))  # in, out
     interval: Mapped[str] = mapped_column(String(16))
+
+
+class Budget(Base):
+    """One monthly amount per expense category, valid for every month."""
+
+    __tablename__ = "budget"
+    __table_args__ = (CheckConstraint("amount > 0", name="amount_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("category.id", ondelete="CASCADE"), unique=True
+    )
+    amount: Mapped[Decimal] = mapped_column(Money)
+
+
+class SavingsGoal(Base):
+    __tablename__ = "savings_goal"
+    __table_args__ = (
+        CheckConstraint("target > 0", name="target_positive"),
+        CheckConstraint("saved >= 0", name="saved_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    target: Mapped[Decimal] = mapped_column(Money)
+    target_date: Mapped[date | None] = mapped_column(Date)
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("account.id", ondelete="SET NULL"), unique=True
+    )
+    saved: Mapped[Decimal | None] = mapped_column(Money)  # only used without an account
+    currency: Mapped[str] = mapped_column(String(3))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

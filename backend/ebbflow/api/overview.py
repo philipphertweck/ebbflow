@@ -17,6 +17,7 @@ from ebbflow.models.banking import Account
 router = APIRouter(prefix="/overview")
 SessionDep = Annotated[Session, Depends(get_session)]
 Today = Annotated[date, Depends(get_today)]
+MonthQuery = Annotated[str | None, Query(pattern=r"^[1-9]\d{3}-(0[1-9]|1[0-2])$")]
 
 
 def get_scope(session: SessionDep, account_id: int | None = None) -> overview.Scope:
@@ -50,7 +51,7 @@ def get_categories(
     session: SessionDep,
     scope: ScopeDep,
     today: Today,
-    month: Annotated[str | None, Query(pattern=r"^[1-9]\d{3}-(0[1-9]|1[0-2])$")] = None,
+    month: MonthQuery = None,
 ) -> OverviewCategoriesOut:
     day = today if month is None else date.fromisoformat(f"{month}-01")
     rows = overview.category_totals(session, scope.account_ids, day)

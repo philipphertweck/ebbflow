@@ -334,3 +334,61 @@ class ImportOut(BaseModel):
     new: int
     duplicates: int
     skipped: int
+
+
+PositiveAmount = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
+
+
+class BudgetIn(BaseModel):
+    amount: PositiveAmount
+
+
+class BudgetOut(BaseModel):
+    category_id: int
+    amount: Decimal
+
+
+class BudgetStatusOut(BudgetOut):
+    spent: Decimal  # negative when refunds outweigh the expenses
+    remaining: Decimal  # negative when over budget
+
+
+class BudgetsOut(OverviewOut):
+    month: str  # YYYY-MM
+    items: list[BudgetStatusOut]
+    amount: Decimal
+    spent: Decimal
+    remaining: Decimal
+
+
+class GoalIn(BaseModel):
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]*$"
+        ),
+    ]
+    target: PositiveAmount
+    target_date: date | None = None
+    account_id: int | None = None
+    saved: Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)] | None = None
+
+    @model_validator(mode="after")
+    def one_source(self) -> "GoalIn":
+        if (self.account_id is None) == (self.saved is None):
+            raise ValueError("Give either account_id or saved")
+        return self
+
+
+class GoalOut(BaseModel):
+    id: int
+    name: str
+    target: Decimal
+    target_date: date | None
+    account_id: int | None
+    account_name: str | None
+    currency: str
+    saved: Decimal | None  # null: no linked balance and nothing entered
+    percent: int | None
+    per_month: Decimal | None
+    state: Literal["reached", "overdue", "open", "unknown"]

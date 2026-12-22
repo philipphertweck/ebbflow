@@ -79,3 +79,19 @@ def test_trade_republic_migration_downgrades(
         command.upgrade(cfg, "head")
         get_engine().dispose()
     assert inspect(migrated_engine).has_table("position")
+
+
+def test_budgets_goals_migration_downgrades(
+    migrated_engine: Engine, test_database_url: str
+) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0006")
+        assert not inspect(migrated_engine).has_table("budget")
+        assert not inspect(migrated_engine).has_table("savings_goal")
+    finally:
+        command.upgrade(cfg, "head")
+        get_engine().dispose()
+    assert inspect(migrated_engine).has_table("budget")
+    assert inspect(migrated_engine).has_table("savings_goal")

@@ -12,10 +12,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from ebbflow.api import (
     accounts,
     auth,
+    budgets,
     categories,
     connections,
     connectors,
     forecast,
+    goals,
     health,
     imports,
     overview,
@@ -119,6 +121,8 @@ def create_app() -> FastAPI:
         forecast,
         imports,
         positions,
+        budgets,
+        goals,
     ):
         app.include_router(module.router, prefix="/api")
     return app
