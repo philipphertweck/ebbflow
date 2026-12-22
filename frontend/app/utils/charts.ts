@@ -59,3 +59,12 @@ export function shares(totals: number[]): (number | null)[] {
   const sum = totals.reduce((s, v) => s + Math.max(0, v), 0)
   return totals.map(v => v > 0 ? v / sum : null)
 }
+
+// The stored values of a depot from the first stored day on. Empty unless there are two different
+// stored days: the first is `from`, the last the day of the last sync.
+export function depotCurve<T extends { date: string }>(points: T[], from: string | null, syncedAt: string): T[] {
+  // shortcut: the sync day in UTC, as the backend dates its snapshots; a server far from UTC can
+  // hide a two-day curve, until the API names the stored days.
+  if (!from || from >= new Date(syncedAt).toISOString().slice(0, 10)) return []
+  return points.filter(p => p.date >= from)
+}

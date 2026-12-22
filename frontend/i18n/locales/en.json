@@ -123,7 +123,9 @@
     "price": "Price",
     "value": "Value",
     "noPrice": "No price",
-    "incomplete": "Incomplete: 1 position has no price. | Incomplete: {n} positions have no price."
+    "incomplete": "Incomplete: 1 position has no price. | Incomplete: {n} positions have no price.",
+    "history": "Value over time",
+    "historyChart": "Value of {name} over time"
   },
   "connect": {
     "tradeRepublicNote": "You confirm every login in the Trade Republic app. Your PIN is asked for on every sync and never stored. The interface is unofficial and can stop working at any time.",
@@ -469,5 +471,22 @@
       "overdue": "Date has passed",
       "unknown": "Saved amount unknown"
     }
+  },
+  "capital": {
+    "title": "Capital income",
+    "year": "Year",
+    "failed": "Could not load the capital income",
+    "received": "Received",
+    "tax": "Tax withheld",
+    "taxShort": "Tax",
+    "beforeTax": "Before tax",
+    "otherTax": "Tax on other transactions",
+    "payer": "From",
+    "total": "Total",
+    "noName": "No name",
+    "unknownIncome": "1 income transaction has no tax information. | {n} income transactions have no tax information.",
+    "unknownSales": "1 sale has no tax information. | {n} sales have no tax information.",
+    "empty": "There is no capital income for {year}.",
+    "hint": "Your bank's yearly tax certificate is what counts."
   }
 }

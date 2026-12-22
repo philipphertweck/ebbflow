@@ -22,7 +22,10 @@ const asOf = (d: DepotOut) => formatDateTime(d.positions[0]!.as_of, locale.value
 
 <template>
   <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('depot.title') }}</h1>
+    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="text-3xl font-bold">{{ t('depot.title') }}</h1>
+      <NuxtLink to="/capital-income" class="text-sm text-primary underline">{{ t('capital.title') }}</NuxtLink>
+    </div>
     <UAlert v-if="error" color="error" :title="t('depot.failed')" />
     <p v-else-if="!depots.length" class="text-muted">
       {{ t('depot.empty') }}
@@ -45,6 +48,7 @@ const asOf = (d: DepotOut) => formatDateTime(d.positions[0]!.as_of, locale.value
           </div>
         </dl>
         <p v-if="d.value === null" class="mb-3 text-sm text-warning">{{ t('depot.incomplete', missing(d)) }}</p>
+        <DepotHistory :account-id="d.account_id" :name="d.name" :synced-at="d.positions[0]!.as_of" />
 
         <table class="hidden w-full text-sm md:table">
           <thead class="text-muted">

@@ -123,7 +123,9 @@
     "price": "Kurs",
     "value": "Wert",
     "noPrice": "Kein Kurs",
-    "incomplete": "Unvollständig: Bei 1 Position fehlt der Kurs. | Unvollständig: Bei {n} Positionen fehlt der Kurs."
+    "incomplete": "Unvollständig: Bei 1 Position fehlt der Kurs. | Unvollständig: Bei {n} Positionen fehlt der Kurs.",
+    "history": "Wertverlauf",
+    "historyChart": "Wert von {name} im Zeitverlauf"
   },
   "connect": {
     "tradeRepublicNote": "Du bestätigst jede Anmeldung in der Trade-Republic-App. Deine PIN wird bei jeder Synchronisierung abgefragt und nicht gespeichert. Die Schnittstelle ist inoffiziell und kann jederzeit ausfallen.",
@@ -469,5 +471,22 @@
       "overdue": "Termin verstrichen",
       "unknown": "Gesparter Betrag unbekannt"
     }
+  },
+  "capital": {
+    "title": "Kapitalerträge",
+    "year": "Jahr",
+    "failed": "Die Kapitalerträge konnten nicht geladen werden",
+    "received": "Erhalten",
+    "tax": "Einbehaltene Steuer",
+    "taxShort": "Steuer",
+    "beforeTax": "Vor Steuern",
+    "otherTax": "Steuer auf andere Buchungen",
+    "payer": "Von",
+    "total": "Summe",
+    "noName": "Ohne Namen",
+    "unknownIncome": "Bei 1 Einnahme fehlt die Steuerangabe. | Bei {n} Einnahmen fehlt die Steuerangabe.",
+    "unknownSales": "Bei 1 Verkauf fehlt die Steuerangabe. | Bei {n} Verkäufen fehlt die Steuerangabe.",
+    "empty": "Für {year} gibt es keine Kapitalerträge.",
+    "hint": "Maßgeblich ist die Jahressteuerbescheinigung deiner Bank."
   }
 }

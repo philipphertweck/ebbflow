@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  areaPath, barPercent, linePath, monthEnds, monthTicks, nearestIndex, niceTicks, shares, xPercent
+  areaPath, barPercent, depotCurve, linePath, monthEnds, monthTicks, nearestIndex, niceTicks, shares, xPercent
 } from '~/utils/charts'
 import { formatAxis } from '~/utils/money'
 import { formatMonth, monthRange } from '~/utils/months'
@@ -58,4 +58,20 @@ describe('months', () => {
     expect(formatMonth('2026-03-15', 'en', 'long', false)).toBe('March')
   })
   it('formats short axis amounts', () => expect(formatAxis(2500, 'EUR', 'en')).toMatch(/^€2\.5k$/i))
+})
+
+describe('depotCurve', () => {
+  const points = ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'].map(date => ({ date }))
+  const dates = (from: string | null, syncedAt: string) => depotCurve(points, from, syncedAt).map(p => p.date)
+
+  it('starts at the first stored day', () => expect(dates('2026-12-21', '2026-12-22T10:00:00Z'))
+    .toEqual(['2026-12-21', '2026-12-22']))
+  it('keeps a curve that was last synced a while ago', () => expect(dates('2026-12-19', '2026-12-20T10:00:00Z'))
+    .toHaveLength(4))
+  it('invents nothing from a single stored day', () => {
+    expect(dates('2026-12-22', '2026-12-22T10:00:00Z')).toEqual([])
+    expect(dates('2026-12-20', '2026-12-20T10:00:00Z')).toEqual([])
+    expect(dates('2026-12-20', '2026-12-21T00:30:00+01:00')).toEqual([])
+    expect(dates(null, '2026-12-22T10:00:00Z')).toEqual([])
+  })
 })

@@ -77,6 +77,55 @@ test('an empty portfolio points to the connections', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Go to Connections' })).toHaveAttribute('href', '/connections')
 })
 
+const mockDepot = {
+  account_id: 1, name: 'Mock depot', value: '120.00', cost: '100.00', gain: '20.00', gain_percent: '20.00',
+  positions: [{
+    account_id: 1, isin: 'XF0000000009', name: 'Mock AG', quantity: '1', average_price: '100', price: '120',
+    value: '120.00', cost: '100.00', gain: '20.00', gain_percent: '20.00', as_of: '2026-12-22T10:00:00Z'
+  }]
+}
+const day = (ago: number) => new Date(Date.UTC(2026, 11, 22) - ago * 86_400_000).toISOString().slice(0, 10)
+const history = (from: string) => ({
+  json: {
+    currency: 'EUR', other_currencies: [], complete_from: from,
+    points: Array.from({ length: 365 }, (_, i) => ({ date: day(364 - i), balance: `${1000 + i}.00` }))
+  }
+})
+
+test('the value curve starts at the first stored day and can show 3 months', async ({ page }) => {
+  await page.route('**/api/overview/balances*', (route) => {
+    expect(new URL(route.request().url()).searchParams.get('account_id')).toBe('1')
+    return route.fulfill(history(day(200)))
+  })
+  await openMocked(page, [mockDepot])
+  const chart = page.getByTestId('depot-1').getByRole('group', { name: 'Value of Mock depot over time' })
+  await chart.focus()
+  await page.keyboard.press('End')
+  await expect(page.getByTestId('balance-tooltip')).toContainText('€1,364.00')
+  await page.keyboard.press('Home')
+  await expect(page.getByTestId('balance-tooltip')).toContainText('€1,164.00')
+
+  await page.getByRole('button', { name: '3 months' }).click()
+  await expect(page.getByRole('button', { name: '3 months' })).toHaveAttribute('aria-pressed', 'true')
+  await chart.focus()
+  await page.keyboard.press('Home')
+  await expect(page.getByTestId('balance-tooltip')).toContainText('€1,273.00')
+})
+
+for (const [title, answer] of [
+  ['with a single stored day', history(day(0))],
+  ['when the history cannot be loaded', { status: 500, json: {} }]
+] as const) {
+  test(`no value curve ${title}`, async ({ page }) => {
+    await page.route('**/api/overview/balances*', route => route.fulfill(answer))
+    await openMocked(page, [mockDepot])
+    await expect(page.getByTestId('depot-1').getByTestId('depot-total')).toHaveText('€120.00')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByTestId('depot-history')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+}
+
 // Only the form: starting a sync would contact Trade Republic.
 test('Trade Republic can be chosen in the connect dialog', async ({ page }) => {
   await open(page, '/connections')
