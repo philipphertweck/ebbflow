@@ -26,6 +26,7 @@ const count = computed(() => accounts.value.filter(a => a.currency === props.cur
     v-else
     :title="t('dashboard.block.net_worth')"
     :failed="!!error"
+    :keys="['dash-balances']"
     :text="balances ? t('overview.noBalance') : undefined"
     :link="balances ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

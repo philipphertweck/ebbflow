@@ -20,6 +20,7 @@ const rows = computed(() => forecast.value
     v-else
     :title="t('dashboard.block.upcoming')"
     :failed="!!(forecastError || accountsError)"
+    :keys="['dash-forecast', 'dash-accounts']"
     :text="forecast ? t('forecast.noUpcoming') : undefined"
     :link="forecast ? { to: '/contracts', text: t('forecast.contracts') } : undefined"
   />

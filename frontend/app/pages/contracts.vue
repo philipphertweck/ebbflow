@@ -20,7 +20,7 @@ const items = computed(() => recurring.value?.items ?? [])
 const dismissed = computed(() => items.value.filter(i => i.dismissed))
 const money = (amount: string) => formatMoney(amount, items.value[0]?.currency ?? 'EUR', locale.value)
 const totals = computed(() => [
-  { key: 'expenses', label: t('contracts.totalExpenses'), value: monthlyTotal(items.value, 'out'), tone: 'orange', icon: 'i-lucide-repeat' },
+  { key: 'expenses', label: t('contracts.totalExpenses'), value: negate(monthlyTotal(items.value, 'out')), tone: 'orange', icon: 'i-lucide-repeat' },
   { key: 'income', label: t('contracts.totalIncome'), value: monthlyTotal(items.value, 'in'), tone: 'green', icon: 'i-lucide-wallet' }
 ] as const)
 const sections = computed(() => [

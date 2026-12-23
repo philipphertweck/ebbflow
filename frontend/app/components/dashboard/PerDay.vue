@@ -39,6 +39,7 @@ const tile = computed(() => {
     v-else
     :title="t('dashboard.block.per_day')"
     :failed="!!error"
+    :keys="['dash-forecast', 'dash-accounts']"
     :text="forecast ? t('overview.noBalance') : undefined"
     :link="forecast ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

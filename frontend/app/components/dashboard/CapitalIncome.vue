@@ -30,6 +30,7 @@ const note = computed(() => data.value
     v-else
     :title="t('capital.title')"
     :failed="!!error"
+    :keys="['dash-capital-income']"
     :text="data ? t('capital.empty', { year: data.year }) : undefined"
     :link="data ? { to: '/capital-income', text: t('capital.title') } : undefined"
   />

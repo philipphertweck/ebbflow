@@ -8,8 +8,8 @@ describe('formatMoney', () => {
   it('formats euros in German', () => expect(nb(formatMoney('1234.56', 'EUR', 'de'))).toBe('1.234,56 €'))
   it('formats euros in English', () => expect(formatMoney('1234.56', 'EUR', 'en')).toBe('€1,234.56'))
   it('keeps the minus in both', () => {
-    expect(nb(formatMoney('-23.40', 'EUR', 'de'))).toBe('-23,40 €')
-    expect(formatMoney('-23.40', 'EUR', 'en')).toBe('-€23.40')
+    expect(nb(formatMoney('-23.40', 'EUR', 'de'))).toBe('−23,40 €')
+    expect(formatMoney('-23.40', 'EUR', 'en')).toBe('−€23.40')
   })
 })
 
@@ -35,12 +35,12 @@ describe('depot numbers', () => {
   })
   it('signs gains and losses, not zero', () => {
     expect(nb(formatGain('12.30', 'EUR', 'de'))).toBe('+12,30 €')
-    expect(formatGain('-349.80', 'EUR', 'en')).toBe('-€349.80')
+    expect(formatGain('-349.80', 'EUR', 'en')).toBe('−€349.80')
     expect(formatGain('0.00', 'EUR', 'en')).toBe('€0.00')
   })
   it('takes percent as sent', () => {
     expect(nb(formatPercent('18.32', 'de'))).toBe('+18,32 %')
-    expect(formatPercent('-28.10', 'en')).toBe('-28.10%')
+    expect(formatPercent('-28.10', 'en')).toBe('−28.10%')
   })
   it('shows date and time in German time', () => {
     expect(formatDateTime('2026-12-22T23:30:00Z', 'de')).toContain('23.12.2026')

@@ -16,7 +16,7 @@ type Budget = { category_id: number, spent: string }
 type Goal = { id: number, name: string }
 
 const euro = (amount: string | number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const get = async (page: Page, url: string) => (await page.request.get(url)).json()
 const remove = (page: Page, url: string) => page.request.delete(url, { data: {} })
 const open = async (page: Page, url: string) => {

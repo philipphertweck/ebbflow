@@ -26,6 +26,7 @@ const money = (amount: string) => formatMoney(amount, props.currency, locale.val
     v-else
     :title="t('dashboard.block.spent')"
     :failed="!!error"
+    :keys="['dash-months']"
     :text="months ? t('transactions.empty') : undefined"
     :link="months ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

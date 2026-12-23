@@ -68,6 +68,7 @@ test('every block shows data or says what is missing, each request made once', a
   await expect(page.getByTestId('recent-list').getByRole('listitem')).toHaveCount(5)
   const { total } = await (await page.request.get('/api/transactions?uncategorized=true&limit=1')).json()
   await expect(page.getByTestId('tile-uncategorized')).toContainText(total.toLocaleString('en-GB'))
+  await expect(page.getByTestId('block-categories').getByTestId('category-icon').first()).toBeVisible()
   await page.getByTestId('tile-uncategorized').click()
   await expect(page).toHaveURL('/transactions?category=none')
   expect(logs.filter(l => l.includes('Hydration'))).toEqual([])
@@ -187,18 +188,71 @@ test('a failed save keeps the edit mode and says so; leaving discards', async ({
   await expect(button(page, 'Customize')).toBeVisible()
 })
 
-test('a failing block says so in its own field', async ({ page }) => {
+test('a failing block says so in its own field and can try again', async ({ page }) => {
   await put(page, [{ type: 'goals', width: 's' }, { type: 'net_worth', width: 's' }])
-  await page.route('**/api/goals', route => route.fulfill({ status: 500, json: {} }))
+  let fails = true
+  await page.route('**/api/goals', route => fails ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: [] }))
   await page.goto('/categories')
   await page.waitForLoadState('networkidle')
   await page.getByRole('link', { name: 'Overview', exact: true }).click()
   await expect(page.getByTestId('block-goals')).toContainText('Could not be loaded.')
   await expect(page.getByTestId('balance-total')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  fails = false
+  await page.getByTestId('block-goals').getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByTestId('block-goals')).toContainText('No savings goals yet.')
 })
 
-const euro = (amount: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(amount)
+test('a narrow goals block shows the goal that is due first and counts the others', async ({ page }) => {
+  const goal = (id: number, name: string, target_date: string | null) =>
+    ({ id, name, target_date, currency: 'EUR', target: '2400.00', saved: '900.00', percent: 37, state: 'open', account_name: null })
+  await put(page, [{ type: 'goals', width: 's' }])
+  await page.route('**/api/goals', route => route.fulfill({
+    json: [goal(1, 'Someday', null), goal(2, 'Later', '2031-01-01'), goal(3, 'Sooner', '2030-01-01')]
+  }))
+  await page.goto('/categories')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('link', { name: 'Overview', exact: true }).click()
+  const block = page.getByTestId('block-goals')
+  await expect(block).toContainText(/Sooner\s*€900.00\s*of €2,400.00 saved and 2 more goals/)
+  await expect(block.getByRole('progressbar')).toHaveCount(0)
+})
+
+test('a row of blocks starts at one height while editing; on the phone Done stays in reach', async ({ page }) => {
+  await put(page, DEFAULT_BLOCKS)
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await open(page)
+  await button(page, 'Customize').click()
+  const top = async (type: string) =>
+    (await page.getByTestId(`block-${type}`).locator(':scope > :last-child').boundingBox())!.y
+  expect(await top('per_day')).toBe(await top('month_end'))
+  expect(await top('net_worth')).toBe(await top('month_end'))
+
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.mouse.wheel(0, 1500)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+  const bar = (await page.getByRole('navigation').last().boundingBox())!
+  for (const name of ['Done', 'Cancel']) {
+    await expect(button(page, name)).toBeInViewport({ ratio: 1 })
+    const box = (await button(page, name).boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y)
+  }
+  await button(page, 'Cancel').click()
+})
+
+test('text links in blocks can be tapped 20px off their middle on the phone', async ({ page }) => {
+  await put(page, [{ type: 'recent', width: 'm' }])
+  await page.setViewportSize({ width: 375, height: 740 })
+  await open(page)
+  const link = page.getByTestId('block-recent').getByRole('link', { name: 'Transactions' })
+  const box = (await link.boundingBox())!
+  for (const off of [-20, 20]) {
+    expect(await link.evaluate((a, [x, y]) => a === document.elementFromPoint(x!, y!),
+      [box.x + box.width / 2, box.y + box.height / 2 + off])).toBe(true)
+  }
+})
+
+const euro = (amount: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(amount).replace('-', '−')
 const get = async (page: Page, url: string) => (await page.request.get(url)).json()
 const cents = (amount: string) => Math.round(Number(amount) * 100)
 

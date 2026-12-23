@@ -20,7 +20,7 @@ type Total = { category_id: number | null, side: string, total: string, count: n
 const get = async (page: Page, url: string) => (await page.request.get(url)).json()
 const cents = (amount: string) => Math.round(Number(amount) * 100)
 const euro = (amount: string) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 
 let giro: number
 let tx: Tx // an expense of the previous month
@@ -236,7 +236,7 @@ test('phone: search and "Filter" only, the rest in a sheet; category and amount 
   await expect(page.getByRole('combobox')).toHaveCount(0)
   const first = page.getByTestId('tx-row').first()
   await expect(first.getByRole('button', { name: /^Category for / })).toBeInViewport()
-  await expect(first.getByText(/[+-]€/)).toBeInViewport()
+  await expect(first.getByText(/[+−]€/)).toBeInViewport()
   await moreFilters(page).click()
   const accounts: { id: number, name: string }[] = await get(page, '/api/accounts')
   await page.getByRole('combobox', { name: 'Filter by account' }).click()

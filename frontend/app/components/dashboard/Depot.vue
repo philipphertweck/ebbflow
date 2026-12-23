@@ -29,6 +29,7 @@ const tile = computed(() => {
     v-else
     :title="t('depot.title')"
     :failed="!!error"
+    :keys="['dash-positions']"
     :text="data ? t('dashboard.noDepot') : undefined"
     :link="data ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

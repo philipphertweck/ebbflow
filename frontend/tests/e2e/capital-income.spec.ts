@@ -14,7 +14,7 @@ type Sums = { received: string, tax: string, before_tax: string | null }
 type Out = { year: number, years: number[], accounts: (Sums & { account_id: number, payers: (Sums & { name: string })[] })[] } & Sums
 
 const euro = (amount: string | null) =>
-  amount === null ? '–' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  amount === null ? '–' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const api = async (page: Page, year?: number): Promise<Out> =>
   (await page.request.get(`/api/capital-income${year ? `?year=${year}` : ''}`)).json()
 const open = async (page: Page, url: string) => {

@@ -39,8 +39,9 @@ const chart = computed(() => {
 </script>
 
 <template>
-  <Block v-if="chart" :title="t('dashboard.block.balance_ahead')">
+  <Block v-if="chart" class="flex flex-col" :title="t('dashboard.block.balance_ahead')">
     <BalanceChart
+      class="flex-1 pt-4"
       :points="chart.points"
       :currency="forecast!.currency"
       :label="t('dashboard.block.balance_ahead')"
@@ -58,6 +59,7 @@ const chart = computed(() => {
     v-else
     :title="t('dashboard.block.balance_ahead')"
     :failed="!!(pastError || forecastError)"
+    :keys="['dash-balances-covered', 'dash-forecast']"
     :text="forecast && !known ? t('overview.noBalance') : undefined"
     :link="forecast && !known ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

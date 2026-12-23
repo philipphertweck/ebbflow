@@ -12,11 +12,11 @@ const marked = computed(() => signalRow(props.rows))
     <table class="w-full table-fixed text-left">
       <thead class="text-sm text-muted">
         <tr class="h-8">
-          <th scope="col" class="w-[82px] pl-4 font-normal sm:w-[98px] sm:pl-[22px]">{{ t('transactions.date') }}</th>
+          <th scope="col" class="w-[82px] pl-4 font-normal sm:pl-[22px] @xl:w-[80px]">{{ t('transactions.date') }}</th>
           <th scope="col" class="font-normal">{{ t('board.name') }}</th>
-          <th scope="col" class="hidden w-[124px] font-normal @xl:table-cell">{{ t('transactions.account') }}</th>
-          <th scope="col" class="w-[126px] text-right font-normal @max-xl:pr-4 sm:@max-xl:pr-[22px]">{{ t('transactions.amount') }}</th>
-          <th scope="col" class="hidden w-[140px] pr-[22px] text-right font-normal @xl:table-cell">{{ t('board.after') }}</th>
+          <th scope="col" class="hidden w-[112px] font-normal @xl:table-cell">{{ t('transactions.account') }}</th>
+          <th scope="col" class="w-[126px] text-right font-normal @max-xl:pr-4 sm:@max-xl:pr-[22px] @xl:w-[112px]">{{ t('transactions.amount') }}</th>
+          <th scope="col" class="hidden w-[118px] pr-[22px] text-right font-normal @xl:table-cell">{{ t('board.after') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -32,7 +32,7 @@ const marked = computed(() => signalRow(props.rows))
           <td class="py-1 pr-2 font-semibold wrap-anywhere">
             {{ row.name }}<span v-if="i === marked" class="sr-only">, {{ t('board.nextIncome') }}</span>
           </td>
-          <td class="hidden truncate @xl:table-cell" :class="{ 'text-muted': i !== marked }">{{ row.account }}</td>
+          <td class="hidden truncate pr-2 @xl:table-cell" :title="row.account" :class="{ 'text-muted': i !== marked }">{{ row.account }}</td>
           <td class="text-right font-bold whitespace-nowrap @max-xl:pr-4 sm:@max-xl:pr-[22px]">
             {{ formatGain(row.amount, currency, locale) }}
           </td>

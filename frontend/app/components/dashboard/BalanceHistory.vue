@@ -16,21 +16,23 @@ const estimatedUntil = computed(() => {
 </script>
 
 <template>
-  <Block v-if="balances?.complete_from" :title="t('dashboard.block.balance_history')">
-    <div class="mb-3 flex flex-wrap gap-1">
-      <UButton
-        v-for="p in PERIODS"
-        :key="p.days"
-        size="sm"
-        color="neutral"
-        :variant="days === p.days ? 'solid' : 'ghost'"
-        :aria-pressed="days === p.days"
-        @click="days = p.days"
-      >
-        {{ t(p.label) }}
-      </UButton>
-    </div>
-    <BalanceChart :points="points" :currency="balances.currency" :label="t('overview.balanceChart')" />
+  <Block v-if="balances?.complete_from" class="flex flex-col" :title="t('dashboard.block.balance_history')">
+    <template #actions>
+      <div class="flex shrink-0 gap-1">
+        <UButton
+          v-for="p in PERIODS"
+          :key="p.days"
+          size="sm"
+          color="neutral"
+          :variant="days === p.days ? 'solid' : 'ghost'"
+          :aria-pressed="days === p.days"
+          @click="days = p.days"
+        >
+          {{ t(p.label) }}
+        </UButton>
+      </div>
+    </template>
+    <BalanceChart class="flex-1" :points="points" :currency="balances.currency" :label="t('overview.balanceChart')" />
     <p v-if="estimatedUntil" class="mt-2 text-sm text-muted">
       {{ t('overview.estimated', { date: formatBalanceDate(estimatedUntil, locale) }) }}
     </p>
@@ -39,6 +41,7 @@ const estimatedUntil = computed(() => {
     v-else
     :title="t('dashboard.block.balance_history')"
     :failed="!!error"
+    :keys="['dash-balances']"
     :text="balances ? t('overview.noBalance') : undefined"
     :link="balances ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

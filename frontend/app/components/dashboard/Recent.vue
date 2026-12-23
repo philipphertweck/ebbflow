@@ -24,6 +24,7 @@ const { data, error } = useFetch<TransactionPage>('/api/transactions', { key: 'd
     v-else
     :title="t('dashboard.block.recent')"
     :failed="!!error"
+    :keys="['dash-recent']"
     :text="data ? t('transactions.empty') : undefined"
     :link="data ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

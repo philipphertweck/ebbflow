@@ -12,7 +12,7 @@ type Month = { month: string, income: string, expenses: string, net: string }
 type Total = { category_id: number | null, side: string, total: string, count: number }
 
 const euro = (amount: string | number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const get = async (page: Page, url: string) => (await page.request.get(url)).json()
 
 // Totals are global (other demo connections may exist), so expectations come from the API.

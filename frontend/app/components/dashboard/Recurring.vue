@@ -41,6 +41,7 @@ const total = computed(() => formatMoney(negate(sumMoney(items.value.map(i => i.
     v-else
     :title="t(`dashboard.block.${type}`)"
     :failed="failed"
+    :keys="['dash-recurring', 'dash-categories']"
     :text="recurring ? t(`dashboard.none.${type}`) : undefined"
     :link="recurring ? { to: '/contracts', text: t('forecast.contracts') } : undefined"
   />

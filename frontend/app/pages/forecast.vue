@@ -35,7 +35,7 @@ const tiles = computed(() => forecast.value
 const lowest = computed(() => {
   const low = lowestPoint(forecast.value?.points ?? [])
   return low && {
-    mark: { date: low.date, label: `${formatDayMonth(low.date, locale.value)} ${money(low.balance)}` },
+    mark: { date: low.date, label: `${formatDayMonth(low.date, locale.value)} ${money(low.balance)}`, below: true },
     text: t('forecast.lowest', { amount: money(low.balance), date: formatBalanceDate(low.date, locale.value) })
   }
 })
@@ -79,6 +79,7 @@ const covered = computed(() => coveredAccounts(accounts.value, currency.value)
 
       <Block :title="t('forecast.chart')">
         <BalanceChart
+          class="pt-4"
           :points="forecast.points"
           :currency="currency"
           :label="t('forecast.chart')"

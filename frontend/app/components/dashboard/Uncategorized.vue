@@ -21,5 +21,5 @@ const { data, error } = useFetch<TransactionPage>('/api/transactions', {
     :to="{ path: '/transactions', query: { category: 'none' } }"
     data-testid="tile-uncategorized"
   />
-  <DashboardEmpty v-else :title="t('dashboard.block.uncategorized')" :failed="!!error" />
+  <DashboardEmpty v-else :title="t('dashboard.block.uncategorized')" :failed="!!error" :keys="['dash-uncategorized']" />
 </template>

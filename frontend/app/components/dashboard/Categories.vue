@@ -4,7 +4,7 @@ import type { BlockProps } from '~/utils/dashboard'
 import DashboardEmpty from './Empty.vue'
 
 // The largest ones are in sight; the rest and the income are one click away.
-const SHOWN = 8
+const SHOWN = 6
 const props = defineProps<BlockProps>()
 const { t, locale } = useI18n()
 const { data: categories, error: categoriesError } = useDashCategories()
@@ -22,7 +22,7 @@ function sideItems(side: 'income' | 'expense') {
     const category = i.category_id === null ? null : byId.value.get(i.category_id) ?? null
     return {
       key,
-      name: category ? categoryName(t, category) : t('transactions.uncategorized'),
+      category,
       color: categoryColor(category),
       total: i.total,
       to: { path: '/transactions', query: { category: key, ...range } }
@@ -58,6 +58,7 @@ const more = computed(() => expenses.value.length > SHOWN || income.value.length
     v-else
     :title="t('dashboard.block.categories')"
     :failed="failed"
+    :keys="['dash-categories', `dash-totals-${month ?? ''}`]"
     :text="totals || !month ? t('overview.noExpenses') : undefined"
     :link="totals || !month ? { to: '/transactions', text: t('dashboard.toTransactions') } : undefined"
   />

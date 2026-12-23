@@ -58,7 +58,7 @@ test('import a German file: preview, new account, categories', async ({ page }) 
   await expect(preview).toContainText('REWE Markt Göttingen')
   await expect(preview).toContainText('Brötchen für Jürgen')
   await expect(preview).toContainText('02/11/2026')
-  await expect(preview).toContainText('-€1,234.56')
+  await expect(preview).toContainText('−€1,234.56')
   await expect(dialog(page).getByTestId('import-counts')).toHaveText('2 rows, none skipped')
 
   // A second purpose column: remembered for the next file of this account.
@@ -167,7 +167,7 @@ const ofx = 'OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n<OFX>\n<BANKMSGSRSV1>\n
 const statements = [
   { format: 'camt', file: upload('auszug.xml', camt), currency: 'EUR', balance: '1,500.00', shown: '€1,500.00', pending: '1 pending one skipped' },
   { format: 'MT940', file: upload('auszug.sta', mt940), currency: 'EUR', balance: '876.55', shown: '€876.55', pending: 'no pending ones skipped' },
-  { format: 'OFX', file: upload('export.qfx', ofx), currency: 'CHF', balance: '-42.10', shown: '-CHF', pending: 'no pending ones skipped' }
+  { format: 'OFX', file: upload('export.qfx', ofx), currency: 'CHF', balance: '-42.10', shown: '−CHF', pending: 'no pending ones skipped' }
 ]
 
 test.describe('statement files', () => {

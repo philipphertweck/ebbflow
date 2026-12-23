@@ -47,7 +47,7 @@ function dragStart(event: DragEvent) {
       <span
         aria-hidden="true"
         draggable="true"
-        class="flex size-[42px] cursor-grab items-center justify-center pointer-coarse:hidden"
+        class="flex h-[42px] w-6 cursor-grab items-center justify-center pointer-coarse:hidden"
         data-testid="drag-handle"
         @dragstart="dragStart"
       >
@@ -79,18 +79,21 @@ function dragStart(event: DragEvent) {
         variant="outline"
         square
         icon="i-lucide-x"
+        class="ml-auto"
         :aria-label="t('dashboard.remove', { name })"
         data-remove
         @click="emit('remove')"
       />
-      <!-- Last, so that it takes a line of its own in a narrow tile. -->
-      <USelect
-        :model-value="block.width"
-        :items="widths"
-        :aria-label="t('dashboard.widthOf', { name })"
-        class="min-w-32 flex-1"
-        @update:model-value="emit('resize', $event as BlockWidth)"
-      />
+      <!-- On a line of its own in every block, so that the tiles of a row start at the same height. -->
+      <div class="basis-full">
+        <USelect
+          :model-value="block.width"
+          :items="widths"
+          :aria-label="t('dashboard.widthOf', { name })"
+          class="w-full max-w-55"
+          @update:model-value="emit('resize', $event as BlockWidth)"
+        />
+      </div>
     </div>
     <div class="flex flex-1 flex-col *:flex-1" :inert="editing || undefined">
       <slot />

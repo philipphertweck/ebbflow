@@ -18,6 +18,7 @@ const { select } = useMonth(list)
     v-else
     :title="t('dashboard.block.months')"
     :failed="!!error"
+    :keys="['dash-months']"
     :text="months ? t('transactions.empty') : undefined"
     :link="months ? { to: '/connections', text: t('overview.toConnections') } : undefined"
   />

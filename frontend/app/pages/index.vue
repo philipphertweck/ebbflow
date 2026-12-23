@@ -86,6 +86,8 @@ async function save() {
     draft.value = null
   } catch (e) {
     saveError.value = errorDetail(e, t('dashboard.saveFailed'))
+    // The buttons stay in reach on the phone, the message is at the top.
+    window.scrollTo({ top: 0 })
   } finally {
     saving.value = false
   }
@@ -138,8 +140,11 @@ function drop(to: number) {
             {{ t('dashboard.add') }}
           </UButton>
           <UButton color="neutral" variant="outline" @click="draft = [...DEFAULT_BLOCKS]">{{ t('dashboard.reset') }}</UButton>
-          <UButton color="neutral" variant="outline" :disabled="saving" @click="cancel">{{ t('dashboard.cancel') }}</UButton>
-          <UButton :loading="saving" @click="save">{{ t('dashboard.done') }}</UButton>
+          <!-- On phones and tablets these two stay above the tab bar while scrolling. -->
+          <div class="flex gap-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(72px+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-page max-lg:px-4 max-lg:py-2 max-lg:*:flex-1">
+            <UButton color="neutral" variant="outline" :disabled="saving" @click="cancel">{{ t('dashboard.cancel') }}</UButton>
+            <UButton :loading="saving" @click="save">{{ t('dashboard.done') }}</UButton>
+          </div>
         </template>
         <template v-else>
           <UButton color="neutral" variant="outline" @click="edit">{{ t('dashboard.customize') }}</UButton>
@@ -153,7 +158,7 @@ function drop(to: number) {
       {{ t('overview.noAccounts') }}
       <NuxtLink to="/connections" class="text-primary underline">{{ t('overview.toConnections') }}</NuxtLink>
     </p>
-    <div v-else-if="layout" class="space-y-4">
+    <div v-else-if="layout" class="space-y-4" :class="{ 'max-lg:pb-16': draft }">
       <UAlert v-if="saveError" role="alert" color="error" :title="saveError" />
       <p v-if="months?.other_currencies.length" class="text-sm text-muted">
         {{ t('overview.otherCurrencies', { currency, others: months.other_currencies.join(', ') }) }}

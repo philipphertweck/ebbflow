@@ -174,3 +174,16 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* A text link gets a touch area of 44px and more below 1024px, without moving anything. */
+@utility touch-link {
+  @media (width < 64rem) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.75rem -0.25rem;
+    }
+  }
+}

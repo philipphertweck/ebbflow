@@ -27,8 +27,10 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     await visit(page)
     const [late, yearly] = [page.getByTestId('contract-row').nth(0), page.getByTestId('contract-row').nth(1)]
     await expect(late.getByText('due since 05/02/2020').filter({ visible: true })).toBeVisible()
-    await expect(yearly).toContainText('-€240.00')
-    await expect(yearly.getByText(size === 'phone' ? /-€20\.00 per month/ : '-€20.00').filter({ visible: true })).toBeVisible()
+    // The title says expense, so the sum carries no sign.
+    await expect(page.getByTestId('total-expenses')).toContainText(/month\s*€32\.00/)
+    await expect(yearly).toContainText('−€240.00')
+    await expect(yearly.getByText(size === 'phone' ? /−€20\.00 per month/ : '−€20.00').filter({ visible: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
     await page.screenshot({ path: info.outputPath(`contracts-${size}.png`), fullPage: true })
   })

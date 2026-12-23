@@ -13,7 +13,7 @@ type Forecast = {
 }
 
 const euro = (amount: string | number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const get = async <T>(page: Page, url: string): Promise<T> => (await page.request.get(url)).json()
 const open = async (page: Page, url: string) => {
   await page.goto(url)
@@ -55,7 +55,7 @@ test('contracts are detected and linked to their transactions', async ({ page })
   const items = (await get<{ items: Item[] }>(page, '/api/recurring')).items
   const cents = items.filter(i => !i.dismissed && i.direction === 'out')
     .reduce((sum, i) => sum + Math.round(Number(i.monthly_amount) * 100), 0)
-  await expect(page.getByTestId('total-expenses').getByText(euro(cents / 100), { exact: true })).toBeVisible()
+  await expect(page.getByTestId('total-expenses').getByText(euro(-cents / 100), { exact: true })).toBeVisible()
 
   await row(page, 'Demo Streaming').getByRole('link').click()
   await expect(page).toHaveURL(`/transactions?account=${giro}&q=Demo+Streaming`)

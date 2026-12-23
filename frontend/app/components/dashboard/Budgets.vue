@@ -15,7 +15,8 @@ const { data: budgets, error } = useFetch<BudgetsOut>('/api/budgets', {
 
 const closest = computed(() => {
   const byId = new Map(categories.value.map(c => [c.id, c]))
-  return closestBudgets(budgets.value?.items ?? []).map(item => ({
+  // Below the ring of a medium block there is room for two.
+  return closestBudgets(budgets.value?.items ?? [], props.width === 'm' ? 2 : 3).map(item => ({
     ...item,
     category: byId.get(item.category_id),
     name: byId.has(item.category_id) ? categoryName(t, byId.get(item.category_id)!) : '',
@@ -61,6 +62,7 @@ const all = computed(() => ({
     v-else
     :title="t('budgets.title')"
     :failed="!!error"
+    :keys="[`dash-budgets-${month ?? ''}`]"
     :text="budgets ? t('budgets.empty') : undefined"
     :link="budgets ? { to: '/budgets', text: t('dashboard.addBudget') } : undefined"
   />

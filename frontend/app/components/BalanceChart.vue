@@ -55,15 +55,16 @@ function key(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div>
-    <div class="flex gap-2 text-xs text-muted tabular-nums">
-      <div class="relative h-48 w-14 shrink-0" aria-hidden="true">
+  <!-- The plot is at least 192px high and takes what its container has left. -->
+  <div class="flex flex-col">
+    <div class="flex min-h-48 flex-1 gap-2 text-xs text-muted tabular-nums">
+      <div class="relative w-16 shrink-0" aria-hidden="true">
         <span v-for="v in ticks" :key="v" class="absolute right-0 -translate-y-1/2 whitespace-nowrap" :style="{ top: `${y(v)}%` }">
           {{ formatAxis(v, currency, locale) }}
         </span>
       </div>
       <div
-        class="relative h-48 min-w-0 flex-1 touch-pan-y outline-offset-4"
+        class="relative min-w-0 flex-1 touch-pan-y outline-offset-4"
         role="group"
         tabindex="0"
         :aria-label="label"
@@ -110,11 +111,11 @@ function key(e: KeyboardEvent) {
             :style="{ left: `${mark.x}%`, top: `${mark.y}%` }"
           />
           <span
-            class="absolute rounded-sm bg-panel px-1 whitespace-nowrap text-ink"
+            class="absolute px-1 whitespace-nowrap text-ink"
             :style="{
               left: `${mark.x}%`,
-              top: `calc(${mark.y}% ${mark.below && mark.y < 80 ? '+' : '-'} 7px)`,
-              transform: `translate(-${mark.x}%, ${mark.below && mark.y < 80 ? '0' : '-100%'})`
+              top: `calc(${mark.y}% ${mark.below && mark.y < 87 ? '+' : '-'} 7px)`,
+              transform: `translate(-${mark.x}%, ${mark.below && mark.y < 87 ? '0' : '-100%'})`
             }"
           >{{ mark.label }}</span>
         </div>
@@ -138,7 +139,7 @@ function key(e: KeyboardEvent) {
         </div>
       </div>
     </div>
-    <div class="relative ml-16 mt-1 h-4 text-xs text-muted" aria-hidden="true">
+    <div class="relative ml-18 mt-1 h-4 shrink-0 text-xs text-muted" aria-hidden="true">
       <span
         v-for="i in months"
         :key="i"
