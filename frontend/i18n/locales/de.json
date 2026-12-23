@@ -1,7 +1,7 @@
 {
   "nav": {
     "overview": "Übersicht",
-    "budgets": "Budgets",
+    "budgets": "Budgets & Ziele",
     "forecast": "Prognose",
     "contracts": "Verträge",
     "depot": "Depot",
@@ -10,7 +10,13 @@
     "accounts": "Konten",
     "connections": "Verbindungen",
     "status": "Status",
-    "menu": "Menü"
+    "budgetsShort": "Budgets",
+    "main": "Hauptnavigation",
+    "skip": "Zum Inhalt springen",
+    "more": "Mehr",
+    "money": "Geld",
+    "plan": "Planen",
+    "setup": "Einrichten"
   },
   "lang": {
     "switch": "Sprache: {code}",
@@ -488,5 +494,16 @@
     "unknownSales": "Bei 1 Verkauf fehlt die Steuerangabe. | Bei {n} Verkäufen fehlt die Steuerangabe.",
     "empty": "Für {year} gibt es keine Kapitalerträge.",
     "hint": "Maßgeblich ist die Jahressteuerbescheinigung deiner Bank."
+  },
+  "appearance": {
+    "title": "Darstellung",
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "board": {
+    "name": "Name",
+    "after": "Danach",
+    "nextIncome": "Nächster Eingang"
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('overview.title') })
 const route = useRoute()
 
 const { health } = await useHealth()
@@ -79,8 +80,8 @@ const income = computed(() => sideItems('income'))
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('overview.title') }}</h1>
+  <div>
+    <PageHeader :title="t('overview.title')" />
     <UAlert v-if="problem" :color="problem.tone" :title="problem.text" />
     <p v-else-if="!accounts.length" class="text-muted">
       {{ t('overview.noAccounts') }}
@@ -185,5 +186,5 @@ const income = computed(() => sideItems('income'))
         </section>
       </template>
     </div>
-  </UContainer>
+  </div>
 </template>

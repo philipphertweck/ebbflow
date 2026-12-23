@@ -15,6 +15,7 @@
     "gen:api": "openapi-typescript openapi.json -o app/types/api.d.ts"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@nuxt/ui": "^4.13.2",
     "@nuxtjs/i18n": "^10.8.0",
     "nuxt": "^4.7.1",

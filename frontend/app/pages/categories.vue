@@ -7,6 +7,7 @@ const { data: rules, refresh: refreshRules } = await useFetch<CategoryRuleOut[]>
 })
 
 const { t, locale } = useI18n()
+useHead({ title: () => t('categories.title') })
 const api = useApi()
 const toast = useToast()
 const busy = ref(false)
@@ -87,8 +88,8 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-2 text-3xl font-bold">{{ t('categories.title') }}</h1>
+  <div>
+    <PageHeader :title="t('categories.title')" />
     <p class="mb-8 text-muted">{{ t('categories.how') }}</p>
 
     <section class="mb-10">
@@ -191,5 +192,5 @@ async function confirmDelete() {
         </div>
       </template>
     </UModal>
-  </UContainer>
+  </div>
 </template>

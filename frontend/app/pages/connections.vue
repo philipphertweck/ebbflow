@@ -14,6 +14,7 @@ const { data: connectors } = await useFetch<ConnectorOut[]>('/api/connectors', {
 })
 
 const { t } = useI18n()
+useHead({ title: () => t('connections.title') })
 const connecting = ref(false)
 const syncing = ref<ConnectionOut | null>(null)
 const deleting = ref<ConnectionOut | null>(null)
@@ -42,14 +43,13 @@ function closeSync() {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-3xl font-bold">{{ t('connections.title') }}</h1>
-      <div class="flex flex-wrap gap-2">
+  <div>
+    <PageHeader :title="t('connections.title')">
+      <template #actions>
         <UButton variant="outline" @click="importing = 'new'">{{ t('connections.importFile') }}</UButton>
         <UButton @click="connecting = true">{{ t('connections.connect') }}</UButton>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
     <p v-if="!connections.length" class="text-muted">{{ t('connections.empty') }}</p>
     <ul class="space-y-3">
       <li
@@ -116,5 +116,5 @@ function closeSync() {
       :account="importing === 'new' ? undefined : accountOf(importing)"
       @close="closeImport"
     />
-  </UContainer>
+  </div>
 </template>

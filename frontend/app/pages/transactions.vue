@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('transactions.title') })
 const PAGE = 50
 const ALL = 'all'
 const ALL_TAGS = ' all' // tags are trimmed, so none can be this
@@ -87,8 +88,8 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-4 text-3xl font-bold">{{ t('transactions.title') }}</h1>
+  <div>
+    <PageHeader :title="t('transactions.title')" />
     <div class="mb-6 flex flex-wrap items-end gap-2">
       <USelect v-model="accountId" :items="accountItems" :aria-label="t('transactions.accountFilter')" class="w-full sm:w-56" />
       <USelect v-model="categoryId" :items="categoryFilterItems" :aria-label="t('transactions.categoryFilter')" class="w-full sm:w-56" />
@@ -166,7 +167,7 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
                 {{ tx.splits.length ? t('transactions.split') : categoryLabel(tx) }}
               </UButton>
             </td>
-            <td class="whitespace-nowrap text-right" :class="{ 'text-red-600': tx.amount.startsWith('-') }">
+            <td class="whitespace-nowrap text-right" :class="{ 'text-error': tx.amount.startsWith('-') }">
               {{ formatMoney(tx.amount, tx.currency, locale) }}
             </td>
           </tr>
@@ -186,5 +187,5 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
       @close="editing = null"
       @saved="saved"
     />
-  </UContainer>
+  </div>
 </template>

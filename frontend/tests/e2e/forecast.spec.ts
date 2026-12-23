@@ -123,7 +123,8 @@ test.describe('small screens', () => {
   test.use({ viewport: { width: 375, height: 740 } })
   test('the menu opens, navigates and closes; no page scrolls sideways', async ({ page }) => {
     await open(page, '/')
-    const menu = page.getByRole('button', { name: 'Menu', exact: true })
+    // By test id: while the sheet is open the button behind it is hidden from assistive technology.
+    const menu = page.getByTestId('nav-more')
     const forecast = page.getByRole('link', { name: 'Forecast', exact: true })
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(forecast).toHaveCount(0)

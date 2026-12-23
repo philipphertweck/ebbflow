@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('budgets.title') })
 const api = useApi()
 const toast = useToast()
 
@@ -84,8 +85,8 @@ function goalState(g: GoalOut) {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('budgets.title') }}</h1>
+  <div>
+    <PageHeader :title="t('budgets.title')" />
 
     <section class="mb-10 space-y-4">
       <UAlert v-if="budgetsError" color="error" :title="t('budgets.failed')" />
@@ -204,5 +205,5 @@ function goalState(g: GoalOut) {
         </div>
       </template>
     </UModal>
-  </UContainer>
+  </div>
 </template>

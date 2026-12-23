@@ -14,8 +14,12 @@ export default defineNuxtConfig({
     detectBrowserLanguage: { useCookie: true, cookieKey: 'ebbflow_lang', fallbackLocale: 'de' }
   },
   css: ['~/assets/css/main.css'],
+  // Archivo comes bundled from @fontsource; @nuxt/fonts would ask font servers at build time
+  ui: { fonts: false },
   app: {
     head: {
+      // viewport-fit: the bottom bar needs env(safe-area-inset-bottom) on iOS
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       link: [
         { rel: 'manifest', href: '/manifest.webmanifest' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }
@@ -23,7 +27,7 @@ export default defineNuxtConfig({
       meta: [
         // The page backgrounds of the light and dark theme
         { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#ffffff' },
-        { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0f172b' },
+        { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0f171c' },
         { name: 'mobile-web-app-capable', content: 'yes' }
       ]
     }

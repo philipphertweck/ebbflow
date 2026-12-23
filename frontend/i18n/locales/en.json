@@ -1,7 +1,7 @@
 {
   "nav": {
     "overview": "Overview",
-    "budgets": "Budgets",
+    "budgets": "Budgets & goals",
     "forecast": "Forecast",
     "contracts": "Contracts",
     "depot": "Portfolio",
@@ -10,7 +10,13 @@
     "accounts": "Accounts",
     "connections": "Connections",
     "status": "Status",
-    "menu": "Menu"
+    "budgetsShort": "Budgets",
+    "main": "Main navigation",
+    "skip": "Skip to content",
+    "more": "More",
+    "money": "Money",
+    "plan": "Planning",
+    "setup": "Setup"
   },
   "lang": {
     "switch": "Language: {code}",
@@ -488,5 +494,16 @@
     "unknownSales": "1 sale has no tax information. | {n} sales have no tax information.",
     "empty": "There is no capital income for {year}.",
     "hint": "Your bank's yearly tax certificate is what counts."
+  },
+  "appearance": {
+    "title": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "board": {
+    "name": "Name",
+    "after": "Afterwards",
+    "nextIncome": "Next money coming in"
   }
 }

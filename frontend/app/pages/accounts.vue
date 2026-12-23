@@ -1,12 +1,13 @@
 <script setup lang="ts">
 const { data: accounts, refresh } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
 const { t, locale } = useI18n()
+useHead({ title: () => t('accounts.title') })
 const editing = ref<AccountOut | null>(null)
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('accounts.title') }}</h1>
+  <div>
+    <PageHeader :title="t('accounts.title')" />
     <p v-if="!accounts.length" class="text-muted">{{ t('accounts.empty') }}</p>
     <ul class="space-y-3">
       <li
@@ -39,5 +40,5 @@ const editing = ref<AccountOut | null>(null)
       @close="editing = null"
       @saved="editing = null; refresh()"
     />
-  </UContainer>
+  </div>
 </template>

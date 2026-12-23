@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('capital.title') })
 const route = useRoute()
 const router = useRouter()
 
@@ -33,8 +34,8 @@ function notes(sums: { unknown_tax: number, unknown_other_tax: number }) {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('capital.title') }}</h1>
+  <div>
+    <PageHeader :title="t('capital.title')" />
     <UAlert v-if="error" color="error" :title="t('capital.failed')" />
     <div v-else-if="data" class="space-y-4">
       <p v-if="data.other_currencies.length" class="text-sm text-muted">
@@ -97,5 +98,5 @@ function notes(sums: { unknown_tax: number, unknown_other_tax: number }) {
 
       <p class="text-sm text-muted">{{ t('capital.hint') }}</p>
     </div>
-  </UContainer>
+  </div>
 </template>

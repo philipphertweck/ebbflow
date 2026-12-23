@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('contracts.title') })
 const api = useApi()
 const toast = useToast()
 
@@ -54,8 +55,8 @@ async function setDismissed(i: RecurringItemOut, value: boolean) {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-2 text-3xl font-bold">{{ t('contracts.title') }}</h1>
+  <div>
+    <PageHeader :title="t('contracts.title')" />
     <p class="mb-6 text-muted">{{ t('contracts.subtitle') }}</p>
     <UAlert v-if="problem" :color="problem.tone" :title="problem.text" />
     <p v-else-if="!accounts.length" class="text-muted">
@@ -124,5 +125,5 @@ async function setDismissed(i: RecurringItemOut, value: boolean) {
         </ul>
       </details>
     </div>
-  </UContainer>
+  </div>
 </template>

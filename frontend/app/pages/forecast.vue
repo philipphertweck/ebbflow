@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('forecast.title') })
 
 const { health } = await useHealth()
 const { data: accounts, error: accountsError } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
@@ -38,8 +39,8 @@ const covered = computed(() => coveredAccounts(accounts.value, currency.value)
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('forecast.title') }}</h1>
+  <div>
+    <PageHeader :title="t('forecast.title')" />
     <UAlert v-if="problem" :color="problem.tone" :title="problem.text" />
     <p v-else-if="!accounts.length" class="text-muted">
       {{ t('overview.noAccounts') }}
@@ -88,5 +89,5 @@ const covered = computed(() => coveredAccounts(accounts.value, currency.value)
         <NuxtLink to="/contracts" class="text-primary underline">{{ t('forecast.contracts') }}</NuxtLink>
       </section>
     </div>
-  </UContainer>
+  </div>
 </template>

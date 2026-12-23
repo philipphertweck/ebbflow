@@ -16,6 +16,8 @@ const atLogin = (page: Page, next: string) => expect.poll(() => {
 }).toEqual(['/login', next])
 
 async function submitLogin(page: Page, password = PASSWORD) {
+  // Enabled means hydrated: what is typed before that is wiped by hydration.
+  await expect(logInButton(page)).toBeEnabled()
   await passwordField(page).fill(password)
   await logInButton(page).click()
 }

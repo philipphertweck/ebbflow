@@ -5,6 +5,7 @@ type PositionsOut = components['schemas']['PositionsOut']
 type DepotOut = components['schemas']['DepotOut']
 
 const { t, locale } = useI18n()
+useHead({ title: () => t('depot.title') })
 const { data, error } = await useFetch<PositionsOut>('/api/positions')
 const depots = computed(() => data.value?.accounts ?? [])
 
@@ -21,11 +22,12 @@ const asOf = (d: DepotOut) => formatDateTime(d.positions[0]!.as_of, locale.value
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-      <h1 class="text-3xl font-bold">{{ t('depot.title') }}</h1>
-      <NuxtLink to="/capital-income" class="text-sm text-primary underline">{{ t('capital.title') }}</NuxtLink>
-    </div>
+  <div>
+    <PageHeader :title="t('depot.title')">
+      <template #actions>
+        <NuxtLink to="/capital-income" class="text-sm text-primary underline">{{ t('capital.title') }}</NuxtLink>
+      </template>
+    </PageHeader>
     <UAlert v-if="error" color="error" :title="t('depot.failed')" />
     <p v-else-if="!depots.length" class="text-muted">
       {{ t('depot.empty') }}
@@ -99,5 +101,5 @@ const asOf = (d: DepotOut) => formatDateTime(d.positions[0]!.as_of, locale.value
         </ul>
       </section>
     </div>
-  </UContainer>
+  </div>
 </template>
