@@ -63,7 +63,22 @@
     "start": "Start sync",
     "send": "Send",
     "noQuestion": "No question is pending",
-    "answerFailed": "Could not send the answer"
+    "answerFailed": "Could not send the answer",
+    "result": {
+      "accounts": "{n} accounts | {n} account | {n} accounts",
+      "newTransactions": "{n} new transactions | {n} new transaction | {n} new transactions",
+      "corrected": "{n} corrected transactions | {n} corrected transaction | {n} corrected transactions",
+      "removedSplits": "{n} splits removed (amount changed) | {n} split removed (amount changed) | {n} splits removed (amount changed)",
+      "balanceOnly": "{n} accounts balance only | {n} account balance only | {n} accounts balance only",
+      "withoutBalance": "{n} accounts without balance | {n} account without balance | {n} accounts without balance"
+    },
+    "note": {
+      "depot_failed": "Depot not updated: {detail}.",
+      "depot_unexpected": "Depot not updated: unexpected error.",
+      "depot_prices_missing": "Depot balance not updated, prices missing: {n}.",
+      "pending_payments": "Pending payments not included yet: {n}.",
+      "no_sepa_data": "{name}: no SEPA account data from DKB, skipped balance and transactions."
+    }
   },
   "fields": {
     "login": "Login",

@@ -583,7 +583,7 @@ def test_tolerated_setup_code_does_not_explain_a_later_failure() -> None:
         def account(self, _info: Any) -> None:
             raise FinTSConnectionError("Bad status code 502")
 
-        def note(self, _msg: str) -> None:
+        def note(self, _code: str, _text: str, **params: str | int) -> None:
             pass
 
     with pytest.raises(SyncError) as err:

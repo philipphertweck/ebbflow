@@ -172,3 +172,19 @@ def test_dashboard_migration_downgrades(migrated_engine: Engine, test_database_u
         get_engine().dispose()
     with pytest.raises(IntegrityError), migrated_engine.begin() as conn:
         conn.execute(text("INSERT INTO dashboard (id, blocks) VALUES (2, '[]')"))
+
+
+def test_sync_result_migration_downgrades(migrated_engine: Engine, test_database_url: str) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+
+    def columns() -> set[str]:
+        return {c["name"] for c in inspect(migrated_engine).get_columns("sync_run")}
+
+    try:
+        command.downgrade(cfg, "0010")
+        assert "result" not in columns()
+    finally:
+        command.upgrade(cfg, "head")
+        get_engine().dispose()
+    assert "result" in columns()

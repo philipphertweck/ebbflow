@@ -4,6 +4,7 @@ import time
 import traceback
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
+from typing import Any
 
 from sqlalchemy import delete, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -189,12 +190,26 @@ class SyncRuntime:
         message: str | None,
         error: str | None = None,
         finished: bool = False,
+        result: dict[str, Any] | None = None,
     ) -> None:
         values: dict[str, object] = {
             "status": status.value,
             "message": None if message is None else scrubber.scrub(message),
             "error": None if error is None else scrubber.scrub(error),
         }
+        if result is not None:
+            notes = [
+                {
+                    "code": note["code"],
+                    "text": scrubber.scrub(note["text"]),
+                    "params": {
+                        k: scrubber.scrub(v) if isinstance(v, str) else v
+                        for k, v in note["params"].items()
+                    },
+                }
+                for note in result["notes"]
+            ]
+            values["result"] = {**result, "notes": notes}
         if finished:
             values["finished_at"] = datetime.now(UTC)
         with self._sf() as session:
@@ -211,6 +226,7 @@ class SyncRuntime:
         live: _Live,
     ) -> None:
         status, message, error = SyncStatus.FAILED, None, None
+        result = None
         try:
             with self._sf() as session:
                 sink = DbSink(session, connection_id)
@@ -221,6 +237,7 @@ class SyncRuntime:
                 try:
                     connector.sync(credentials, since, sink, _Challenge(self, run_id, live))
                     status, message = SyncStatus.DONE, sink.summary()
+                    result = sink.result()
                 except SyncError as exc:
                     error = scrubber.scrub(str(exc))
                 except Exception as exc:  # noqa: BLE001 - logged by _log_failure
@@ -235,7 +252,7 @@ class SyncRuntime:
                 self._live.pop(run_id, None)
             try:
                 try:
-                    self._set_status(run_id, status, message, error, finished=True)
+                    self._set_status(run_id, status, message, error, True, result)
                 except Exception as exc:  # noqa: BLE001 - logged by _log_failure
                     _log_failure(f"could not store final status of sync run {run_id}", exc)
                     self._set_status(

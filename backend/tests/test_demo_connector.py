@@ -52,7 +52,7 @@ class Sink:
     def positions(self, external_id: str, rows: list[PositionRow]) -> None:
         self.depots[external_id] = rows
 
-    def note(self, text: str) -> None:
+    def note(self, code: str, text: str, **params: str | int) -> None:
         pass
 
 

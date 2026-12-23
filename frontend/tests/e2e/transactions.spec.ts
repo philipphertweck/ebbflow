@@ -12,7 +12,7 @@ const merchant = 'Demo Drogerie'
 test.describe.configure({ mode: 'serial', timeout: 90_000 })
 
 type Tx = {
-  id: number, booking_date: string, amount: string, category_id: number | null, category_source: string | null
+  id: number, counterparty_name: string, account_name: string, booking_date: string, amount: string, category_id: number | null, category_source: string | null
   note: string | null, tags: string[], splits: { category_id: number | null, amount: string }[]
 }
 type Total = { category_id: number | null, side: string, total: string, count: number }
@@ -34,9 +34,16 @@ async function openList(page: Page, query = '') {
   await page.waitForLoadState('networkidle')
 }
 
+// The dialog is named after the counterparty and repeats amount and account.
+async function expectDialog(page: Page) {
+  await expect(dialog(page)).toHaveAccessibleName(tx.counterparty_name)
+  await expect(dialog(page)).toContainText(euro(tx.amount.replace('-', ''))) // whichever minus sign it has
+  await expect(dialog(page)).toContainText(tx.account_name)
+}
+
 async function openDialog(page: Page) {
   await page.getByTestId(`category-${tx.id}`).click()
-  await expect(dialog(page)).toContainText('Transaction')
+  await expectDialog(page)
 }
 
 async function save(page: Page) {
@@ -69,7 +76,7 @@ test('a note alone leaves the automatic category and the rules alone', async ({ 
   giro = (await accountsOf(page, label)).find(a => a.bank_name === 'Girokonto')!.id
   const month = (await get(page, '/api/overview/months?months=12')).months.at(-2).month
   const { items } = await get(page, `/api/transactions?account_id=${giro}&limit=200`)
-  tx = items.find((t: Tx & { counterparty_name: string }) =>
+  tx = items.find((t: Tx) =>
     t.counterparty_name === merchant && t.booking_date.startsWith(month) && cents(t.amount) < -200)
   expect(tx.category_id).not.toBeNull()
   const rules = await get(page, '/api/category-rules')
@@ -107,7 +114,17 @@ test('search finds the note; a tag filters the list and survives a reload', asyn
   await page.getByRole('button', { name: 'Reset all' }).click()
 
   await openList(page)
-  await row(page).getByRole('button', { name: `Filter by tag ${tag}` }).click()
+  // A small chip with a touch area of 44px: a tap 8px above or below it still hits it.
+  const chip = row(page).getByRole('button', { name: `Filter by tag ${tag}` })
+  await chip.scrollIntoViewIfNeeded()
+  const chipBox = (await chip.boundingBox())!
+  expect(chipBox.height).toBeLessThanOrEqual(28)
+  for (const y of [chipBox.y - 8, chipBox.y + chipBox.height + 8]) {
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.getAttribute('aria-label'),
+      [chipBox.x + chipBox.width / 2, y])
+    expect(hit).toBe(`Filter by tag ${tag}`)
+  }
+  await chip.click()
   await expect(page).toHaveURL(new RegExp(`tag=${tag}`))
   await page.goto(`/transactions?tag=${tag}`)
   await page.waitForLoadState('networkidle')
@@ -212,12 +229,12 @@ test('rows are grouped by day; the whole row opens the dialog, by keyboard too',
   await expect(page.getByRole('heading', { level: 2 })).toContainText(/\d+ \w+|Today|Yesterday/)
   const box = (await row(page).boundingBox())!
   await page.mouse.click(box.x + 20, box.y + box.height / 2)
-  await expect(dialog(page)).toContainText('Transaction')
+  await expectDialog(page)
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
   await page.getByTestId(`category-${tx.id}`).focus()
   await page.keyboard.press('Enter')
-  await expect(dialog(page)).toContainText('Transaction')
+  await expectDialog(page)
 })
 
 test('filter chips remove one filter at a time', async ({ page }) => {

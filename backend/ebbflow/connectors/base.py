@@ -46,7 +46,9 @@ class SyncSink(Protocol):
         """Replaces all positions of a depot account."""
         ...
 
-    def note(self, text: str) -> None: ...
+    def note(self, code: str, text: str, **params: str | int) -> None:
+        """A remark for the user: `code` is translated by the frontend, `text` is the fallback."""
+        ...
 
 
 class Connector(Protocol):
