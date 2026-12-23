@@ -27,7 +27,7 @@ let tx: Tx // an expense of the previous month
 
 const current = async (page: Page): Promise<Tx> =>
   (await get(page, `/api/transactions?account_id=${giro}&limit=200`)).items.find((t: Tx) => t.id === tx.id)
-const row = (page: Page) => page.locator('tbody tr', { has: page.getByTestId(`category-${tx.id}`) })
+const row = (page: Page) => page.getByTestId('tx-row').filter({ has: page.getByTestId(`category-${tx.id}`) })
 
 async function openList(page: Page, query = '') {
   await page.goto(`/transactions?account=${giro}&from=${tx.booking_date}&to=${tx.booking_date}${query}`)
@@ -48,6 +48,8 @@ async function choose(page: Page, name: string, option: string) {
   await page.getByRole('combobox', { name, exact: true }).click()
   await page.getByRole('option', { name: option, exact: true }).click()
 }
+
+const moreFilters = (page: Page) => page.getByRole('button', { name: /^Filter( \(\d+\))?$/ })
 
 const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
@@ -100,20 +102,23 @@ test('search finds the note; a tag filters the list and survives a reload', asyn
   await page.goto('/transactions')
   await page.waitForLoadState('networkidle')
   await page.getByRole('searchbox').fill(note)
-  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.getByTestId('tx-row')).toHaveCount(1)
   await expect(row(page)).toBeVisible()
-  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await page.getByRole('button', { name: 'Reset all' }).click()
 
   await openList(page)
   await row(page).getByRole('button', { name: `Filter by tag ${tag}` }).click()
   await expect(page).toHaveURL(new RegExp(`tag=${tag}`))
   await page.goto(`/transactions?tag=${tag}`)
   await page.waitForLoadState('networkidle')
-  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.getByTestId('tx-row')).toHaveCount(1)
   await page.reload()
   await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('button', { name: `Remove filter: Tags: ${tag}` })).toBeVisible()
+  await expect(moreFilters(page)).toHaveText('Filter (1)')
+  await moreFilters(page).click()
   await expect(page.getByRole('combobox', { name: 'Filter by tag' })).toContainText(tag)
-  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.getByTestId('tx-row')).toHaveCount(1)
   await choose(page, 'Filter by tag', 'All tags')
   await expect(page).toHaveURL('/transactions')
 })
@@ -200,4 +205,46 @@ test('fits 375 px: table and split dialog without horizontal page scrolling', as
   await expectNoHorizontalScroll(page)
   const box = (await dialog(page).getByRole('button', { name: 'Remove part 2' }).boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(375)
+})
+
+test('rows are grouped by day; the whole row opens the dialog, by keyboard too', async ({ page }) => {
+  await openList(page)
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(/\d+ \w+|Today|Yesterday/)
+  const box = (await row(page).boundingBox())!
+  await page.mouse.click(box.x + 20, box.y + box.height / 2)
+  await expect(dialog(page)).toContainText('Transaction')
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await page.getByTestId(`category-${tx.id}`).focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toContainText('Transaction')
+})
+
+test('filter chips remove one filter at a time', async ({ page }) => {
+  await openList(page)
+  const chips = page.getByRole('list', { name: 'Active filters' })
+  await expect(chips.getByRole('button')).toHaveCount(4) // account, from, to and "Reset all"
+  await chips.getByRole('button', { name: /^Remove filter: From/ }).click()
+  await expect(page).not.toHaveURL(/from=/)
+  await expect(page).toHaveURL(new RegExp(`account=${giro}`))
+})
+
+test('phone: search and "Filter" only, the rest in a sheet; category and amount visible', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/transactions')
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  const first = page.getByTestId('tx-row').first()
+  await expect(first.getByRole('button', { name: /^Category for / })).toBeInViewport()
+  await expect(first.getByText(/[+-]€/)).toBeInViewport()
+  await moreFilters(page).click()
+  const accounts: { id: number, name: string }[] = await get(page, '/api/accounts')
+  await page.getByRole('combobox', { name: 'Filter by account' }).click()
+  // Other demo connections in the database may name an account alike.
+  await page.getByRole('option', { name: accounts.find(a => a.id === giro)!.name, exact: true }).first().click()
+  await expect(page).toHaveURL(/account=\d+/)
+  await dialog(page).getByLabel('From', { exact: true }).fill(tx.booking_date)
+  await page.keyboard.press('Escape')
+  await expect(moreFilters(page)).toHaveText('Filter (2)')
+  await expectNoHorizontalScroll(page)
 })

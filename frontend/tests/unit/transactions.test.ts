@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parsePart, sameParts, splitParts, splitRemainder, splitRow, transactionPatch } from '~/utils/transactions'
+import {
+  dayHeading, groupByDay, parsePart, sameParts, splitParts, splitRemainder, splitRow, transactionPatch
+} from '~/utils/transactions'
 
 const rows = (...amounts: string[]) => amounts.map(amount => ({ category: 'none', amount }))
 
@@ -52,5 +54,25 @@ describe('note and tags', () => {
     expect(transactionPatch(saved, ' hi ', ['a'])).toEqual({ note: 'hi' })
     expect(transactionPatch(saved, '', ['a', ' b ', ' '])).toEqual({ tags: ['a', 'b'] })
     expect(transactionPatch({ note: 'x', tags: [] }, '', [])).toEqual({ note: '' })
+  })
+})
+
+describe('day grouping', () => {
+  const t = (key: string) => key
+  const on = (...dates: string[]) => dates.map((booking_date, id) => ({ id, booking_date }))
+
+  it('groups consecutive days and keeps the order', () => {
+    const days = groupByDay(on('2026-12-23', '2026-12-23', '2026-12-20', '2025-12-31'))
+    expect(days.map(d => [d.date, d.items.map(i => i.id)]))
+      .toEqual([['2026-12-23', [0, 1]], ['2026-12-20', [2]], ['2025-12-31', [3]]])
+    expect(groupByDay([])).toEqual([])
+  })
+
+  it('names today and yesterday, else weekday and date, with the year only for another one', () => {
+    expect(dayHeading(t, '2026-12-23', '2026-12-23', 'de')).toBe('transactions.today')
+    expect(dayHeading(t, '2025-12-31', '2026-01-01', 'de')).toBe('transactions.yesterday')
+    expect(dayHeading(t, '2026-12-22', '2026-12-24', 'de')).toBe('Dienstag, 22. Dezember')
+    expect(dayHeading(t, '2025-12-22', '2026-12-23', 'de')).toBe('Montag, 22. Dezember 2025')
+    expect(dayHeading(t, '2026-12-22', '2026-12-24', 'en')).toBe('Tuesday 22 December')
   })
 })

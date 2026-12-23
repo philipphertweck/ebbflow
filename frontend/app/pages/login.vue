@@ -82,6 +82,7 @@ async function submit() {
         <UAlert v-if="error" color="error" :title="error" role="alert" />
         <UButton type="submit" block :loading="busy" :disabled="!ready || busy">{{ title }}</UButton>
       </form>
+      <ShellSettings language-only class="mt-6 justify-center" />
     </div>
   </div>
 </template>

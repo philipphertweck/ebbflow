@@ -22,6 +22,15 @@ const deleting = ref<CategoryOut | null>(null)
 
 const kindItems = computed(() => CATEGORY_KINDS.map(value => ({ value, label: t(`categoryKind.${value}`) })))
 const selectItems = computed(() => categoryItems(t, categories.value, locale.value))
+const rowActions = (c: CategoryOut) => [
+  { label: t('categories.rename'), icon: 'i-lucide-pencil', onSelect: () => startRename(c) },
+  ...(c.key !== null && c.name !== null
+    ? [{ label: t('categories.reset'), icon: 'i-lucide-rotate-ccw', onSelect: () => change(() => api.patchCategory(c.id, { name: null })) }]
+    : []),
+  ...(c.key === null
+    ? [{ label: t('categories.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => (deleting.value = c) }]
+    : [])
+]
 const sections = computed(() => {
   const sorted = sortCategories(t, categories.value, locale.value)
   return [
@@ -36,10 +45,7 @@ const sections = computed(() => {
 function ruleText(r: CategoryRuleOut) {
   return t(`categories.${r.match}Rule`, { pattern: r.pattern })
 }
-function ruleTarget(r: CategoryRuleOut) {
-  const category = categories.value.find(c => c.id === r.category_id)
-  return category ? categoryName(t, category) : ''
-}
+const ruleTarget = (r: CategoryRuleOut) => categories.value.find(c => c.id === r.category_id) ?? null
 
 // Runs a change, reloads both lists and reports a failure as a toast.
 async function change(action: () => Promise<unknown>): Promise<boolean> {
@@ -90,98 +96,78 @@ async function confirmDelete() {
 <template>
   <div>
     <PageHeader :title="t('categories.title')" />
-    <p class="mb-8 text-muted">{{ t('categories.how') }}</p>
+    <p class="mb-6 max-w-3xl text-muted">{{ t('categories.how') }}</p>
 
-    <section class="mb-10">
-      <h2 class="mb-3 text-xl font-semibold">{{ t('categories.rules') }}</h2>
-      <form class="mb-3 flex flex-wrap items-end gap-2" @submit.prevent="addRule">
-        <UFormField :label="t('categories.pattern')">
-          <UInput v-model="pattern" required maxlength="255" class="w-64" />
-        </UFormField>
-        <UFormField :label="t('transactions.category')">
-          <USelect v-model="ruleCategory" :items="selectItems" :placeholder="t('categories.choose')" class="w-64" />
-        </UFormField>
-        <UButton type="submit" :disabled="!ruleCategory">{{ t('categories.addRule') }}</UButton>
-      </form>
-      <p v-if="!rules.length" class="text-muted">{{ t('categories.noRules') }}</p>
-      <ul class="divide-y divide-default">
-        <li v-for="r in rules" :key="r.id" class="flex items-center justify-between gap-2 py-1">
-          <span class="min-w-0 break-words">{{ ruleText(r) }} → {{ ruleTarget(r) }}</span>
-          <UButton
-            color="error"
-            variant="ghost"
-            :aria-label="t('categories.deleteRule', { rule: ruleText(r) })"
-            @click="change(() => api.deleteCategoryRule(r.id))"
-          >
-            {{ t('categories.delete') }}
-          </UButton>
-        </li>
-      </ul>
-    </section>
-
-    <section v-for="(section, index) in sections" :key="section.title" class="mb-10">
-      <h2 class="mb-3 text-xl font-semibold">{{ section.title }}</h2>
-      <template v-if="index === 0">
-        <form class="mb-3 flex flex-wrap items-end gap-2" @submit.prevent="addCategory">
-          <UFormField :label="t('categories.name')">
-            <UInput v-model="newName" required maxlength="100" class="w-64" />
-          </UFormField>
-          <UFormField :label="t('categories.kind')">
-            <USelect v-model="newKind" :items="kindItems" class="w-64" />
-          </UFormField>
-          <UButton type="submit">{{ t('categories.add') }}</UButton>
-        </form>
-        <p v-if="!section.items.length" class="text-muted">{{ t('categories.noOwn') }}</p>
-      </template>
-      <ul class="divide-y divide-default">
-        <li
-          v-for="c in section.items"
-          :key="c.id"
-          :data-testid="`category-row-${c.id}`"
-          class="flex flex-wrap items-center justify-between gap-2 py-1"
-        >
-          <form v-if="renaming === c.id" class="flex flex-wrap gap-2" @submit.prevent="rename(c)">
-            <UInput v-model="renameTo" :aria-label="t('categories.name')" required maxlength="100" autofocus />
-            <UButton type="submit">{{ t('categories.save') }}</UButton>
-            <UButton color="neutral" variant="outline" @click="renaming = null">{{ t('categories.cancel') }}</UButton>
-          </form>
-          <template v-else>
-            <span class="min-w-0 break-words">
-              {{ categoryName(t, c) }}
-              <span v-if="c.key === null" class="text-sm text-muted">· {{ t(`categoryKind.${c.kind}`) }}</span>
-            </span>
-            <div class="ml-auto flex gap-1">
-              <UButton
-                color="neutral"
-                variant="ghost"
-                :aria-label="`${t('categories.rename')}: ${categoryName(t, c)}`"
-                @click="startRename(c)"
-              >
-                {{ t('categories.rename') }}
-              </UButton>
-              <UButton
-                v-if="c.key !== null && c.name !== null"
-                color="neutral"
-                variant="ghost"
-                :aria-label="`${t('categories.reset')}: ${categoryName(t, c)}`"
-                @click="change(() => api.patchCategory(c.id, { name: null }))"
-              >
-                {{ t('categories.reset') }}
-              </UButton>
-              <UButton
-                v-if="c.key === null"
-                color="error"
-                variant="ghost"
-                :aria-label="`${t('categories.delete')}: ${categoryName(t, c)}`"
-                @click="deleting = c"
-              >
-                {{ t('categories.delete') }}
-              </UButton>
-            </div>
+    <div class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div class="min-w-0 space-y-8">
+        <section v-for="(section, index) in sections" :key="section.title">
+          <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ section.title }}</h2>
+          <template v-if="index === 0">
+            <form class="my-3 flex flex-wrap items-end gap-2.5" @submit.prevent="addCategory">
+              <UFormField :label="t('categories.name')" class="min-w-40 flex-1">
+                <UInput v-model="newName" required maxlength="100" class="w-full" />
+              </UFormField>
+              <UFormField :label="t('categories.kind')">
+                <USelect v-model="newKind" :items="kindItems" class="w-40" />
+              </UFormField>
+              <UButton type="submit">{{ t('categories.add') }}</UButton>
+            </form>
+            <p v-if="!section.items.length" class="text-muted">{{ t('categories.noOwn') }}</p>
           </template>
-        </li>
-      </ul>
-    </section>
+          <ul :class="{ 'grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2': index > 0 }">
+            <li
+              v-for="c in section.items"
+              :key="c.id"
+              :data-testid="`category-row-${c.id}`"
+              class="flex min-w-0 items-center justify-between gap-2 border-b border-line py-1"
+            >
+              <form v-if="renaming === c.id" class="flex min-w-0 flex-1 flex-wrap gap-2" @submit.prevent="rename(c)">
+                <UInput v-model="renameTo" :aria-label="t('categories.name')" required maxlength="100" autofocus class="min-w-32 flex-1" />
+                <UButton type="submit">{{ t('categories.save') }}</UButton>
+                <UButton color="neutral" variant="outline" @click="renaming = null">{{ t('categories.cancel') }}</UButton>
+              </form>
+              <template v-else>
+                <span class="flex min-w-0 flex-wrap items-center gap-x-2">
+                  <CategoryMark :category="c" />
+                  <span v-if="c.key === null" class="text-sm text-muted">{{ t(`categoryKind.${c.kind}`) }}</span>
+                </span>
+                <RowMenu :label="t('categories.actions', { name: categoryName(t, c) })" :items="rowActions(c)" />
+              </template>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="min-w-0">
+        <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ t('categories.rules') }}</h2>
+        <form class="my-3 flex flex-wrap items-end gap-2.5" @submit.prevent="addRule">
+          <UFormField :label="t('categories.pattern')" class="min-w-40 flex-1">
+            <UInput v-model="pattern" required maxlength="255" class="w-full" />
+          </UFormField>
+          <UFormField :label="t('transactions.category')">
+            <USelect v-model="ruleCategory" :items="selectItems" :placeholder="t('categories.choose')" class="w-52" />
+          </UFormField>
+          <UButton type="submit" :disabled="!ruleCategory">{{ t('categories.addRule') }}</UButton>
+        </form>
+        <p v-if="!rules.length" class="text-muted">{{ t('categories.noRules') }}</p>
+        <ul>
+          <li v-for="r in rules" :key="r.id" data-testid="rule" class="flex items-center justify-between gap-2 border-b border-line py-1.5">
+            <div class="min-w-0">
+              <p class="break-words">{{ ruleText(r) }}</p>
+              <CategoryMark :category="ruleTarget(r)" class="text-sm text-muted" />
+            </div>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              square
+              icon="i-lucide-trash-2"
+              :aria-label="t('categories.deleteRule', { rule: ruleText(r) })"
+              @click="change(() => api.deleteCategoryRule(r.id))"
+            />
+          </li>
+        </ul>
+      </section>
+    </div>
 
     <UModal v-if="deleting" :open="true" :title="t('categories.deleteTitle')" @update:open="deleting = null">
       <template #body>

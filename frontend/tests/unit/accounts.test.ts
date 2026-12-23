@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountKind, AccountOut } from '~/utils/accounts'
-import { ACCOUNT_KINDS, accountKindLabel, accountNote, accountPatch } from '~/utils/accounts'
+import { ACCOUNT_KINDS, accountKindLabel, accountNote, accountPatch, groupAccounts } from '~/utils/accounts'
 import type { Translate } from '~/utils/i18n'
 
 const t: Translate = (k, n) => n ? `${k} ${JSON.stringify(n)}` : k
@@ -53,5 +53,21 @@ describe('accountPatch', () => {
   it('kind only', () => expect(accountPatch(acc(), '', 'savings')).toEqual({ kind: 'savings' }))
   it('clearing an existing name sends an empty string', () => {
     expect(accountPatch(acc({ display_name: 'Mine' }), '', 'current')).toEqual({ display_name: '' })
+  })
+})
+
+describe('grouping by kind', () => {
+  it('sums exactly per currency and counts what has no balance', () => {
+    const groups = groupAccounts([
+      acc({ id: 1, kind: 'savings', balance: '0.10' }),
+      acc({ id: 2, kind: 'current', balance: null }),
+      acc({ id: 3, kind: 'savings', balance: '0.20' }),
+      acc({ id: 4, kind: 'savings', balance: '-5.00', currency: 'CHF' }),
+      acc({ id: 5, kind: 'savings', balance: null })
+    ])
+    expect(groups.map(g => [g.kind, g.accounts.map(a => a.id), g.sums, g.missing])).toEqual([
+      ['current', [2], [], 1],
+      ['savings', [1, 3, 4, 5], [{ currency: 'EUR', total: '0.30' }, { currency: 'CHF', total: '-5.00' }], 1]
+    ])
   })
 })

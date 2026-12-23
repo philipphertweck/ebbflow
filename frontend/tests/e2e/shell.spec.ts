@@ -53,8 +53,12 @@ test('the appearance switch survives a reload', async ({ page }) => {
     await page.getByRole('button', { name: 'Profile' }).click()
     await page.getByRole('menuitemcheckbox', { name }).click()
   }
+  const themeColors = () => page.locator('meta[name="theme-color"]').evaluateAll(
+    metas => metas.map(m => (m as HTMLMetaElement).content))
+  expect(await themeColors()).toEqual(['#ffffff', '#0f171c'])
   await choose('Dark')
   await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect.poll(themeColors).toEqual(['#0f171c', '#0f171c'])
   await page.reload()
   await page.waitForLoadState('networkidle')
   await expect(page.locator('html')).toHaveClass(/dark/)
@@ -63,6 +67,12 @@ test('the appearance switch survives a reload', async ({ page }) => {
   await page.keyboard.press('Escape')
   await choose('Light')
   await expect(page.locator('html')).not.toHaveClass(/dark/)
+  // Also after a change of page, which rewrites the head.
+  await choose('Dark')
+  await nav(page).getByRole('link', { name: 'Accounts', exact: true }).click()
+  await expect(page).toHaveTitle('Accounts · Ebbflow')
+  expect(await themeColors()).toEqual(['#0f171c', '#0f171c'])
+  await choose('Light')
   expect(logs.filter(l => l.includes('Hydration'))).toEqual([])
 })
 

@@ -95,11 +95,13 @@
     "kind": "Kontoart",
     "kindSetByUser": "Von dir festgelegt",
     "save": "Speichern",
-    "saveFailed": "Das Konto konnte nicht gespeichert werden"
+    "saveFailed": "Das Konto konnte nicht gespeichert werden",
+    "sum": "Summe",
+    "withoutBalance": "1 Konto ohne Kontostand ist nicht in der Summe | {n} Konten ohne Kontostand sind nicht in der Summe"
   },
   "connections": {
     "title": "Verbindungen",
-    "connect": "Bank verbinden",
+    "connect": "Bank hinzufügen",
     "empty": "Noch keine Bank verbunden.",
     "login": "Login: {login}",
     "neverSynced": "Noch nie synchronisiert",
@@ -112,7 +114,9 @@
     "deleteFailed": "Die Verbindung konnte nicht gelöscht werden.",
     "importFile": "Datei importieren",
     "csv": "Wird aus Kontodateien gefüllt",
-    "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben."
+    "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben.",
+    "actions": "Aktionen: {label}",
+    "lastSync": "Letzte Synchronisierung: {date}"
   },
   "depot": {
     "title": "Depot",
@@ -165,11 +169,17 @@
     "search": "Name, Zweck, Notiz suchen",
     "from": "Von",
     "to": "Bis",
-    "reset": "Filter zurücksetzen",
+    "reset": "Alle zurücksetzen",
     "split": "Aufgeteilt",
     "tagFilter": "Nach Schlagwort filtern",
     "allTags": "Alle Schlagwörter",
-    "filterByTag": "Nach Schlagwort {tag} filtern"
+    "filterByTag": "Nach Schlagwort {tag} filtern",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "filter": "Filter",
+    "filterActive": "Filter ({n})",
+    "removeFilter": "Filter entfernen: {filter}",
+    "activeFilters": "Aktive Filter"
   },
   "category": {
     "housing": "Wohnen",
@@ -250,7 +260,8 @@
     "addRule": "Regel hinzufügen",
     "deleteRule": "Regel löschen: {rule}",
     "failed": "Das hat nicht geklappt",
-    "choose": "Kategorie wählen"
+    "choose": "Kategorie wählen",
+    "actions": "Aktionen: {name}"
   },
   "overview": {
     "title": "Übersicht",

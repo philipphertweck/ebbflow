@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accountsOf, connectionId, dialog } from './demo'
+import { accountsOf, connectionId, dialog, openDelete } from './demo'
 
 // Writes CSV accounts into the running stack's database; labels are unique per run and every
 // assertion is scoped to this run's accounts. All data is invented (IBANs with check digits 00).
@@ -125,10 +125,10 @@ test('a balance, typed the German way, shows on the account', async ({ page }) =
 test('delete removes the CSV accounts', async ({ page }) => {
   // The second one only exists if something was imported into it, so make sure it did not.
   expect(await connectionId(page, other)).toBeUndefined()
-  const id = await connectionId(page, label)
+  expect(await connectionId(page, label)).toBeDefined()
   await page.goto('/connections')
   await page.waitForLoadState('networkidle')
-  await page.getByTestId(`delete-${id}`).click()
+  await openDelete(page, label)
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(row(page, label)).toHaveCount(0)
   expect(await connectionId(page, label)).toBeUndefined()
