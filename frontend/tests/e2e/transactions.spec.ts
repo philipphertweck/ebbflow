@@ -124,6 +124,18 @@ test('search finds the note; a tag filters the list and survives a reload', asyn
       [chipBox.x + chipBox.width / 2, y])
     expect(hit).toBe(`Filter by tag ${tag}`)
   }
+  // The dialog's tags look like the chips of the list.
+  const look = (el: Element) => {
+    const s = getComputedStyle(el)
+    return [s.borderRadius, s.fontWeight, s.fontSize, s.backgroundColor, s.color]
+  }
+  const listLook = await chip.evaluate(look)
+  await openDialog(page)
+  const inputChip = dialog(page).locator('[data-slot="item"]')
+  expect(await inputChip.evaluate(look)).toEqual(listLook)
+  await expect(inputChip.getByRole('button')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
   await chip.click()
   await expect(page).toHaveURL(new RegExp(`tag=${tag}`))
   await page.goto(`/transactions?tag=${tag}`)

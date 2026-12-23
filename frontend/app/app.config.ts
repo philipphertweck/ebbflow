@@ -32,7 +32,8 @@ export default defineAppConfig({
       ]
     },
     input: field(),
-    inputTags: field(),
+    // The chips look like the tag chips of the transaction list.
+    inputTags: { ...field(), slots: { item: 'min-h-[26px] px-2 gap-1 rounded-md font-normal bg-page text-ink ring-line' } },
     textarea: field(),
     select: list(),
     selectMenu: list(),

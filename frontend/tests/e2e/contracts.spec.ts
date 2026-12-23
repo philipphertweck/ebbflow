@@ -7,11 +7,11 @@ const contract = (patch: object) => ({
 })
 
 // The page renders on the server, so a mocked answer needs a client-side navigation.
-async function visit(page: Page) {
+async function visit(page: Page, items?: object[]) {
   const categories: { id: number, key: string | null }[] = await (await page.request.get('/api/categories')).json()
   const id = (key: string) => categories.find(c => c.key === key)!.id
-  await page.route('**/api/accounts', route => route.fulfill({ json: [{ id: 1, name: 'Giro' }] }))
-  await page.route('**/api/recurring', route => route.fulfill({ json: { items: [
+  await page.route('**/api/accounts', route => route.fulfill({ json: [{ id: 1, name: 'Girokonto' }] }))
+  await page.route('**/api/recurring', route => route.fulfill({ json: { items: items ?? [
     contract({ name: 'Late Power', category_id: id('utilities'), next_date: '2020-02-05' }),
     contract({ name: 'Yearly Cover', category_id: id('insurance'), interval: 'yearly', amount: '-240.00', monthly_amount: '-20.00' })
   ] } }))
@@ -33,6 +33,20 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     await expect(yearly.getByText(size === 'phone' ? /−€20\.00 per month/ : '−€20.00').filter({ visible: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
     await page.screenshot({ path: info.outputPath(`contracts-${size}.png`), fullPage: true })
+  })
+}
+
+for (const width of [1024, 1280, 1440]) {
+  test(`${width}px: the name column takes the free width, a large amount fits`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 900 })
+    const large = { count: 12, amount: '-12345.67', monthly_amount: '-12345.67' }
+    await visit(page, [contract({ name: 'Rent', ...large }), contract({ name: 'Late Power', next_date: '2020-02-05', ...large })])
+    const row = page.getByTestId('contract-row').first()
+    const meta = row.getByText('Girokonto · monthly · 12 bookings')
+    expect((await meta.boundingBox())!.height).toBeLessThan(25)
+    for (const cell of await row.locator('td').all())
+      expect(await cell.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+    await page.screenshot({ path: info.outputPath(`contracts-${width}.png`), fullPage: true })
   })
 }
 
