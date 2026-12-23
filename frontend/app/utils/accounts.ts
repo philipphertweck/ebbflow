@@ -16,7 +16,8 @@ export function accountKindLabel(t: Translate, kind: AccountKind): string {
 
 export function accountNote(t: Translate, a: AccountOut): string | null {
   if (!a.balance_available && !a.transactions_available) return t('account.noData')
-  if (!a.transactions_available) return t('account.balanceOnly')
+  // A depot has positions instead of transactions, nothing is missing there.
+  if (!a.transactions_available && a.kind !== 'depot') return t('account.balanceOnly')
   if (!a.balance_available) return t('account.noBalance')
   return null
 }

@@ -16,6 +16,12 @@ class AccountKind(StrEnum):
     OTHER = "other"
 
 
+class CategoryKind(StrEnum):
+    EXPENSE = "expense"
+    INCOME = "income"
+    TRANSFER = "transfer"
+
+
 class SyncStatus(StrEnum):
     RUNNING = "running"
     AWAITING_APPROVAL = "awaiting_approval"
@@ -53,6 +59,7 @@ class AccountInfo:
     currency: str
     supports_balance: bool
     supports_transactions: bool
+    iban: str | None = None  # own IBAN where the external id is not one
 
 
 @dataclass(frozen=True)
@@ -68,3 +75,16 @@ class TransactionRow:
     # connectors stringify those).
     raw: dict[str, Any]
     bank_id: str | None = None
+    category_hint: str | None = None  # key of a built-in category the connector is sure about
+    details_missing: bool = False  # IBAN and purpose could not be read this time
+    tax: Decimal | None = None  # withheld and part of amount; negative = refunded, None = unknown
+
+
+@dataclass(frozen=True)
+class PositionRow:
+    isin: str
+    name: str
+    quantity: Decimal
+    average_price: Decimal
+    price: Decimal | None
+    value: Decimal | None

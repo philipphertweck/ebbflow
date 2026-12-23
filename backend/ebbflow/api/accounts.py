@@ -12,14 +12,18 @@ router = APIRouter()
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
-def account_out(session: Session, a: Account) -> AccountOut:
-    # shortcut: one query per account; fine for a personal-finance number of accounts.
-    snap = session.scalar(
+def latest_balance(session: Session, account_id: int) -> BalanceSnapshot | None:
+    return session.scalar(
         select(BalanceSnapshot)
-        .where(BalanceSnapshot.account_id == a.id)
+        .where(BalanceSnapshot.account_id == account_id)
         .order_by(BalanceSnapshot.date.desc())
         .limit(1)
     )
+
+
+def account_out(session: Session, a: Account) -> AccountOut:
+    # shortcut: one query per account; fine for a personal-finance number of accounts.
+    snap = latest_balance(session, a.id)
     return AccountOut(
         id=a.id,
         connection_id=a.connection_id,

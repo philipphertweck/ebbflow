@@ -38,6 +38,214 @@ export interface paths {
         patch: operations["patch_account_api_accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_api_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setup */
+        post: operations["setup_api_auth_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auth Status */
+        get: operations["auth_status_api_auth_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Budgets */
+        get: operations["list_budgets_api_budgets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Budget */
+        put: operations["put_budget_api_budgets__category_id__put"];
+        post?: never;
+        /** Delete Budget */
+        delete: operations["delete_budget_api_budgets__category_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/capital-income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capital Income */
+        get: operations["get_capital_income_api_capital_income_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Categories */
+        get: operations["list_categories_api_categories_get"];
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Category */
+        delete: operations["delete_category_api_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Category */
+        patch: operations["patch_category_api_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/api/category-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_api_category_rules_get"];
+        put?: never;
+        /** Create Rule */
+        post: operations["create_rule_api_category_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/category-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_api_category_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections": {
         parameters: {
             query?: never;
@@ -51,6 +259,23 @@ export interface paths {
         /** Create Connection */
         post: operations["create_connection_api_connections_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Connection */
+        delete: operations["delete_connection_api_connections__connection_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -90,6 +315,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Forecast */
+        get: operations["get_forecast_api_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Goals */
+        get: operations["list_goals_api_goals_get"];
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_api_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Goal */
+        put: operations["put_goal_api_goals__goal_id__put"];
+        post?: never;
+        /** Delete Goal */
+        delete: operations["delete_goal_api_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -100,6 +378,145 @@ export interface paths {
         /** Health */
         get: operations["health_api_health_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import File */
+        post: operations["import_file_api_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Import */
+        post: operations["preview_import_api_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Balances */
+        get: operations["get_balances_api_overview_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Categories */
+        get: operations["get_categories_api_overview_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Months */
+        get: operations["get_months_api_overview_months_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Positions
+         * @description Accounts with positions, each sorted by value (positions without a price last).
+         */
+        get: operations["list_positions_api_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recurring */
+        get: operations["get_recurring_api_recurring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/dismissal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Dismissal */
+        put: operations["put_dismissal_api_recurring_dismissal_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -141,6 +558,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tags */
+        get: operations["list_tags_api_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -151,6 +585,57 @@ export interface paths {
         /** List Transactions */
         get: operations["list_transactions_api_transactions_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Transaction */
+        patch: operations["patch_transaction_api_transactions__transaction_id__patch"];
+        trace?: never;
+    };
+    "/api/transactions/{transaction_id}/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Category */
+        put: operations["set_category_api_transactions__transaction_id__category_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{transaction_id}/splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Splits */
+        put: operations["put_splits_api_transactions__transaction_id__splits_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -204,6 +689,217 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** AuthStatus */
+        AuthStatus: {
+            /** Logged In */
+            logged_in: boolean;
+            /** Password Set */
+            password_set: boolean;
+        };
+        /** BalancePointOut */
+        BalancePointOut: {
+            /** Balance */
+            balance: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
+        /** BalancesOut */
+        BalancesOut: {
+            /** Complete From */
+            complete_from: string | null;
+            /** Currency */
+            currency: string;
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Points */
+            points: components["schemas"]["BalancePointOut"][];
+        };
+        /** BudgetIn */
+        BudgetIn: {
+            /** Amount */
+            amount: number | string;
+        };
+        /** BudgetOut */
+        BudgetOut: {
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number;
+        };
+        /** BudgetStatusOut */
+        BudgetStatusOut: {
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number;
+            /** Remaining */
+            remaining: string;
+            /** Spent */
+            spent: string;
+        };
+        /** BudgetsOut */
+        BudgetsOut: {
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Items */
+            items: components["schemas"]["BudgetStatusOut"][];
+            /** Month */
+            month: string;
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Remaining */
+            remaining: string;
+            /** Spent */
+            spent: string;
+        };
+        /** CapitalIncomeAccountOut */
+        CapitalIncomeAccountOut: {
+            /** Account Id */
+            account_id: number;
+            /** Before Tax */
+            before_tax: string | null;
+            /** Name */
+            name: string;
+            /** Other Tax */
+            other_tax: string;
+            /** Payers */
+            payers: components["schemas"]["CapitalIncomePayerOut"][];
+            /** Received */
+            received: string;
+            /** Tax */
+            tax: string;
+            /** Unknown Other Tax */
+            unknown_other_tax: number;
+            /** Unknown Tax */
+            unknown_tax: number;
+        };
+        /** CapitalIncomeOut */
+        CapitalIncomeOut: {
+            /** Accounts */
+            accounts: components["schemas"]["CapitalIncomeAccountOut"][];
+            /** Before Tax */
+            before_tax: string | null;
+            /** Currency */
+            currency: string;
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Other Tax */
+            other_tax: string;
+            /** Received */
+            received: string;
+            /** Tax */
+            tax: string;
+            /** Unknown Other Tax */
+            unknown_other_tax: number;
+            /** Unknown Tax */
+            unknown_tax: number;
+            /** Year */
+            year: number;
+            /** Years */
+            years: number[];
+        };
+        /** CapitalIncomePayerOut */
+        CapitalIncomePayerOut: {
+            /** Before Tax */
+            before_tax: string | null;
+            /** Count */
+            count: number;
+            /** Name */
+            name: string | null;
+            /** Received */
+            received: string;
+            /** Tax */
+            tax: string;
+            /** Unknown Tax */
+            unknown_tax: number;
+        };
+        /** CategoryCreate */
+        CategoryCreate: {
+            kind: components["schemas"]["CategoryKind"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * CategoryKind
+         * @enum {string}
+         */
+        CategoryKind: "expense" | "income" | "transfer";
+        /** CategoryOut */
+        CategoryOut: {
+            /** Id */
+            id: number;
+            /** Key */
+            key: string | null;
+            kind: components["schemas"]["CategoryKind"];
+            /** Name */
+            name: string | null;
+        };
+        /** CategoryPatch */
+        CategoryPatch: {
+            /** Name */
+            name: string | null;
+        };
+        /** CategoryRuleCreate */
+        CategoryRuleCreate: {
+            /** Category Id */
+            category_id: number;
+            /** Pattern */
+            pattern: string;
+        };
+        /** CategoryRuleOut */
+        CategoryRuleOut: {
+            /** Category Id */
+            category_id: number;
+            /** Id */
+            id: number;
+            /**
+             * Match
+             * @enum {string}
+             */
+            match: "counterparty" | "text";
+            /** Pattern */
+            pattern: string;
+        };
+        /** CategoryTotalOut */
+        CategoryTotalOut: {
+            /** Category Id */
+            category_id: number | null;
+            /** Count */
+            count: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "expense" | "income";
+            /** Total */
+            total: string;
+        };
+        /** ColumnMapping */
+        ColumnMapping: {
+            /** Amount */
+            amount?: string | null;
+            /** Counterparty */
+            counterparty?: string | null;
+            /** Credit */
+            credit?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Debit */
+            debit?: string | null;
+            /** Iban */
+            iban?: string | null;
+            /** Purpose */
+            purpose?: string[];
+            /** Value Date */
+            value_date?: string | null;
+        };
         /** ConnectionCreate */
         ConnectionCreate: {
             /** Connector Id */
@@ -238,6 +934,23 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DepotOut */
+        DepotOut: {
+            /** Account Id */
+            account_id: number;
+            /** Cost */
+            cost: string;
+            /** Gain */
+            gain: string | null;
+            /** Gain Percent */
+            gain_percent: string | null;
+            /** Name */
+            name: string;
+            /** Positions */
+            positions: components["schemas"]["PositionOut"][];
+            /** Value */
+            value: string | null;
+        };
         /** FieldOut */
         FieldOut: {
             /** Label */
@@ -251,6 +964,66 @@ export interface components {
              * @enum {string}
              */
             type: "text" | "password";
+        };
+        /** ForecastOut */
+        ForecastOut: {
+            /** Currency */
+            currency: string;
+            /** Enough History */
+            enough_history: boolean;
+            /** Everyday Per Day */
+            everyday_per_day: string;
+            /** Month Ends */
+            month_ends: components["schemas"]["MonthEndOut"][];
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Points */
+            points: components["schemas"]["BalancePointOut"][];
+            /** Start Balance */
+            start_balance: string;
+            /** Upcoming */
+            upcoming: components["schemas"]["UpcomingOut"][];
+        };
+        /** GoalIn */
+        GoalIn: {
+            /** Account Id */
+            account_id?: number | null;
+            /** Name */
+            name: string;
+            /** Saved */
+            saved?: number | string | null;
+            /** Target */
+            target: number | string;
+            /** Target Date */
+            target_date?: string | null;
+        };
+        /** GoalOut */
+        GoalOut: {
+            /** Account Id */
+            account_id: number | null;
+            /** Account Name */
+            account_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Per Month */
+            per_month: string | null;
+            /** Percent */
+            percent: number | null;
+            /** Saved */
+            saved: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "reached" | "overdue" | "open" | "unknown";
+            /** Target */
+            target: string;
+            /** Target Date */
+            target_date: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -269,6 +1042,286 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** ImportAccountIn */
+        ImportAccountIn: {
+            /** Currency */
+            currency: string;
+            kind: components["schemas"]["AccountKind"];
+            /** Label */
+            label: string;
+        };
+        /** ImportErrorOut */
+        ImportErrorOut: {
+            /** Column */
+            column: string | null;
+            /** Line */
+            line: number;
+            /** Message */
+            message: string;
+        };
+        /** ImportIn */
+        ImportIn: {
+            account?: components["schemas"]["ImportAccountIn"] | null;
+            /** Balance */
+            balance?: number | string | null;
+            /** Balance Date */
+            balance_date?: string | null;
+            /** Connection Id */
+            connection_id?: number | null;
+            /** Content */
+            content: string;
+            /** Date Format */
+            date_format?: ("dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy") | null;
+            /** Decimal */
+            decimal?: ("," | ".") | null;
+            mapping?: components["schemas"]["ColumnMapping"] | null;
+        };
+        /** ImportOut */
+        ImportOut: {
+            /** Account Id */
+            account_id: number;
+            /** Connection Id */
+            connection_id: number;
+            /** Duplicates */
+            duplicates: number;
+            /** New */
+            new: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /** ImportPreviewIn */
+        ImportPreviewIn: {
+            /** Connection Id */
+            connection_id?: number | null;
+            /** Content */
+            content: string;
+            /** Date Format */
+            date_format?: ("dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy") | null;
+            /** Decimal */
+            decimal?: ("," | ".") | null;
+            mapping?: components["schemas"]["ColumnMapping"] | null;
+        };
+        /** ImportPreviewOut */
+        ImportPreviewOut: {
+            /** Balance */
+            balance: string | null;
+            /** Balance Date */
+            balance_date: string | null;
+            /** Columns */
+            columns: string[];
+            /** Currency */
+            currency: string | null;
+            /** Date Format */
+            date_format: ("dd.mm.yyyy" | "dd.mm.yy" | "yyyy-mm-dd" | "dd/mm/yyyy") | null;
+            /** Decimal */
+            decimal: ("," | ".") | null;
+            /** Decimal Ambiguous */
+            decimal_ambiguous: boolean;
+            /** Errors */
+            errors: components["schemas"]["ImportErrorOut"][];
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "camt" | "mt940" | "ofx";
+            mapping: components["schemas"]["ColumnMapping"] | null;
+            /** Rows */
+            rows: components["schemas"]["ImportRowOut"][];
+            /** Skipped */
+            skipped: number;
+            /** Total */
+            total: number;
+        };
+        /** ImportRowOut */
+        ImportRowOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Booking Date
+             * Format: date
+             */
+            booking_date: string;
+            /** Counterparty Iban */
+            counterparty_iban: string | null;
+            /** Counterparty Name */
+            counterparty_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Purpose */
+            purpose: string | null;
+            /** Value Date */
+            value_date: string | null;
+        };
+        /** Login */
+        Login: {
+            /** Password */
+            password: string;
+        };
+        /** MonthEndOut */
+        MonthEndOut: {
+            /** Balance */
+            balance: string;
+            /** Month */
+            month: string;
+        };
+        /** MonthOut */
+        MonthOut: {
+            /** Expenses */
+            expenses: string;
+            /** Income */
+            income: string;
+            /** Month */
+            month: string;
+            /** Net */
+            net: string;
+        };
+        /** NewPassword */
+        NewPassword: {
+            /** Password */
+            password: string;
+        };
+        /** OverviewCategoriesOut */
+        OverviewCategoriesOut: {
+            /** Currency */
+            currency: string;
+            /** Items */
+            items: components["schemas"]["CategoryTotalOut"][];
+            /** Other Currencies */
+            other_currencies: string[];
+        };
+        /** OverviewMonthsOut */
+        OverviewMonthsOut: {
+            /** Currency */
+            currency: string;
+            /** Months */
+            months: components["schemas"]["MonthOut"][];
+            /** Other Currencies */
+            other_currencies: string[];
+        };
+        /** PasswordChange */
+        PasswordChange: {
+            /** New Password */
+            new_password: string;
+            /** Old Password */
+            old_password: string;
+        };
+        /** PositionOut */
+        PositionOut: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Average Price */
+            average_price: string;
+            /** Cost */
+            cost: string;
+            /** Gain */
+            gain: string | null;
+            /** Gain Percent */
+            gain_percent: string | null;
+            /** Isin */
+            isin: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Value */
+            value: string | null;
+        };
+        /** PositionsOut */
+        PositionsOut: {
+            /** Accounts */
+            accounts: components["schemas"]["DepotOut"][];
+        };
+        /** RecurringDismissalIn */
+        RecurringDismissalIn: {
+            /** Account Id */
+            account_id: number;
+            /** Counterparty Key */
+            counterparty_key: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Dismissed */
+            dismissed: boolean;
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly";
+        };
+        /** RecurringItemOut */
+        RecurringItemOut: {
+            /** Account Id */
+            account_id: number;
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number | null;
+            /** Count */
+            count: number;
+            /** Counterparty Key */
+            counterparty_key: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /** Dismissed */
+            dismissed: boolean;
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly";
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+            /** Monthly Amount */
+            monthly_amount: string;
+            /** Name */
+            name: string;
+            /**
+             * Next Date
+             * Format: date
+             */
+            next_date: string;
+        };
+        /** RecurringOut */
+        RecurringOut: {
+            /** Items */
+            items: components["schemas"]["RecurringItemOut"][];
+        };
+        /** SplitOut */
+        SplitOut: {
+            /** Amount */
+            amount: string;
+            /** Category Id */
+            category_id: number | null;
+        };
+        /** SplitPartIn */
+        SplitPartIn: {
+            /** Amount */
+            amount: number | string;
+            /** Category Id */
+            category_id: number | null;
+        };
+        /** SplitsIn */
+        SplitsIn: {
+            /** Parts */
+            parts: components["schemas"]["SplitPartIn"][];
         };
         /** SyncRunOut */
         SyncRunOut: {
@@ -306,6 +1359,21 @@ export interface components {
          * @enum {string}
          */
         SyncStatus: "running" | "awaiting_approval" | "awaiting_input" | "done" | "failed";
+        /** TransactionCategoryIn */
+        TransactionCategoryIn: {
+            /** Category Id */
+            category_id: number | null;
+            /**
+             * Learn
+             * @default false
+             */
+            learn: boolean;
+        };
+        /** TransactionCategoryOut */
+        TransactionCategoryOut: {
+            /** Others Updated */
+            others_updated: number;
+        };
         /** TransactionOut */
         TransactionOut: {
             /** Account Id */
@@ -319,6 +1387,10 @@ export interface components {
              * Format: date
              */
             booking_date: string;
+            /** Category Id */
+            category_id: number | null;
+            /** Category Source */
+            category_source: ("user" | "rule" | "default") | null;
             /** Counterparty Iban */
             counterparty_iban: string | null;
             /** Counterparty Name */
@@ -327,8 +1399,16 @@ export interface components {
             currency: string;
             /** Id */
             id: number;
+            /** Learnable */
+            learnable: boolean;
+            /** Note */
+            note: string | null;
             /** Purpose */
             purpose: string | null;
+            /** Splits */
+            splits: components["schemas"]["SplitOut"][];
+            /** Tags */
+            tags: string[];
             /** Value Date */
             value_date: string | null;
         };
@@ -338,6 +1418,27 @@ export interface components {
             items: components["schemas"]["TransactionOut"][];
             /** Total */
             total: number;
+        };
+        /** TransactionPatch */
+        TransactionPatch: {
+            /** Note */
+            note?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+        };
+        /** UpcomingOut */
+        UpcomingOut: {
+            /** Account Id */
+            account_id: number;
+            /** Amount */
+            amount: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -416,6 +1517,462 @@ export interface operations {
             };
         };
     };
+    login_api_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Login"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_password_api_auth_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setup_api_auth_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_status_api_auth_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthStatus"];
+                };
+            };
+        };
+    };
+    list_budgets_api_budgets_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_budget_api_budgets__category_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_budget_api_budgets__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capital_income_api_capital_income_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapitalIncomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_categories_api_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"][];
+                };
+            };
+        };
+    };
+    create_category_api_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_category_api_categories__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_category_api_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_category_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRuleOut"][];
+                };
+            };
+        };
+    };
+    create_rule_api_category_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_api_category_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_connections_api_connections_get: {
         parameters: {
             query?: never;
@@ -457,6 +2014,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConnectionOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_connection_api_connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -524,6 +2110,143 @@ export interface operations {
             };
         };
     };
+    get_forecast_api_forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+        };
+    };
+    list_goals_api_goals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"][];
+                };
+            };
+        };
+    };
+    create_goal_api_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_goal_api_goals__goal_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_goal_api_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -549,6 +2272,239 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    import_file_api_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_balances_api_overview_balances_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                account_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalancesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_categories_api_overview_categories_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                account_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewCategoriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_months_api_overview_months_get: {
+        parameters: {
+            query?: {
+                months?: number;
+                account_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewMonthsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_positions_api_positions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionsOut"];
+                };
+            };
+        };
+    };
+    get_recurring_api_recurring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringOut"];
+                };
+            };
+        };
+    };
+    put_dismissal_api_recurring_dismissal_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringDismissalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -617,10 +2573,36 @@ export interface operations {
             };
         };
     };
+    list_tags_api_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
     list_transactions_api_transactions_get: {
         parameters: {
             query?: {
                 account_id?: number | null;
+                category_id?: number | null;
+                uncategorized?: boolean;
+                date_from?: string | null;
+                date_to?: string | null;
+                q?: string | null;
+                tag?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -637,6 +2619,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_transaction_api_transactions__transaction_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_category_api_transactions__transaction_id__category_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionCategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionCategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_splits_api_transactions__transaction_id__splits_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
                 };
             };
             /** @description Validation Error */

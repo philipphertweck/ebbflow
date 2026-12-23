@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -56,3 +57,44 @@ def test_json_with_charset_allowed(fake_client: TestClient) -> None:
         headers={"Content-Type": "application/json; charset=utf-8"},
     )
     assert r.status_code == 201
+
+
+def test_cross_origin_delete_rejected(fake_client: TestClient) -> None:
+    r = fake_client.request(
+        "DELETE", "/api/connections/1", json={}, headers={"Origin": "http://evil.example"}
+    )
+    assert r.status_code == 403
+
+
+def test_delete_without_json_content_type_rejected(fake_client: TestClient) -> None:
+    r = fake_client.request(
+        "DELETE", "/api/connections/1", content="{}", headers={"Content-Type": "text/plain"}
+    )
+    assert r.status_code == 415
+
+
+MUTATIONS = [
+    ("POST", "/api/categories"),
+    ("PATCH", "/api/categories/1"),
+    ("DELETE", "/api/categories/1"),
+    ("POST", "/api/category-rules"),
+    ("DELETE", "/api/category-rules/1"),
+    ("PUT", "/api/transactions/1/category"),
+    ("PUT", "/api/recurring/dismissal"),
+    ("POST", "/api/auth/setup"),
+    ("POST", "/api/auth/login"),  # also login CSRF
+    ("POST", "/api/auth/logout"),
+    ("POST", "/api/auth/password"),
+    ("POST", "/api/imports/preview"),
+    ("POST", "/api/imports"),
+]
+
+
+@pytest.mark.parametrize("method,url", MUTATIONS)
+def test_mutations_reject_cross_origin_and_non_json(
+    client: TestClient, method: str, url: str
+) -> None:
+    r = client.request(method, url, json={}, headers={"Origin": "http://evil.example"})
+    assert r.status_code == 403
+    r = client.request(method, url, content="{}", headers={"Content-Type": "text/plain"})
+    assert r.status_code == 415

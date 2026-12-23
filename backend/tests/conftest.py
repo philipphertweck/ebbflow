@@ -1,5 +1,7 @@
 import os
+import secrets
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,9 +19,11 @@ TEST_DATABASE_URL = os.environ.get(
 os.environ["EBBFLOW_DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["EBBFLOW_ALLOWED_HOSTS"] = "localhost,127.0.0.1,backend,testserver"
 
+from ebbflow import auth
 from ebbflow.config import get_settings
 from ebbflow.db import get_engine, get_session, get_sessionmaker, make_engine
 from ebbflow.main import create_app
+from ebbflow.models.auth import LoginSession
 from ebbflow.models.base import Base
 
 
@@ -68,19 +72,57 @@ def db_session(migrated_engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def committed_db(migrated_engine: Engine) -> Iterator[sessionmaker[Session]]:
-    """For tests that commit (threads); truncates all model tables afterwards."""
+    """For tests that commit (threads); truncates all model tables afterwards.
+
+    The categories seeded by the migration stay; only what a test added to them is undone.
+    """
     yield get_sessionmaker()
-    names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
-    if names:
-        with migrated_engine.begin() as conn:
-            conn.execute(text("SET LOCAL lock_timeout = '5s'"))
-            conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    names = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables if t.name != "category")
+    with migrated_engine.begin() as conn:
+        conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+        conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+        conn.execute(text("DELETE FROM category WHERE key IS NULL"))
+        conn.execute(text("UPDATE category SET name = NULL WHERE name IS NOT NULL"))
+
+
+@pytest.fixture(autouse=True)
+def fast_scrypt(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auth, "SCRYPT_N", 2**4)
+
+
+def log_in(client: TestClient, session: Session) -> None:
+    """Give the client a session without going through a password."""
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(UTC)
+    session.add(
+        LoginSession(
+            token_hash=auth.token_hash(token),
+            last_seen_at=now,
+            expires_at=now + timedelta(days=30),
+        )
+    )
+    session.commit()
+    client.cookies.set(auth.COOKIE, token)
 
 
 @pytest.fixture
-def client(db_session: Session, migrated_engine: Engine) -> Iterator[TestClient]:
+def anonymous_client(db_session: Session, migrated_engine: Engine) -> Iterator[TestClient]:
+    def session_override() -> Iterator[Session]:
+        yield db_session
+
     app = create_app()
-    app.dependency_overrides[get_session] = lambda: db_session
+    app.dependency_overrides[get_session] = session_override
     app.dependency_overrides[get_engine] = lambda: migrated_engine
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def client(anonymous_client: TestClient, db_session: Session) -> TestClient:
+    log_in(anonymous_client, db_session)
+    return anonymous_client
+
+
+@pytest.fixture
+def db_categories(db_session: Session) -> set[str]:
+    return set(db_session.scalars(text("SELECT key FROM category WHERE key IS NOT NULL")))

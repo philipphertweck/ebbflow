@@ -5,7 +5,7 @@ import traceback
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ebbflow.connectors.base import ChallengeTimeout, Connector, SyncError
@@ -155,6 +155,17 @@ class SyncRuntime:
                 self._set_status(run_id, SyncStatus.FAILED, None, "Could not start sync", True)
                 raise
             return run_id
+
+    def delete(self, connection_id: int) -> None:
+        # Same lock as start(): either the delete wins (start gets LookupError) or the run is live.
+        with self._lock, self._sf() as session:
+            if any(v.connection_id == connection_id for v in self._live.values()):
+                raise SyncAlreadyRunning(f"connection {connection_id} is syncing")
+            # Core delete: the database cascades remove accounts, transactions, snapshots, runs.
+            result = session.execute(delete(Connection).where(Connection.id == connection_id))
+            if result.rowcount == 0:  # type: ignore[attr-defined]
+                raise LookupError(f"unknown connection: {connection_id}")
+            session.commit()
 
     def answer(self, run_id: int, text: str) -> None:
         with self._lock:

@@ -18,7 +18,7 @@ from ebbflow.connectors import available_connectors
 from ebbflow.connectors.base import SyncError
 from ebbflow.connectors.dkb.adapter import FintsAccount
 from ebbflow.connectors.dkb.connector import BLZ, URL, DkbConnector
-from ebbflow.domain import AccountInfo, AccountKind, TransactionRow
+from ebbflow.domain import AccountInfo, AccountKind, PositionRow, TransactionRow
 from ebbflow.models.banking import Connection, SyncRun
 from ebbflow.secrets import install_log_scrubbing
 from ebbflow.sync.runtime import SyncRuntime
@@ -67,6 +67,8 @@ class Sink:
     def transactions(self, external_id: str, rows: list[TransactionRow], available: bool) -> None:
         self.tx[external_id] = (rows, available)
 
+    def positions(self, external_id: str, rows: list[PositionRow]) -> None: ...
+
     def note(self, text: str) -> None:
         self.notes.append(text)
 
@@ -113,7 +115,10 @@ def test_metadata_and_registration() -> None:
     c = connector(opener(FakeSession([])))
     assert (c.id, c.name) == ("dkb", "DKB")
     assert [(f.name, f.secret) for f in c.credential_fields] == [("login", False), ("pin", True)]
-    assert set(available_connectors(Settings(enable_demo_connector=False))) == {"dkb"}
+    assert set(available_connectors(Settings(enable_demo_connector=False))) == {
+        "dkb",
+        "trade_republic",
+    }
 
 
 def test_missing_product_number_before_session() -> None:

@@ -9,6 +9,7 @@ dependencies = [
     "fints>=5.0.1,<6",
     "psycopg[binary]>=3",
     "pydantic-settings>=2.16.4",
+    "pytr==0.4.10",
     "sqlalchemy>=2",
     "uvicorn[standard]>=0.56.0",
 ]
@@ -37,5 +38,5 @@ filterwarnings = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["fints.*"]
+module = ["fints.*", "pytr.*"]
 ignore_missing_imports = true

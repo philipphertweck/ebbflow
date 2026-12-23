@@ -25,7 +25,7 @@ export function createRunPoller(opts: {
       opts.onUpdate(run)
       if (!isLive(run.status)) stop()
     } catch (e) {
-      if (errorStatus(e) === 404) stop() // run is gone; other errors are transient
+      if ([401, 404].includes(errorStatus(e))) stop() // logged out or run gone; others are transient
     } finally {
       inflight = false
     }

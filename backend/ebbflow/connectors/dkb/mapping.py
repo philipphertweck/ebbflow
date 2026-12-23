@@ -61,7 +61,8 @@ def rows_from_mt940(transactions: Iterable[Any], currency: str) -> list[Transact
 
 
 def _local(el: Element) -> str:
-    return el.tag.rsplit("}", 1)[-1]
+    # copies only the name: splitting would copy a (hostile, huge) namespace for every element
+    return el.tag[el.tag.rfind("}") + 1 :]
 
 
 def _child(el: Element | None, *path: str) -> Element | None:
@@ -85,39 +86,44 @@ def _day(el: Element | None) -> date | None:
     return date.fromisoformat(day[:10]) if day else None
 
 
+def camt_status(ntry: Element) -> str | None:
+    sts = _child(ntry, "Sts")
+    return _text(_child(sts, "Cd")) or _text(sts)
+
+
+def camt_row(ntry: Element) -> TransactionRow | None:
+    """None for an entry that is not booked or lacks its amount or booking date."""
+    status = camt_status(ntry)
+    # shortcut: a missing Sts counts as booked (we only pass booked streams); upgrade if
+    # a bank mixes pending entries into the booked stream without Sts.
+    if status is not None and status != "BOOK":
+        return None
+    amt = _child(ntry, "Amt")
+    booking = _day(_child(ntry, "BookgDt"))
+    if amt is None or booking is None or _text(amt) is None:
+        return None
+    debit = _text(_child(ntry, "CdtDbtInd")) == "DBIT"
+    amount = Decimal(_text(amt) or "0")
+    party_tag, acct_tag = ("Cdtr", "CdtrAcct") if debit else ("Dbtr", "DbtrAcct")
+    parties = _desc(ntry, "RltdPties")
+    rmt = _desc(ntry, "RmtInf")
+    lines = [
+        t for u in (rmt if rmt is not None else []) if _local(u) == "Ustrd" and (t := _text(u))
+    ]
+    return TransactionRow(
+        booking_date=booking,
+        value_date=_day(_child(ntry, "ValDt")),
+        amount=-amount if debit else amount,
+        currency=amt.get("Ccy", "EUR"),
+        counterparty_name=_text(_child(parties, party_tag, "Nm")),
+        counterparty_iban=_text(_child(parties, acct_tag, "Id", "IBAN")),
+        purpose=" ".join(lines) or None,
+        raw={"source": "camt", "status": status, "debit": debit},
+        bank_id=_text(_child(ntry, "AcctSvcrRef")),
+    )
+
+
 def rows_from_camt(xml: bytes) -> list[TransactionRow]:
     root = ElementTree.fromstring(xml)
-    rows: list[TransactionRow] = []
-    for ntry in (e for e in root.iter() if _local(e) == "Ntry"):
-        sts = _child(ntry, "Sts")
-        status = _text(_child(sts, "Cd")) or _text(sts)
-        # shortcut: a missing Sts counts as booked (we only pass booked streams); upgrade if
-        # a bank mixes pending entries into the booked stream without Sts.
-        if status is not None and status != "BOOK":
-            continue
-        amt = _child(ntry, "Amt")
-        booking = _day(_child(ntry, "BookgDt"))
-        if amt is None or booking is None or _text(amt) is None:
-            continue
-        debit = _text(_child(ntry, "CdtDbtInd")) == "DBIT"
-        amount = Decimal(_text(amt) or "0")
-        party_tag, acct_tag = ("Cdtr", "CdtrAcct") if debit else ("Dbtr", "DbtrAcct")
-        parties = _desc(ntry, "RltdPties")
-        rmt = _desc(ntry, "RmtInf")
-        lines = [
-            t for u in (rmt if rmt is not None else []) if _local(u) == "Ustrd" and (t := _text(u))
-        ]
-        rows.append(
-            TransactionRow(
-                booking_date=booking,
-                value_date=_day(_child(ntry, "ValDt")),
-                amount=-amount if debit else amount,
-                currency=amt.get("Ccy", "EUR"),
-                counterparty_name=_text(_child(parties, party_tag, "Nm")),
-                counterparty_iban=_text(_child(parties, acct_tag, "Id", "IBAN")),
-                purpose=" ".join(lines) or None,
-                raw={"source": "camt", "status": status, "debit": debit},
-                bank_id=_text(_child(ntry, "AcctSvcrRef")),
-            )
-        )
-    return rows
+    entries = (e for e in root.iter() if _local(e) == "Ntry")
+    return [row for ntry in entries if (row := camt_row(ntry)) is not None]

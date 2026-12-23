@@ -1,16 +1,24 @@
+from dataclasses import asdict
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from ebbflow.domain import AccountInfo, TransactionRow
-from ebbflow.models.banking import Account, BalanceSnapshot, Transaction
+from ebbflow.categorize import lock
+from ebbflow.domain import AccountInfo, PositionRow, TransactionRow
+from ebbflow.models.banking import (
+    Account,
+    BalanceSnapshot,
+    Position,
+    Transaction,
+    TransactionSplit,
+)
 
 FIRST_SYNC_DAYS = 365
 RESYNC_OVERLAP_DAYS = 14
-CHUNK_SIZE = 1000  # 10 params/row; keeps each INSERT far below the 65535 bind limit
+CHUNK_SIZE = 1000  # 12 params/row; keeps each INSERT far below the 65535 bind limit
 
 
 def upsert_account(session: Session, connection_id: int, info: AccountInfo) -> Account:
@@ -28,6 +36,8 @@ def upsert_account(session: Session, connection_id: int, info: AccountInfo) -> A
         account.kind = info.kind.value
     account.bank_name = info.bank_name
     account.currency = info.currency
+    if info.iban:  # an answer without it keeps the known one
+        account.iban = info.iban
     account.balance_available = info.supports_balance
     account.transactions_available = info.supports_transactions
     session.flush()
@@ -60,6 +70,8 @@ def store_transactions(
             "counterparty_iban": row.counterparty_iban,
             "purpose": row.purpose,
             "raw": row.raw,
+            "category_hint": row.category_hint,
+            "tax": row.tax,
         }
         for key, row in keyed_rows
     ]
@@ -73,6 +85,76 @@ def store_transactions(
         )
         inserted += len(session.execute(stmt).all())
     return inserted
+
+
+def correct_transactions(
+    session: Session, account_id: int, keyed_rows: list[tuple[str, TransactionRow]]
+) -> tuple[int, int]:
+    """Takes over the bank's later changes to rows with a known id; does not commit.
+
+    Only for banks whose `raw["id"]` is unique. Runs before the insert: the new key of a moved
+    row keeps it from being stored twice. Returns corrected rows and removed splits.
+    """
+    incoming = {row.raw["id"]: (key, row) for key, row in keyed_rows}
+    if not incoming:
+        return 0, 0
+    lock(session)
+    # By id from the raw data: the key holds the day and is hashed when long.
+    stored = session.scalars(
+        select(Transaction)
+        .where(
+            Transaction.account_id == account_id,
+            Transaction.raw["id"].astext.in_(list(incoming)),
+        )
+        .order_by(Transaction.id)
+        .with_for_update()
+    ).all()
+    targets: dict[str, Transaction] = {}
+    for old in stored:
+        # An earlier change of day may have left two rows: the one with the new key wins,
+        # otherwise the newest, so that no key is taken twice.
+        key = incoming[old.raw["id"]][0]
+        current = targets.get(old.raw["id"])
+        if current is None or current.external_key != key:
+            targets[old.raw["id"]] = old
+
+    corrected = 0
+    resized: list[int] = []
+    for bank_id, t in targets.items():
+        key, row = incoming[bank_id]
+        iban, purpose = row.counterparty_iban, row.purpose
+        if row.details_missing or (iban is None and t.counterparty_iban is not None):
+            iban, purpose = t.counterparty_iban, t.purpose  # never lose what was known
+        visible = {
+            "booking_date": row.booking_date,
+            "value_date": row.value_date,
+            "amount": row.amount,
+            "currency": row.currency,
+            "counterparty_name": row.counterparty_name,
+            "counterparty_iban": iban,
+            "purpose": purpose,
+        }
+        if row.tax is not None:  # an unknown tax never replaces a known one
+            visible["tax"] = row.tax
+        if t.amount != row.amount:
+            resized.append(t.id)
+        corrected += any(getattr(t, name) != value for name, value in visible.items())
+        for name, value in visible.items():
+            setattr(t, name, value)
+        # Not counted: the user sees nothing of these.
+        t.external_key, t.raw, t.category_hint = key, row.raw, row.category_hint
+    session.flush()
+    removed = session.scalars(
+        delete(TransactionSplit)
+        .where(TransactionSplit.transaction_id.in_(resized))
+        .returning(TransactionSplit.transaction_id)
+    ).all()
+    return corrected, len(set(removed))
+
+
+def replace_positions(session: Session, account_id: int, rows: list[PositionRow]) -> None:
+    session.execute(delete(Position).where(Position.account_id == account_id))
+    session.add_all(Position(account_id=account_id, **asdict(row)) for row in rows)
 
 
 def since_for(session: Session, account_id: int | None, today: date) -> date:

@@ -14,6 +14,20 @@ export default defineNuxtConfig({
     detectBrowserLanguage: { useCookie: true, cookieKey: 'ebbflow_lang', fallbackLocale: 'de' }
   },
   css: ['~/assets/css/main.css'],
+  app: {
+    head: {
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }
+      ],
+      meta: [
+        // The page backgrounds of the light and dark theme
+        { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#ffffff' },
+        { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0f172b' },
+        { name: 'mobile-web-app-capable', content: 'yes' }
+      ]
+    }
+  },
   runtimeConfig: {
     // Overridden by NUXT_BACKEND_URL
     backendUrl: 'http://127.0.0.1:8010',

@@ -1,110 +1,125 @@
+<div align="center">
+
+<img src="frontend/public/icons/icon.svg" alt="" width="88">
+
 # Ebbflow
 
-**Open-source personal finance you host yourself.**
+**Your bank accounts, budgets and forecasts in one place, on your own server.**
 
-Ebbflow aims to pull in your bank and broker accounts, categorize your spending, show where your
-money goes and forecast what's coming. Think Finanzguru or Finanzfluss Copilot, but on your own server.
+[![CI](https://github.com/philipphertweck/ebbflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/philipphertweck/ebbflow/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-> Status: milestone 1 (foundation) is done, milestone 2 (DKB via FinTS) is in progress: the connector works against a demo bank, the first real DKB sync is still outstanding; see [docs/ROADMAP.md](docs/ROADMAP.md).
+[Quick start](#quick-start) · [Banks](#supported-banks) · [Documentation](#documentation) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-## Planned
+</div>
 
-- Accounts from many banks via pluggable connectors (FinTS, PSD2 providers, broker exports, browser bots)
-- Automatic categorization of transactions
-- Spending overviews and cash-flow forecasts
-- Mobile-friendly web app (PWA), e.g. reachable over Tailscale
-- Bring your own credentials, stored encrypted on your own machine
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img src="docs/images/overview-light.png" alt="Ebbflow overview with total balance, income, expenses and budgets">
+</picture>
 
-First connectors: DKB, Trade Republic, Scalable Capital.
+Ebbflow is an open-source, self-hosted alternative to apps like Finanzguru and Finanzfluss Copilot. It
+collects your accounts, sorts your spending into categories and shows what your balance will look like
+in the coming months. Your data stays in your own database. The interface is in German and English.
 
-## Development
+> [!IMPORTANT]
+> **Ebbflow is at an early stage.** The DKB and Trade Republic connectors are tested against simulated
+> banks, but not yet confirmed with real accounts. Check the numbers against your bank and keep backups.
 
-Prerequisites: Docker, [uv](https://docs.astral.sh/uv/), pnpm 10 and Node 22.
+## Features
 
-```sh
-docker compose up -d --wait db                   # Postgres on 127.0.0.1:5442
-(cd backend && uv sync && uv run alembic upgrade head)   # create the schema
-```
+- **Overview:** total balance over time, income and expenses per month, spending per category.
+- **Automatic categories:** built-in rules for common German merchants. Correct one transaction and
+  Ebbflow applies it to all others from that merchant.
+- **Forecast:** finds salary, rent and subscriptions by itself and projects your balance for the next
+  three months.
+- **Budgets and savings goals:** a monthly limit per category, and goals with the amount needed per month.
+- **Notes, tags and splits:** divide one payment over several categories.
+- **Portfolio:** positions, gains and value over time, plus interest, dividends and withheld tax per year.
+- **File import:** CSV, camt, MT940 and OFX/QFX, for every bank without a connector.
+- **On your phone:** installable as an app and reachable from anywhere through Tailscale.
 
-Then, in two terminals:
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/forecast.png" alt="Forecast of the balance for the next three months"></td>
+    <td width="50%"><img src="docs/images/budgets.png" alt="Monthly budgets per category"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/transactions.png" alt="Transactions with categories, a note and tags"></td>
+    <td><img src="docs/images/portfolio.png" alt="Portfolio with value over time and positions"></td>
+  </tr>
+</table>
 
-```sh
-cd backend && uv run uvicorn ebbflow.main:app --reload --port 8010   # API on http://127.0.0.1:8010
-cd frontend && pnpm install && pnpm dev                              # app on http://127.0.0.1:3000
-```
+<sub>All screenshots show invented data.</sub>
 
-The whole stack runs with `docker compose up --build -d`.
+## Quick start
 
-Tests and checks (from the repository root):
-
-```sh
-# backend (needs the db service; the tests use the ebbflow_test database)
-(cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest)
-# frontend
-(cd frontend && pnpm lint && pnpm typecheck && pnpm test:unit)
-# end to end: needs the full compose stack running and a one-time `pnpm exec playwright install chromium`
-(cd frontend && pnpm test:e2e)
-```
-
-The e2e suite needs the full compose stack with the demo bank switched on
-(`EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d --wait`) and no local uvicorn on
-port 8010. It stops and restarts the compose `db` and `backend` containers while it runs.
-Export the same variable in the shell that runs `pnpm test:e2e` (or put it in `.env`, which compose reads too): the suite restarts the backend through
-`docker compose`, which would otherwise bring it back with the demo bank off. `pnpm test:e2e` also
-writes demo connections, accounts and transactions into the running stack's database, so run it
-against a dev stack, not one that holds your real bank data.
-
-The frontend's API types are generated from the backend's OpenAPI schema. After changing an
-endpoint, regenerate and commit both files:
+You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 ```sh
-(cd backend && uv run python -m ebbflow.openapi_export ../frontend/openapi.json)
-(cd frontend && pnpm gen:api)    # writes app/types/api.d.ts
+git clone https://github.com/philipphertweck/ebbflow.git
+cd ebbflow
+docker compose up --build -d
 ```
 
-CI fails when they are out of date.
+Open <http://127.0.0.1:3000> and set a password. Then connect a bank or import a file under
+**Verbindungen** (Connections). The language switcher is in the top right.
 
-Ebbflow has no login yet, so every published port is bound to `127.0.0.1` only. Keep it that way
-until authentication exists (`scripts/check-compose-ports.sh` enforces it for the compose file).
-
-## Language
-
-The interface is available in German (default) and English. On the first visit the browser's
-language decides; the switcher in the top right overrides it and is remembered in a cookie.
-The detected language is stored in that cookie too; the switcher changes it.
-
-## Connecting a bank
-
-Open the app on http://127.0.0.1:3000, go to **Verbindungen** (Connections), choose **Bank verbinden** (Connect a bank) and pick DKB.
-Enter your login name once; the PIN is asked for on every sync and never stored. Then press **Synchronisieren** (Sync).
-
-- **FinTS product number.** DKB only talks to registered FinTS products. Put your product number in
-  a `.env` file next to `docker-compose.yml` (it is git-ignored, never commit it):
-  `EBBFLOW_FINTS_PRODUCT_ID=<your product number>`. Without it a DKB sync fails with a clear message.
-- **Approvals.** Each sync needs two approvals in the DKB app (login and transactions). Approve each
-  within 5 minutes, otherwise the sync stops and you can start it again. The dialog resumes if you
-  reload the page.
-- **Accounts.** Giro, credit card, Tagesgeld and Festgeld should appear on **Konten** (Accounts). Festgeld may
-  show as "balance only" when the bank offers no transactions for it. You can rename an account and
-  set its kind (a kind you set is kept on later syncs). Re-syncing never creates duplicate transactions.
-- **Demo bank.** To try Ebbflow without a bank, start the stack with
-  `EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d` (or put it in `.env`). The demo
-  bank accepts any PIN except `0000` (wrong PIN), approves itself after 3 seconds and takes any
-  6 digits as the TAN.
-
-### Opening Ebbflow under another name
-
-Backend and frontend only answer to known host names. To open Ebbflow under another name (a LAN
-name or IP), add that name to both, in `.env`:
+**Just looking?** Start it with a demo bank full of invented transactions:
 
 ```sh
-EBBFLOW_ALLOWED_HOSTS=localhost,127.0.0.1,backend,my-host   # backend; keep `127.0.0.1` (healthcheck) and `backend` (proxy)
-NUXT_ALLOWED_HOSTS=localhost,127.0.0.1,my-host              # frontend
+EBBFLOW_ENABLE_DEMO_CONNECTOR=true docker compose up --build -d
 ```
 
-You also have to publish the ports beyond `127.0.0.1` yourself, which is not recommended before
-authentication exists. Why the checks: Ebbflow has no login yet, so without them a website you visit
-could reach your local Ebbflow through your browser (DNS rebinding) and read your accounts.
+Choose **Demo bank** when you connect a bank. Any login works, any PIN except `0000`, and any 6 digits as
+the TAN.
+
+## Supported banks
+
+| Bank | How | Status |
+|---|---|---|
+| [DKB](docs/connecting-banks.md#dkb) | FinTS, the official German banking interface | Built, not yet confirmed with a real account. Needs a [FinTS product number](docs/connecting-banks.md#dkb) |
+| [Trade Republic](docs/connecting-banks.md#trade-republic) | Unofficial API through [pytr](https://github.com/pytr-org/pytr), at your own risk | Built, not yet confirmed with a real account |
+| [Any other bank](docs/importing-files.md) | File import: CSV, camt, MT940, OFX/QFX | Built |
+| Scalable Capital | | Planned |
+
+Is your bank missing? A connector is a single folder of Python, see
+[Adding a connector](CONTRIBUTING.md#adding-a-connector).
+
+## Privacy and security
+
+- **Read-only.** Ebbflow cannot make payments or place orders.
+- **PINs are never stored.** You enter yours for each sync. The login name or phone number is saved.
+- **Local by default.** All ports are bound to `127.0.0.1`, and there is no cloud account or tracking.
+- **Password protected.** One password covers the whole installation; only its hash is stored.
+- **Not encrypted at rest.** The database is a normal Postgres volume, so use disk encryption on the machine.
+
+Do not expose Ebbflow directly to the internet. [Phone and remote access](docs/remote-access.md) shows a
+safe way.
+
+## Backup, update, forgotten password
+
+```sh
+# Back up the database
+docker compose exec -T db pg_dump -U ebbflow ebbflow > ebbflow-backup.sql
+
+# Update; the database is migrated on start, so back up first
+git pull && docker compose up --build -d
+
+# Remove a forgotten password; the next visit sets a new one, your bank data stays
+docker compose exec backend python -m ebbflow.reset_password
+```
+
+## Documentation
+
+- [User guide](docs/user-guide.md): how overview, forecast, budgets and categories work
+- [Connecting a bank](docs/connecting-banks.md): DKB and Trade Republic
+- [Importing files](docs/importing-files.md): CSV, camt, MT940 and OFX/QFX
+- [Phone and remote access](docs/remote-access.md): Tailscale and other host names
+- [Roadmap](docs/ROADMAP.md): what is built and what is planned
+- [Contributing](CONTRIBUTING.md): development setup, tests and new connectors
+
+Built with FastAPI, PostgreSQL and Nuxt.
 
 ## License
 

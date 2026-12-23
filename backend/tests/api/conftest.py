@@ -10,6 +10,7 @@ from ebbflow.api.deps import get_connectors, get_runtime
 from ebbflow.main import create_app
 from ebbflow.models.banking import Account, BalanceSnapshot, Connection, Transaction
 from ebbflow.sync.runtime import SyncRuntime
+from tests.conftest import log_in
 from tests.fakes import FakeConnector
 
 
@@ -34,7 +35,10 @@ def make_sync_client(
         app = create_app()
         app.dependency_overrides[get_connectors] = lambda: {"fake": fake}
         app.dependency_overrides[get_runtime] = lambda: runtime
-        return TestClient(app), runtime
+        client = TestClient(app)
+        with committed_db() as session:
+            log_in(client, session)
+        return client, runtime
 
     yield make
 

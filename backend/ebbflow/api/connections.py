@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ebbflow.api.deps import get_connectors, get_runtime
+from ebbflow.api.deps import get_connectors, get_runtime, invalid
 from ebbflow.api.schemas import (
     ConnectionCreate,
     ConnectionOut,
@@ -18,11 +18,6 @@ from ebbflow.models.banking import Connection, SyncRun
 from ebbflow.sync.runtime import SyncAlreadyRunning, SyncRuntime
 
 router = APIRouter()
-
-
-def invalid(where: str, name: str, msg: str) -> HTTPException:
-    # Same list shape as FastAPI validation errors (and the OpenAPI schema); names only, never values.
-    return HTTPException(422, [{"loc": ["body", where, name], "msg": msg, "type": "value_error"}])
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -94,5 +89,17 @@ def start_sync(
         return SyncStarted(run_id=runtime.start(connection_id, body.secrets))
     except SyncAlreadyRunning:
         raise HTTPException(409, "A sync is already running") from None
+    except LookupError:
+        raise HTTPException(404, "Unknown connection") from None
+
+
+@router.delete("/connections/{connection_id}", status_code=204)
+def delete_connection(
+    connection_id: int, runtime: Annotated[SyncRuntime, Depends(get_runtime)]
+) -> None:
+    try:
+        runtime.delete(connection_id)
+    except SyncAlreadyRunning:
+        raise HTTPException(409, "A sync is running for this connection") from None
     except LookupError:
         raise HTTPException(404, "Unknown connection") from None
