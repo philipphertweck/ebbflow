@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { accountsOf, answerTan, connectDemo, connectionId, dialog, startSync } from './demo'
 
 // Budgets and goals are global to the database: everything created here is removed again in afterAll.
@@ -33,6 +33,11 @@ const row = (page: Page) => page.getByTestId(`budget-${category}`)
 const spent = async (page: Page): Promise<string> =>
   (await get(page, `/api/budgets?month=${month}`)).items.find((i: Budget) => i.category_id === category).spent
 
+// Change and remove sit in the row's "..." menu, named after the row.
+async function act(page: Page, scope: Locator, rowName: string, action: string) {
+  await scope.getByRole('button', { name: `Actions for ${rowName}` }).click()
+  await page.getByRole('menuitem', { name: action, exact: true }).click()
+}
 async function fill(page: Page, field: string, value: string) {
   await dialog(page).getByLabel(field).fill(value)
 }
@@ -88,7 +93,7 @@ test('add and change a budget, over budget is said in words', async ({ page }) =
   await expect(row(page)).toContainText(' left')
   await expect(row(page)).not.toContainText('over budget')
 
-  await row(page).getByRole('button', { name: `Change: ${name}` }).click()
+  await act(page, row(page), name, 'Change')
   await expect(dialog(page).getByLabel('Amount per month')).toHaveValue('100000.00')
   await fill(page, 'Amount per month', '0.01')
   await save(page)
@@ -127,6 +132,33 @@ for (const [title, answer] of [
   })
 }
 
+// The page renders on the server, so a mocked answer needs a client-side navigation.
+test('the sums are tiles, over budget in words; empty lists offer the action', async ({ page }) => {
+  const sums = { currency: 'EUR', other_currencies: [], month: '2026-01', amount: '100.00', spent: '106.81', remaining: '-6.81' }
+  let items = [{ category_id: category, amount: '100.00', spent: '106.81', remaining: '-6.81' }]
+  await page.route('**/api/budgets*', route => route.fulfill({ json: { ...sums, items } }))
+  await page.route('**/api/goals', route => route.fulfill({ json: [] }))
+  const visit = async () => {
+    await open(page, '/connections')
+    await page.getByRole('link', { name: 'Budgets & goals', exact: true }).click()
+  }
+
+  await visit()
+  const tiles = page.getByTestId('budget-sum')
+  await expect(tiles).toContainText('€100.00')
+  await expect(tiles).toContainText('€106.81')
+  await expect(tiles.getByRole('heading', { name: 'Over budget' })).toBeVisible()
+  await expect(tiles).toContainText('€6.81')
+  await expect(page.getByText('No savings goals yet.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add goal' })).toBeVisible()
+
+  items = []
+  await visit()
+  await expect(page.getByText('No budgets yet.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add budget' })).toBeVisible()
+  await expect(tiles).toHaveCount(0)
+})
+
 test('goals: by hand and from an account, one goal per account, delete', async ({ page }) => {
   const account = (await accountsOf(page, label)).find(a => a.bank_name === 'Tagesgeld')!
   // Every demo connection names its accounts alike: rename to pick this run's.
@@ -142,7 +174,7 @@ test('goals: by hand and from an account, one goal per account, delete', async (
   await expect(byHand).toContainText('€250.50 of €1,000.00 saved')
   await expect(byHand.getByRole('progressbar', { name: manual })).toHaveAttribute('aria-valuenow', '25')
 
-  await byHand.getByRole('button', { name: `Change: ${manual}` }).click()
+  await act(page, byHand, manual, 'Change')
   await fill(page, 'Saved so far', '1000')
   await save(page)
   await expect(byHand).toContainText('Goal reached')
@@ -169,7 +201,7 @@ test('goals: by hand and from an account, one goal per account, delete', async (
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
 
-  await byHand.getByRole('button', { name: `Delete: ${manual}` }).click()
+  await act(page, byHand, manual, 'Delete')
   await expect(dialog(page)).toContainText(manual)
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(byHand).toHaveCount(0)
@@ -188,6 +220,6 @@ test.describe('small screens', () => {
 
 test('a budget can be removed', async ({ page }) => {
   await open(page, `/budgets?month=${month}`)
-  await row(page).getByRole('button', { name: `Remove: ${name}` }).click()
+  await act(page, row(page), name, 'Remove')
   await expect(row(page)).toHaveCount(0)
 })

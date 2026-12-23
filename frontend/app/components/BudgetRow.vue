@@ -8,6 +8,8 @@ const props = defineProps<{
   remaining: string
   currency: string
   to?: RouteLocationRaw
+  // shows the name with the category's colour
+  category?: CategoryOut | null
 }>()
 const { t, locale } = useI18n()
 
@@ -21,16 +23,22 @@ const rest = computed(() => over.value
 
 <template>
   <div class="space-y-1">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-      <NuxtLink v-if="to" :to="to" class="min-w-0 break-words font-semibold hover:underline">{{ name }}</NuxtLink>
-      <span v-else class="min-w-0 break-words font-semibold">{{ name }}</span>
+    <div class="flex flex-wrap items-center justify-between gap-x-3">
+      <NuxtLink v-if="to" :to="to" class="inline-flex min-w-0 items-center break-words font-semibold hover:underline max-lg:min-h-11">
+        <CategoryMark v-if="category" :category="category" />
+        <template v-else>{{ name }}</template>
+      </NuxtLink>
+      <span v-else class="min-w-0 break-words font-semibold">
+        <CategoryMark v-if="category" :category="category" />
+        <template v-else>{{ name }}</template>
+      </span>
       <span class="text-sm tabular-nums" :class="over ? 'font-semibold text-error' : 'text-muted'">{{ rest }}</span>
     </div>
     <ProgressBar
       :percent="usedPercent(spent, amount)"
       :label="name"
       :value-text="`${used}, ${rest}`"
-      :bar-class="over ? 'bg-error' : 'bg-(--chart-expenses)'"
+      :bar-class="over ? 'bg-error' : 'bg-(--chart-income)'"
     />
     <p class="text-sm text-muted tabular-nums">{{ used }}</p>
   </div>

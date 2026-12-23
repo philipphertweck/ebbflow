@@ -131,7 +131,8 @@
     "noPrice": "No price",
     "incomplete": "Incomplete: 1 position has no price. | Incomplete: {n} positions have no price.",
     "history": "Value over time",
-    "historyChart": "Value of {name} over time"
+    "historyChart": "Value of {name} over time",
+    "positions": "Positions"
   },
   "connect": {
     "tradeRepublicNote": "You confirm every login in the Trade Republic app. Your PIN is asked for on every sync and never stored. The interface is unofficial and can stop working at any time.",
@@ -318,7 +319,10 @@
     "bookings": "1 booking | {n} bookings",
     "dismiss": "Not a contract",
     "restore": "Restore",
-    "dismissed": "Dismissed ({n})"
+    "dismissed": "Dismissed ({n})",
+    "actions": "Actions for {name}",
+    "nextColumn": "Due",
+    "perMonthColumn": "Per month"
   },
   "import": {
     "title": "Import file",
@@ -444,7 +448,12 @@
     "spentOf": "{spent} of {amount} spent",
     "left": "{amount} left",
     "over": "{amount} over budget",
-    "all": "All budgets"
+    "all": "All budgets",
+    "actions": "Actions for {name}",
+    "sumBudget": "Budget",
+    "sumSpent": "Spent",
+    "sumLeft": "Left",
+    "sumOver": "Over budget"
   },
   "goals": {
     "title": "Savings goals",
@@ -476,7 +485,8 @@
       "reached": "Goal reached",
       "overdue": "Date has passed",
       "unknown": "Saved amount unknown"
-    }
+    },
+    "actions": "Actions for {name}"
   },
   "capital": {
     "title": "Capital income",
