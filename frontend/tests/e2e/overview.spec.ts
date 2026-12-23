@@ -44,14 +44,14 @@ test('shows balance and month, and switching the month changes the numbers', asy
   const { points }: { points: { balance: string }[] } = await get(page, '/api/overview/balances?days=365')
   const [previous, current] = months.slice(-2) as [Month, Month]
 
-  await layout(page, [...DEFAULT_BLOCKS, { type: 'months', width: 'l' }])
+  await layout(page, [...DEFAULT_BLOCKS, { type: 'spent', width: 's' }, { type: 'months', width: 'l' }])
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await expect(page.getByTestId('balance-total')).toHaveText(euro(points.at(-1)!.balance))
   await expectTiles(page, current)
   await expect(page.getByRole('button', { name: 'Next month' })).toBeDisabled()
 
-  await page.getByTestId('balance-chart').focus()
+  await page.getByTestId('block-balance_history').getByTestId('balance-chart').focus()
   await page.keyboard.press('End')
   await expect(page.getByTestId('balance-tooltip')).toContainText(euro(points.at(-1)!.balance))
 

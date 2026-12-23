@@ -18,5 +18,9 @@ export const useDashMonths = () =>
   useFetch<OverviewMonthsOut>('/api/overview/months', { ...ONCE, key: 'dash-months', query: { months: 12 } })
 export const useDashBalances = () =>
   useFetch<BalancesOut>('/api/overview/balances', { ...ONCE, key: 'dash-balances', query: { days: 365 } })
+// The same accounts and arithmetic as the forecast, so that the curve ends where the forecast starts.
+export const useDashCoveredBalances = () => useFetch<BalancesOut>('/api/overview/balances', {
+  ...ONCE, key: 'dash-balances-covered', query: { days: 30, covered: true }
+})
 export const useDashForecast = () => useFetch<ForecastOut>('/api/forecast', { ...ONCE, key: 'dash-forecast' })
 export const useDashRecurring = () => useFetch<RecurringOut>('/api/recurring', { ...ONCE, key: 'dash-recurring' })

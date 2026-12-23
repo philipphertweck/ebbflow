@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BlockType, DashboardBlock, DashboardOut } from '~/utils/dashboard'
+import BalanceAhead from '~/components/dashboard/BalanceAhead.vue'
 import BalanceHistory from '~/components/dashboard/BalanceHistory.vue'
 import Budgets from '~/components/dashboard/Budgets.vue'
 import CapitalIncome from '~/components/dashboard/CapitalIncome.vue'
@@ -10,6 +11,7 @@ import Goals from '~/components/dashboard/Goals.vue'
 import MonthEnd from '~/components/dashboard/MonthEnd.vue'
 import Months from '~/components/dashboard/Months.vue'
 import NetWorth from '~/components/dashboard/NetWorth.vue'
+import PerDay from '~/components/dashboard/PerDay.vue'
 import Recent from '~/components/dashboard/Recent.vue'
 import Recurring from '~/components/dashboard/Recurring.vue'
 import Spent from '~/components/dashboard/Spent.vue'
@@ -32,7 +34,9 @@ const BLOCKS: Record<BlockType, Component> = {
   depot: Depot,
   capital_income: CapitalIncome,
   recent: Recent,
-  uncategorized: Uncategorized
+  uncategorized: Uncategorized,
+  per_day: PerDay,
+  balance_ahead: BalanceAhead
 }
 
 const { t, locale } = useI18n()

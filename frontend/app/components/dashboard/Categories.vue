@@ -6,7 +6,7 @@ import DashboardEmpty from './Empty.vue'
 // The largest ones are in sight; the rest and the income are one click away.
 const SHOWN = 8
 const props = defineProps<BlockProps>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { data: categories, error: categoriesError } = useDashCategories()
 const { data: totals, error: totalsError } = useFetch<OverviewCategoriesOut>('/api/overview/categories', {
   key: computed(() => `dash-totals-${props.month ?? ''}`),
@@ -31,13 +31,17 @@ function sideItems(side: 'income' | 'expense') {
 }
 const expenses = computed(() => sideItems('expense'))
 const income = computed(() => sideItems('income'))
+const total = computed(() => formatMoney(sumMoney(expenses.value.map(i => i.total)), props.currency, locale.value))
 const failed = computed(() => !!(totalsError.value || categoriesError.value))
 const more = computed(() => expenses.value.length > SHOWN || income.value.length > 0)
 </script>
 
 <template>
   <Block v-if="!failed && (expenses.length || income.length)" :title="t('dashboard.block.categories')">
-    <CategoryBars v-if="expenses.length" :items="expenses.slice(0, SHOWN)" :currency="currency" side="expense" />
+    <template v-if="expenses.length">
+      <p class="mb-2 text-[21px] font-bold" data-testid="categories-total">{{ total }}</p>
+      <CategoryBars :items="expenses.slice(0, SHOWN)" :currency="currency" side="expense" />
+    </template>
     <p v-else class="text-muted">{{ t('overview.noExpenses') }}</p>
     <details v-if="more">
       <summary class="flex min-h-11 cursor-pointer items-center gap-2 font-bold text-link">

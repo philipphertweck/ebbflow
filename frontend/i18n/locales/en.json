@@ -305,7 +305,9 @@
     "howStart": "It starts with today’s balance of these accounts: {accounts}. Only current accounts and credit cards count, savings do not.",
     "howRecurring": "Each day adds the regular payments due then.",
     "howEveryday": "Everyday spending takes off {amount} per day. That is the median of your other expenses in up to three 30-day blocks, so that a single large purchase does not distort it.",
-    "contracts": "Go to Contracts"
+    "contracts": "Go to Contracts",
+    "lowest": "Lowest expected balance: {amount} on {date}.",
+    "dashed": "Dashed: estimated."
   },
   "contracts": {
     "title": "Contracts",
@@ -573,7 +575,9 @@
       "depot": "Portfolio",
       "capital_income": "Capital income",
       "recent": "Recent transactions",
-      "uncategorized": "Uncategorized"
+      "uncategorized": "Uncategorized",
+      "per_day": "Free per day",
+      "balance_ahead": "Balance until payday"
     },
     "about": {
       "month_end": "Balance at the end of the month, next to today’s",
@@ -591,7 +595,9 @@
       "depot": "Value and gain or loss",
       "capital_income": "Received this year and withheld tax",
       "recent": "The five latest transactions",
-      "uncategorized": "How many transactions have no category yet"
+      "uncategorized": "How many transactions have no category yet",
+      "per_day": "What can be spent per day until the next salary",
+      "balance_ahead": "The last 30 days and what is expected until after payday"
     },
     "count": {
       "subscriptions": "1 subscription | {n} subscriptions",
@@ -609,6 +615,15 @@
       "l": "Half",
       "xl": "Wide",
       "full": "Full width"
-    }
+    },
+    "perDayUntilPayday": "until your salary on {date}; the account would then be at €0",
+    "perDayUntilMonthEnd": "until the end of the month on {date}, no salary in sight; the account would then be at €0",
+    "perDayShortPayday": "{amount} short until your salary on {date}",
+    "perDayShortMonthEnd": "{amount} short until the end of the month on {date}",
+    "lowestPayday": "Lowest expected balance before your salary on {end}: {amount} on {date}.",
+    "lowestMonthEnd": "Lowest expected balance until the end of the month on {end}: {amount} on {date}.",
+    "aheadNote": "Current accounts and credit cards. Solid: the last 30 days. Dashed: estimated from today on.",
+    "ringOf": "of {amount}",
+    "daysLeft": "1 day left | {n} days left"
   }
 }

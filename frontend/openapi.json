@@ -932,7 +932,9 @@
               "depot",
               "capital_income",
               "recent",
-              "uncategorized"
+              "uncategorized",
+              "per_day",
+              "balance_ahead"
             ],
             "title": "Type",
             "type": "string"
@@ -3842,6 +3844,16 @@
               "minimum": 7,
               "title": "Days",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "covered",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Covered",
+              "type": "boolean"
             }
           },
           {

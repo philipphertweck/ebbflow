@@ -32,6 +32,13 @@ const tiles = computed(() => forecast.value
       }))
     ]
   : [])
+const lowest = computed(() => {
+  const low = lowestPoint(forecast.value?.points ?? [])
+  return low && {
+    mark: { date: low.date, label: `${formatDayMonth(low.date, locale.value)} ${money(low.balance)}` },
+    text: t('forecast.lowest', { amount: money(low.balance), date: formatBalanceDate(low.date, locale.value) })
+  }
+})
 const rows = computed(() => forecast.value ? boardRows(forecast.value, accounts.value) : [])
 const covered = computed(() => coveredAccounts(accounts.value, currency.value)
   .map(a => a.balance === null ? `${a.name} (${t('account.noBalance')})` : a.name)
@@ -71,7 +78,15 @@ const covered = computed(() => coveredAccounts(accounts.value, currency.value)
       </div>
 
       <Block :title="t('forecast.chart')">
-        <BalanceChart :points="forecast.points" :currency="currency" :label="t('forecast.chart')" />
+        <BalanceChart
+          :points="forecast.points"
+          :currency="currency"
+          :label="t('forecast.chart')"
+          :estimated-from="forecast.points[0]?.date"
+          :marks="lowest ? [lowest.mark] : []"
+        />
+        <p v-if="lowest" class="mt-2" data-testid="lowest">{{ lowest.text }}</p>
+        <p class="text-sm text-muted">{{ t('forecast.dashed') }}</p>
       </Block>
 
       <Block flush :title="t('forecast.upcoming')">

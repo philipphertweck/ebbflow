@@ -50,7 +50,8 @@ test('every block shows data or says what is missing, each request made once', a
   expect(await accountsOf(page, label)).toHaveLength(5)
 
   const types = ['month_end', 'net_worth', 'spent', 'upcoming', 'categories', 'balance_history', 'months', 'budgets',
-    'goals', 'subscriptions', 'insurances', 'contracts', 'depot', 'capital_income', 'recent', 'uncategorized'] as const
+    'goals', 'subscriptions', 'insurances', 'contracts', 'depot', 'capital_income', 'recent', 'uncategorized', 'per_day',
+    'balance_ahead'] as const
   await put(page, types.map(type => ({
     type,
     width: DEFAULT_BLOCKS.find(b => b.type === type)?.width ?? (['months'].includes(type) ? 'l' : 'm')
@@ -197,6 +198,55 @@ test('a failing block says so in its own field', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
+const euro = (amount: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(amount)
+const get = async (page: Page, url: string) => (await page.request.get(url)).json()
+const cents = (amount: string) => Math.round(Number(amount) * 100)
+
+test('free per day, the curve to payday with its lowest point, and the budget ring', async ({ page }) => {
+  const forecast: {
+    start_balance: string, points: { date: string, balance: string }[], upcoming: { date: string, amount: string }[]
+  } = await get(page, '/api/forecast')
+  const past = await get(page, '/api/overview/balances?days=30&covered=true')
+  // The solid line ends where the dashed one starts.
+  expect(past.points.at(-1)).toEqual(forecast.points[0])
+
+  const today = forecast.points[0]!.date
+  const income = forecast.upcoming.filter(u => cents(u.amount) > 0)
+  const salary = income.sort((a, b) => cents(b.amount) - cents(a.amount)).find(u => u.date > today)!
+  const free = forecast.upcoming.filter(u => u.date < salary.date)
+    .reduce((sum, u) => sum + cents(u.amount), cents(forecast.start_balance))
+  const days = (Date.parse(salary.date) - Date.parse(today)) / 86_400_000
+  const lowest = Math.min(...forecast.points.slice(0, days).map(p => cents(p.balance)))
+
+  await put(page, [{ type: 'per_day', width: 's' }, { type: 'balance_ahead', width: 'xl' }, { type: 'budgets', width: 'm' }])
+  const category = (await get(page, '/api/categories')).find((c: { key: string }) => c.key === 'groceries').id
+  const had = (await get(page, '/api/budgets')).items.some((b: { category_id: number }) => b.category_id === category)
+  if (!had) expect((await page.request.put(`/api/budgets/${category}`, { data: { amount: '100000' } })).status()).toBe(200)
+  try {
+    await open(page)
+    await expect(page.getByTestId('per-day')).toHaveText(euro(Math.max(0, Math.floor(free / days)) / 100))
+    const ahead = page.getByTestId('block-balance_ahead')
+    await expect(ahead.getByTestId('estimated-line')).toBeAttached()
+    await expect(ahead.getByTestId('chart-mark')).toHaveCount(2)
+    await expect(ahead.getByTestId('chart-mark').first()).toContainText('Today')
+    await expect(ahead.getByTestId('lowest')).toContainText(euro(lowest / 100))
+    await expect(ahead).toContainText('estimated from today on')
+    const ring = page.getByTestId('budget-block').getByRole('progressbar', { name: 'Total' })
+    const budgets = await get(page, '/api/budgets')
+    await expect(ring).toContainText(euro(Number(budgets.spent)))
+    await expect(ring).toContainText(`of ${euro(Number(budgets.amount))}`)
+    await expect(ring).toContainText(/\d+ days? left/)
+
+    await page.goto('/forecast')
+    await page.waitForLoadState('networkidle')
+    const all = Math.min(...forecast.points.map(p => cents(p.balance)))
+    await expect(page.getByTestId('lowest')).toContainText(euro(all / 100))
+    await expect(page.getByTestId('estimated-line')).toBeAttached()
+  } finally {
+    if (!had) await page.request.delete(`/api/budgets/${category}`, { data: {} })
+  }
+})
+
 test('subscriptions, insurances and contracts count and sum the regular expenses', async ({ page }) => {
   const categories: { id: number, key: string | null }[] = await (await page.request.get('/api/categories')).json()
   const id = (key: string) => categories.find(c => c.key === key)!.id
@@ -245,7 +295,7 @@ test('an installation without accounts points to the connections and offers no c
 })
 
 test('no sideways scrolling and 44px controls on the phone, also while editing', async ({ page }) => {
-  await put(page, DEFAULT_BLOCKS)
+  await put(page, [...DEFAULT_BLOCKS, { type: 'spent', width: 's' }])
   await page.setViewportSize({ width: 375, height: 740 })
   await open(page)
   expect(await scrollWidth(page)).toBeLessThanOrEqual(375)

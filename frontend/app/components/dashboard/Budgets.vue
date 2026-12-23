@@ -1,6 +1,7 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <script setup lang="ts">
 import type { BlockProps } from '~/utils/dashboard'
+import BudgetRing from './BudgetRing.vue'
 import DashboardEmpty from './Empty.vue'
 
 const props = defineProps<BlockProps>()
@@ -13,10 +14,11 @@ const { data: budgets, error } = useFetch<BudgetsOut>('/api/budgets', {
 })
 
 const closest = computed(() => {
-  const names = new Map(categories.value.map(c => [c.id, categoryName(t, c)]))
+  const byId = new Map(categories.value.map(c => [c.id, c]))
   return closestBudgets(budgets.value?.items ?? []).map(item => ({
     ...item,
-    name: names.get(item.category_id) ?? '',
+    category: byId.get(item.category_id),
+    name: byId.has(item.category_id) ? categoryName(t, byId.get(item.category_id)!) : '',
     to: { path: '/transactions', query: { category: String(item.category_id), ...monthRange(budgets.value!.month) } }
   }))
 })
@@ -28,26 +30,31 @@ const all = computed(() => ({
 
 <template>
   <Block v-if="budgets?.items.length" :title="t('budgets.title')" :link="all" data-testid="budget-block">
-    <div class="space-y-3">
-      <BudgetRow
-        :name="t('budgets.total')"
-        :amount="budgets.amount"
-        :spent="budgets.spent"
-        :remaining="budgets.remaining"
-        :currency="budgets.currency"
-      />
-      <ul class="space-y-3 border-t border-line pt-3">
-        <li v-for="row in closest" :key="row.category_id">
-          <BudgetRow
-            :name="row.name"
-            :amount="row.amount"
-            :spent="row.spent"
-            :remaining="row.remaining"
-            :currency="budgets.currency"
-            :to="row.to"
-          />
-        </li>
-      </ul>
+    <!-- The rows stand beside the ring in a wide block, else below it. -->
+    <div class="@container">
+      <div class="flex flex-col gap-4 @md:flex-row @md:items-center">
+        <BudgetRing
+          class="shrink-0"
+          :amount="budgets.amount"
+          :spent="budgets.spent"
+          :remaining="budgets.remaining"
+          :currency="budgets.currency"
+          :month="budgets.month"
+        />
+        <ul class="min-w-0 flex-1 space-y-3">
+          <li v-for="row in closest" :key="row.category_id">
+            <BudgetRow
+              :name="row.name"
+              :category="row.category"
+              :amount="row.amount"
+              :spent="row.spent"
+              :remaining="row.remaining"
+              :currency="budgets.currency"
+              :to="row.to"
+            />
+          </li>
+        </ul>
+      </div>
     </div>
   </Block>
   <DashboardEmpty

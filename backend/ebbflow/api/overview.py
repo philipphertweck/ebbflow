@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from ebbflow import overview
+from ebbflow import forecast, overview
 from ebbflow.api.deps import get_today
 from ebbflow.api.schemas import (
     BalancesOut,
@@ -67,8 +67,10 @@ def get_balances(
     scope: ScopeDep,
     today: Today,
     days: Annotated[int, Query(ge=7, le=1100)] = 365,
+    covered: bool = False,  # only the accounts the forecast starts from
 ) -> BalancesOut:
-    points, complete_from = overview.balance_history(session, scope.account_ids, today, days)
+    ids = forecast.covered_ids(session, scope.account_ids) if covered else scope.account_ids
+    points, complete_from = overview.balance_history(session, ids, today, days)
     return BalancesOut.model_validate(
         {
             "currency": scope.currency,
