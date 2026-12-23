@@ -95,11 +95,13 @@
     "kind": "Kontoart",
     "kindSetByUser": "Von dir festgelegt",
     "save": "Speichern",
-    "saveFailed": "Das Konto konnte nicht gespeichert werden"
+    "saveFailed": "Das Konto konnte nicht gespeichert werden",
+    "sum": "Summe",
+    "withoutBalance": "1 Konto ohne Kontostand ist nicht in der Summe | {n} Konten ohne Kontostand sind nicht in der Summe"
   },
   "connections": {
     "title": "Verbindungen",
-    "connect": "Bank verbinden",
+    "connect": "Bank hinzufügen",
     "empty": "Noch keine Bank verbunden.",
     "login": "Login: {login}",
     "neverSynced": "Noch nie synchronisiert",
@@ -112,7 +114,9 @@
     "deleteFailed": "Die Verbindung konnte nicht gelöscht werden.",
     "importFile": "Datei importieren",
     "csv": "Wird aus Kontodateien gefüllt",
-    "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben."
+    "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben.",
+    "actions": "Aktionen: {label}",
+    "lastSync": "Letzte Synchronisierung: {date}"
   },
   "depot": {
     "title": "Depot",
@@ -131,7 +135,8 @@
     "noPrice": "Kein Kurs",
     "incomplete": "Unvollständig: Bei 1 Position fehlt der Kurs. | Unvollständig: Bei {n} Positionen fehlt der Kurs.",
     "history": "Wertverlauf",
-    "historyChart": "Wert von {name} im Zeitverlauf"
+    "historyChart": "Wert von {name} im Zeitverlauf",
+    "positions": "Positionen"
   },
   "connect": {
     "tradeRepublicNote": "Du bestätigst jede Anmeldung in der Trade-Republic-App. Deine PIN wird bei jeder Synchronisierung abgefragt und nicht gespeichert. Die Schnittstelle ist inoffiziell und kann jederzeit ausfallen.",
@@ -164,11 +169,17 @@
     "search": "Name, Zweck, Notiz suchen",
     "from": "Von",
     "to": "Bis",
-    "reset": "Filter zurücksetzen",
+    "reset": "Alle zurücksetzen",
     "split": "Aufgeteilt",
     "tagFilter": "Nach Schlagwort filtern",
     "allTags": "Alle Schlagwörter",
-    "filterByTag": "Nach Schlagwort {tag} filtern"
+    "filterByTag": "Nach Schlagwort {tag} filtern",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "filter": "Filter",
+    "filterActive": "Filter ({n})",
+    "removeFilter": "Filter entfernen: {filter}",
+    "activeFilters": "Aktive Filter"
   },
   "category": {
     "housing": "Wohnen",
@@ -249,7 +260,8 @@
     "addRule": "Regel hinzufügen",
     "deleteRule": "Regel löschen: {rule}",
     "failed": "Das hat nicht geklappt",
-    "choose": "Kategorie wählen"
+    "choose": "Kategorie wählen",
+    "actions": "Aktionen: {name}"
   },
   "overview": {
     "title": "Übersicht",
@@ -297,12 +309,12 @@
   },
   "contracts": {
     "title": "Verträge",
-    "subtitle": "Verträge und andere regelmäßige Zahlungen wie Gehalt oder Miete, automatisch aus deinen Buchungen erkannt.",
+    "subtitle": "Regelmäßige Zahlungen wie Miete oder Gehalt, aus deinen Buchungen erkannt.",
     "failed": "Die Verträge konnten nicht geladen werden",
     "saveFailed": "Das konnte nicht gespeichert werden",
     "empty": "Noch keine regelmäßigen Zahlungen erkannt. Dafür muss sich eine Zahlung mehrmals wiederholt haben.",
-    "totalIncome": "Regelmäßige Einnahmen pro Monat",
-    "totalExpenses": "Regelmäßige Ausgaben pro Monat",
+    "totalIncome": "Einnahmen pro Monat",
+    "totalExpenses": "Ausgaben pro Monat",
     "expenses": "Ausgaben",
     "income": "Einnahmen",
     "noExpenses": "Keine regelmäßigen Ausgaben.",
@@ -313,7 +325,10 @@
     "bookings": "1 Buchung | {n} Buchungen",
     "dismiss": "Kein Vertrag",
     "restore": "Wiederherstellen",
-    "dismissed": "Ausgeblendet ({n})"
+    "dismissed": "Ausgeblendet ({n})",
+    "actions": "Aktionen für {name}",
+    "nextColumn": "Termin",
+    "perMonthColumn": "Pro Monat"
   },
   "import": {
     "title": "Datei importieren",
@@ -439,7 +454,12 @@
     "spentOf": "{spent} von {amount} ausgegeben",
     "left": "Noch {amount} übrig",
     "over": "{amount} über dem Budget",
-    "all": "Alle Budgets"
+    "all": "Alle Budgets",
+    "actions": "Aktionen für {name}",
+    "sumBudget": "Budget",
+    "sumSpent": "Ausgegeben",
+    "sumLeft": "Übrig",
+    "sumOver": "Über dem Budget"
   },
   "goals": {
     "title": "Sparziele",
@@ -471,7 +491,8 @@
       "reached": "Ziel erreicht",
       "overdue": "Termin verstrichen",
       "unknown": "Gesparter Betrag unbekannt"
-    }
+    },
+    "actions": "Aktionen für {name}"
   },
   "capital": {
     "title": "Kapitalerträge",

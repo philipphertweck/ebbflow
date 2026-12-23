@@ -39,6 +39,11 @@ export function filterQuery(filters: TransactionFilters): Record<string, string>
   return Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== ''))
 }
 
+// The set filters that are shown as removable chips; the search term stays visible in its field.
+export function activeFilters(filters: TransactionFilters) {
+  return (['account', 'category', 'tag', 'from', 'to'] as const).filter(key => filters[key] !== '')
+}
+
 export function apiQuery(f: TransactionFilters) {
   return {
     ...(f.account && { account_id: f.account }),

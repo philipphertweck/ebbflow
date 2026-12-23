@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiQuery, filterQuery, NO_FILTERS, parseFilters } from '~/utils/filters'
+import { activeFilters, apiQuery, filterQuery, NO_FILTERS, parseFilters } from '~/utils/filters'
 
 const all = { account: '3', category: 'none', q: 'kino', from: '2026-11-01', to: '2026-11-30', tag: 'Urlaub 2026' }
 
@@ -16,5 +16,12 @@ describe('transaction filters in the URL', () => {
       account_id: '3', uncategorized: true, q: 'kino', date_from: '2026-11-01', date_to: '2026-11-30', tag: 'Urlaub 2026'
     })
     expect(apiQuery({ ...NO_FILTERS, category: '7', q: '  ' })).toEqual({ category_id: '7' })
+  })
+})
+
+describe('filter chips', () => {
+  it('lists the set filters except the search term', () => {
+    expect(activeFilters(NO_FILTERS)).toEqual([])
+    expect(activeFilters({ ...NO_FILTERS, q: 'x', account: '1', to: '2026-01-31' })).toEqual(['account', 'to'])
   })
 })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accountsOf, answerTan, connectDemo, connectionId, dialog, startSync } from './demo'
+import { accountsOf, answerTan, connectDemo, connectionId, dialog, openDelete, startSync } from './demo'
 
 // Writes demo data into the running stack's database: the login is unique per run and every
 // assertion is scoped to this run's connection, never to global counts.
@@ -45,6 +45,8 @@ test('accounts: five of them, Festgeld is balance only; rename and set the kind'
   await expect(row('Demo Depot')).not.toContainText('balance only')
   await expect(row('Demo Depot').getByRole('link', { name: 'View positions' })).toHaveAttribute('href', '/depot')
 
+  // Grouped by kind, with a sum per group.
+  await expect(page.getByRole('region', { name: 'Fixed-term deposit' }).getByTestId('sum-fixed_term')).toContainText('€')
   await row('Girokonto').getByRole('button', { name: 'Edit' }).click()
   await dialog(page).getByLabel('Name').fill('Shared account')
   await dialog(page).getByRole('button', { name: 'Save' }).click()
@@ -54,7 +56,7 @@ test('accounts: five of them, Festgeld is balance only; rename and set the kind'
   await dialog(page).getByRole('combobox').click()
   await page.getByRole('option', { name: 'Savings account' }).click()
   await dialog(page).getByRole('button', { name: 'Save' }).click()
-  await expect(row('Tagesgeld')).toContainText('Savings account')
+  await expect(page.getByRole('region', { name: 'Savings account' }).getByTestId(`account-${byName('Tagesgeld').id}`)).toBeVisible()
 })
 
 test('a second sync keeps names, kinds and the transaction count', async ({ page }) => {
@@ -91,8 +93,8 @@ test('delete: cancel keeps the connection', async ({ page }) => {
   const id = await myConnectionId(page)
   expect(id).toBeDefined()
   await page.goto('/connections')
-  await expect(page.getByTestId(`delete-${id}`)).toHaveAccessibleName(`Delete: ${label}`)
-  await page.getByTestId(`delete-${id}`).click()
+  await page.waitForLoadState('networkidle')
+  await openDelete(page, label)
   await expect(dialog(page)).toContainText('Delete connection')
   await expect(dialog(page)).toContainText(`Delete the connection “${label}”?`)
   await dialog(page).getByRole('button', { name: 'Cancel' }).click()
@@ -109,7 +111,8 @@ test('delete the demo connection: it and its accounts are gone', async ({ page }
   expect(accountIds.length).toBeGreaterThan(0)
 
   await page.goto('/connections')
-  await page.getByTestId(`delete-${id}`).click()
+  await page.waitForLoadState('networkidle')
+  await openDelete(page, label)
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.locator('li', { hasText: label })).toHaveCount(0)
 

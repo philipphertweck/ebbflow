@@ -37,7 +37,7 @@ async function submit() {
           <USelect v-model="kind" :items="kindItems" class="w-full" />
         </UFormField>
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="busy">{{ t('accounts.save') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="busy">{{ t('accounts.save') }}</UButton>
       </form>
     </template>
   </UModal>

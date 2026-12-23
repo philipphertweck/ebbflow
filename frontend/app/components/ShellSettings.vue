@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { AppLocale } from '~/utils/i18n'
 
-// Language and profile menu: foot of the sidebar and of the "Mehr" sheet.
+// Language and profile menu: foot of the sidebar and of the "Mehr" sheet, and the login page.
+defineProps<{ languageOnly?: boolean }>()
 const emit = defineEmits<{ changePassword: [] }>()
 
 const { t, locale, locales, setLocale } = useI18n()
@@ -68,7 +69,7 @@ const profileItems = computed(() => [
         <span :lang="item.code" :data-testid="`lang-${item.code}`">{{ item.label }}</span>
       </template>
     </UDropdownMenu>
-    <UDropdownMenu :items="profileItems">
+    <UDropdownMenu v-if="!languageOnly" :items="profileItems">
       <UButton color="neutral" variant="link" class="font-normal text-ink" :label="t('auth.profile')" />
     </UDropdownMenu>
   </div>

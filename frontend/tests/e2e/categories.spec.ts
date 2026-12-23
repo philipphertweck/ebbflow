@@ -44,6 +44,12 @@ async function openTransactions(page: Page) {
   await choose(page, page.getByRole('combobox', { name: 'Filter by account' }), giro)
 }
 
+// Rename, delete and reset sit in the "..." menu of a category's row.
+async function menu(page: Page, row: ReturnType<Page['getByTestId']>, item: string) {
+  await row.getByRole('button', { name: /^Actions: / }).click()
+  await page.getByRole('menuitem', { name: item }).click()
+}
+
 const categoryButton = (page: Page, counterparty: string) =>
   page.getByRole('button', { name: `Category for ${counterparty}:` }).first()
 
@@ -81,7 +87,7 @@ test('a sync gives every transaction a category by itself', async ({ page }) => 
   await expect(categoryButton(page, 'Demo Kino')).toContainText('Leisure & entertainment')
   await choose(page, page.getByRole('combobox', { name: 'Filter by category' }), 'Uncategorized')
   // The demo's streaming subscription is the one merchant no default rule knows.
-  const rows = page.locator('tbody tr')
+  const rows = page.getByTestId('tx-row')
   await expect(rows.first()).toContainText('Demo Streaming')
   await expect(rows.filter({ hasNotText: 'Demo Streaming' })).toHaveCount(0)
 })
@@ -114,12 +120,13 @@ test('own category: create, use it in a rule and on a transaction, rename, delet
   await page.waitForLoadState('networkidle')
   await page.getByLabel('Name', { exact: true }).fill(own)
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(page.getByRole('button', { name: `Delete: ${own}` })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Actions: ${own}` })).toBeVisible()
 
   await page.getByLabel('Text contains').fill('Einkauf Demo Tankstelle')
   await choose(page, page.getByRole('combobox', { name: 'Category' }), own)
   await page.getByRole('button', { name: 'Add rule' }).click()
-  await expect(page.getByText(`Text contains “einkauf demo tankstelle” → ${own}`)).toBeVisible()
+  const rule = page.getByTestId('rule').filter({ hasText: 'Text contains “einkauf demo tankstelle”' })
+  await expect(rule).toContainText(own)
   const id = (await categories(page)).find(c => c.name === own)!.id
   expect(await categoriesOf(page, 'Demo Tankstelle')).toEqual([id])
 
@@ -130,7 +137,7 @@ test('own category: create, use it in a rule and on a transaction, rename, delet
   await expect(categoryButton(page, 'Demo Drogerie')).toContainText(own)
   // Filtering by the category, then moving a row out of it, removes that row.
   await choose(page, page.getByRole('combobox', { name: 'Filter by category' }), own)
-  const rows = page.locator('tbody tr')
+  const rows = page.getByTestId('tx-row')
   await expect(rows.first()).toBeVisible()
   await expect(rows.filter({ hasNotText: own })).toHaveCount(0)
   await setCategory(page, 'Demo Drogerie', 'Automatic')
@@ -140,16 +147,16 @@ test('own category: create, use it in a rule and on a transaction, rename, delet
   await page.goto('/categories')
   await page.waitForLoadState('networkidle')
   const row = page.getByTestId(`category-row-${id}`)
-  await row.getByRole('button', { name: 'Rename' }).click()
+  await menu(page, row, 'Rename')
   await row.getByRole('textbox').fill(`${own} 2`)
   await row.getByRole('button', { name: 'Save' }).click()
   await expect(row).toContainText(`${own} 2`)
-  await row.getByRole('button', { name: 'Rename' }).click()
+  await menu(page, row, 'Rename')
   await row.getByRole('textbox').fill(own)
   await row.getByRole('button', { name: 'Save' }).click()
   await expect(row).not.toContainText(`${own} 2`)
 
-  await row.getByRole('button', { name: 'Delete' }).click()
+  await menu(page, row, 'Delete')
   await expect(dialog(page)).toContainText('automatic category again')
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(row).toHaveCount(0)
@@ -161,10 +168,10 @@ test('rename a built-in category and reset it', async ({ page }) => {
   await page.goto('/categories')
   await page.waitForLoadState('networkidle')
   const row = page.getByTestId(`category-row-${await builtIn(page, 'education')}`)
-  await row.getByRole('button', { name: 'Rename' }).click()
+  await menu(page, row, 'Rename')
   await row.getByRole('textbox').fill('Learning')
   await row.getByRole('button', { name: 'Save' }).click()
   await expect(row).toContainText('Learning')
-  await row.getByRole('button', { name: 'Default name' }).click()
+  await menu(page, row, 'Default name')
   await expect(row).toContainText('Education')
 })

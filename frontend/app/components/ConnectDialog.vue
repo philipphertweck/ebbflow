@@ -52,7 +52,7 @@ async function submit() {
           <UInput v-model="values[f.name]" :type="f.type" v-bind="fieldAttrs(connectorId, f.name)" required class="w-full" />
         </UFormField>
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="busy">{{ t('connect.submit') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="busy">{{ t('connect.submit') }}</UButton>
       </form>
     </template>
   </UModal>

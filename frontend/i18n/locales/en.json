@@ -95,7 +95,9 @@
     "kind": "Kind",
     "kindSetByUser": "Kind set by you",
     "save": "Save",
-    "saveFailed": "Could not save the account"
+    "saveFailed": "Could not save the account",
+    "sum": "Sum",
+    "withoutBalance": "1 account without a balance is not in the sum | {n} accounts without a balance are not in the sum"
   },
   "connections": {
     "title": "Connections",
@@ -112,7 +114,9 @@
     "deleteFailed": "The connection could not be deleted.",
     "importFile": "Import file",
     "csv": "Filled from statement files",
-    "noBalance": "Without a balance this account is missing from the overview balance and the forecast. You can enter it when you import."
+    "noBalance": "Without a balance this account is missing from the overview balance and the forecast. You can enter it when you import.",
+    "actions": "Actions: {label}",
+    "lastSync": "Last sync: {date}"
   },
   "depot": {
     "title": "Portfolio",
@@ -131,7 +135,8 @@
     "noPrice": "No price",
     "incomplete": "Incomplete: 1 position has no price. | Incomplete: {n} positions have no price.",
     "history": "Value over time",
-    "historyChart": "Value of {name} over time"
+    "historyChart": "Value of {name} over time",
+    "positions": "Positions"
   },
   "connect": {
     "tradeRepublicNote": "You confirm every login in the Trade Republic app. Your PIN is asked for on every sync and never stored. The interface is unofficial and can stop working at any time.",
@@ -164,11 +169,17 @@
     "search": "Search payee, text, note",
     "from": "From",
     "to": "To",
-    "reset": "Reset filters",
+    "reset": "Reset all",
     "split": "Split",
     "tagFilter": "Filter by tag",
     "allTags": "All tags",
-    "filterByTag": "Filter by tag {tag}"
+    "filterByTag": "Filter by tag {tag}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "filter": "Filter",
+    "filterActive": "Filter ({n})",
+    "removeFilter": "Remove filter: {filter}",
+    "activeFilters": "Active filters"
   },
   "category": {
     "housing": "Housing",
@@ -249,7 +260,8 @@
     "addRule": "Add rule",
     "deleteRule": "Delete rule: {rule}",
     "failed": "That did not work",
-    "choose": "Choose a category"
+    "choose": "Choose a category",
+    "actions": "Actions: {name}"
   },
   "overview": {
     "title": "Overview",
@@ -297,12 +309,12 @@
   },
   "contracts": {
     "title": "Contracts",
-    "subtitle": "Contracts and other regular payments such as salary or rent, detected automatically from your transactions.",
+    "subtitle": "Regular payments such as rent or salary, detected from your transactions.",
     "failed": "Could not load the contracts",
     "saveFailed": "That could not be saved",
     "empty": "No regular payments detected yet. A payment has to repeat a few times first.",
-    "totalIncome": "Regular income per month",
-    "totalExpenses": "Regular expenses per month",
+    "totalIncome": "Income per month",
+    "totalExpenses": "Expenses per month",
     "expenses": "Expenses",
     "income": "Income",
     "noExpenses": "No regular expenses.",
@@ -313,7 +325,10 @@
     "bookings": "1 booking | {n} bookings",
     "dismiss": "Not a contract",
     "restore": "Restore",
-    "dismissed": "Dismissed ({n})"
+    "dismissed": "Dismissed ({n})",
+    "actions": "Actions for {name}",
+    "nextColumn": "Due",
+    "perMonthColumn": "Per month"
   },
   "import": {
     "title": "Import file",
@@ -439,7 +454,12 @@
     "spentOf": "{spent} of {amount} spent",
     "left": "{amount} left",
     "over": "{amount} over budget",
-    "all": "All budgets"
+    "all": "All budgets",
+    "actions": "Actions for {name}",
+    "sumBudget": "Budget",
+    "sumSpent": "Spent",
+    "sumLeft": "Left",
+    "sumOver": "Over budget"
   },
   "goals": {
     "title": "Savings goals",
@@ -471,7 +491,8 @@
       "reached": "Goal reached",
       "overdue": "Date has passed",
       "unknown": "Saved amount unknown"
-    }
+    },
+    "actions": "Actions for {name}"
   },
   "capital": {
     "title": "Capital income",

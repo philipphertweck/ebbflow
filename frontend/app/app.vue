@@ -40,7 +40,21 @@ const itemClass = (to: string) => [ITEM, current(to) ? 'bg-ink font-semibold tex
 const TAB = 'grid min-w-0 flex-1 cursor-pointer justify-items-center gap-[3px] rounded-md py-[7px] text-[12px]'
 const tabClass = (on: boolean) => [TAB, on ? 'bg-ink font-semibold text-page' : 'text-muted']
 
-useHead({ htmlAttrs: { lang: computed(() => locale.value) }, titleTemplate: '%s · Ebbflow' })
+// The browser bar follows the chosen appearance; "system" leaves it to the two media queries.
+// Here and not in nuxt.config, or a head update would write the static colours back.
+const colorMode = useColorMode()
+const themeColor = (scheme: 'light' | 'dark') => ({
+  name: 'theme-color',
+  media: `(prefers-color-scheme: ${scheme})`,
+  // the page backgrounds
+  content: (colorMode.preference === 'system' ? scheme : colorMode.preference) === 'dark' ? '#0f171c' : '#ffffff'
+})
+
+useHead({
+  htmlAttrs: { lang: computed(() => locale.value) },
+  titleTemplate: '%s · Ebbflow',
+  meta: computed(() => [themeColor('light'), themeColor('dark')])
+})
 </script>
 
 <template>

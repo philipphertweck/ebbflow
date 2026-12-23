@@ -46,21 +46,27 @@ test('contracts are detected and linked to their transactions', async ({ page })
     await expect(row(page, name)).toContainText('monthly')
   }
   await expect(row(page, 'Demo Hausverwaltung')).toContainText(euro(-820))
+  // The column is headed "Due": the cell is the date alone, unless it is overdue.
+  const due = (await own(page)).find(i => i.name === 'Demo Hausverwaltung')!.next_date
+  const date = due.split('-').reverse().join('/')
+  const overdue = due < new Date().toLocaleDateString('sv-SE')
+  await expect(row(page, 'Demo Hausverwaltung').getByRole('cell', { name: overdue ? `due since ${date}` : date, exact: true })).toBeVisible()
 
   const items = (await get<{ items: Item[] }>(page, '/api/recurring')).items
   const cents = items.filter(i => !i.dismissed && i.direction === 'out')
     .reduce((sum, i) => sum + Math.round(Number(i.monthly_amount) * 100), 0)
-  await expect(page.getByTestId('total-expenses')).toHaveText(euro(cents / 100))
+  await expect(page.getByTestId('total-expenses').getByText(euro(cents / 100), { exact: true })).toBeVisible()
 
   await row(page, 'Demo Streaming').getByRole('link').click()
   await expect(page).toHaveURL(`/transactions?account=${giro}&q=Demo+Streaming`)
-  await expect(page.locator('tbody tr').first()).toContainText('Demo Streaming')
+  await expect(page.getByTestId('tx-row').first()).toContainText('Demo Streaming')
 })
 
 test('a contract can be dismissed and restored', async ({ page }) => {
   giro = (await accountsOf(page, label)).find(a => a.bank_name === 'Girokonto')!.id
   await open(page, '/contracts')
-  await row(page, 'Demo Streaming').getByRole('button', { name: 'Not a contract' }).click()
+  await row(page, 'Demo Streaming').getByRole('button', { name: 'Actions for Demo Streaming' }).click()
+  await page.getByRole('menuitem', { name: 'Not a contract' }).click()
   await expect(row(page, 'Demo Streaming')).toHaveCount(0)
   await page.reload()
   await page.waitForLoadState('networkidle')

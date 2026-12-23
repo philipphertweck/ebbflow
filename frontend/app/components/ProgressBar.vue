@@ -6,7 +6,7 @@ const width = computed(() => Math.min(100, Math.max(0, props.percent)))
 
 <template>
   <div
-    class="h-2 overflow-hidden rounded bg-elevated"
+    class="h-2 overflow-hidden rounded-xs bg-line"
     role="progressbar"
     :aria-label="label"
     aria-valuemin="0"
@@ -14,6 +14,6 @@ const width = computed(() => Math.min(100, Math.max(0, props.percent)))
     :aria-valuenow="Math.floor(width)"
     :aria-valuetext="valueText"
   >
-    <div class="h-full rounded" :class="barClass" :style="{ width: `${width}%` }" />
+    <div class="h-full rounded-xs" :class="barClass" :style="{ width: `${width}%` }" />
   </div>
 </template>

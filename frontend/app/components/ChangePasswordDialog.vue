@@ -43,7 +43,7 @@ async function submit() {
           <UInput v-model="repeat" type="password" autocomplete="new-password" required maxlength="200" class="w-full" />
         </UFormField>
         <UAlert v-if="error" color="error" :title="error" role="alert" />
-        <UButton type="submit" :loading="busy" :disabled="busy">{{ t('auth.save') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="busy" :disabled="busy">{{ t('auth.save') }}</UButton>
       </form>
     </template>
   </UModal>
