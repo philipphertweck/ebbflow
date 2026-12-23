@@ -46,6 +46,11 @@ test('contracts are detected and linked to their transactions', async ({ page })
     await expect(row(page, name)).toContainText('monthly')
   }
   await expect(row(page, 'Demo Hausverwaltung')).toContainText(euro(-820))
+  // The column is headed "Due": the cell is the date alone, unless it is overdue.
+  const due = (await own(page)).find(i => i.name === 'Demo Hausverwaltung')!.next_date
+  const date = due.split('-').reverse().join('/')
+  const overdue = due < new Date().toLocaleDateString('sv-SE')
+  await expect(row(page, 'Demo Hausverwaltung').getByRole('cell', { name: overdue ? `due since ${date}` : date, exact: true })).toBeVisible()
 
   const items = (await get<{ items: Item[] }>(page, '/api/recurring')).items
   const cents = items.filter(i => !i.dismissed && i.direction === 'out')

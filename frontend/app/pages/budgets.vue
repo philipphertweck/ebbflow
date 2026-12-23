@@ -138,12 +138,17 @@ function goalState(g: GoalOut) {
 
       <div class="grid items-start gap-2.5 sm:gap-4 xl:grid-cols-[3fr_2fr]">
         <Block :title="t('budgets.title')">
+          <template v-if="rows.length" #actions>
+            <UButton color="neutral" variant="outline" icon="i-lucide-plus" class="bg-page hover:bg-line disabled:bg-page aria-disabled:bg-page" :disabled="!free.length" @click="budgetOpen = null">
+              {{ t('budgets.add') }}
+            </UButton>
+          </template>
           <UAlert v-if="budgetsError" color="error" :title="t('budgets.failed')" />
           <template v-else-if="budgets">
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <p class="text-muted">{{ t(rows.length ? 'budgets.everyMonth' : 'budgets.empty') }}</p>
-              <UButton icon="i-lucide-plus" :disabled="!free.length" @click="budgetOpen = null">{{ t('budgets.add') }}</UButton>
-            </div>
+            <p class="text-muted">{{ t(rows.length ? 'budgets.everyMonth' : 'budgets.empty') }}</p>
+            <UButton v-if="!rows.length" icon="i-lucide-plus" class="mt-2.5" :disabled="!free.length" @click="budgetOpen = null">
+              {{ t('budgets.add') }}
+            </UButton>
             <ul v-if="rows.length" class="mt-2 divide-y divide-line">
               <li v-for="row in rows" :key="row.category_id" class="flex items-center gap-1 py-3" :data-testid="`budget-${row.category_id}`">
                 <BudgetRow
@@ -163,12 +168,17 @@ function goalState(g: GoalOut) {
         </Block>
 
         <Block :title="t('goals.title')">
+          <template v-if="!goalsError && goals.length" #actions>
+            <UButton color="neutral" variant="outline" icon="i-lucide-plus" class="bg-page hover:bg-line disabled:bg-page aria-disabled:bg-page" @click="goalOpen = null">
+              {{ t('goals.add') }}
+            </UButton>
+          </template>
           <UAlert v-if="goalsError" color="error" :title="t('goals.failed')" />
           <template v-else>
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <p v-if="!goals.length" class="text-muted">{{ t('goals.empty') }}</p>
-              <UButton icon="i-lucide-plus" :class="{ 'ml-auto': goals.length }" @click="goalOpen = null">{{ t('goals.add') }}</UButton>
-            </div>
+            <template v-if="!goals.length">
+              <p class="text-muted">{{ t('goals.empty') }}</p>
+              <UButton icon="i-lucide-plus" class="mt-2.5" @click="goalOpen = null">{{ t('goals.add') }}</UButton>
+            </template>
             <ul v-if="goals.length" class="mt-2 divide-y divide-line">
               <li v-for="g in goals" :key="g.id" class="flex items-center gap-1 py-3" :data-testid="`goal-${g.id}`">
                 <div class="min-w-0 flex-1 space-y-1">

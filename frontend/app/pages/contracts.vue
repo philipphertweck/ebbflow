@@ -104,18 +104,26 @@ const menu = (i: RecurringItemOut) => [
               <tr v-for="(item, index) in section.items" :key="index" class="border-t border-line" data-testid="contract-row">
                 <th scope="row" class="py-2 pr-2 pl-4 text-left font-normal wrap-anywhere sm:pl-[22px]">
                   <NuxtLink :to="contractLink(item)" class="inline-flex items-center font-semibold hover:underline max-lg:min-h-11 @max-2xl:min-h-11">{{ item.name }}</NuxtLink>
-                  <span class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-                    <CategoryMark :category="category(item)" />
-                    <span>{{ details(item) }}</span>
+                  <!-- Narrow: these lines run on below the amount and the menu (their column widths). -->
+                  <span class="block text-sm text-muted @max-2xl:-mr-[152px] sm:@max-2xl:-mr-[168px]">
+                    <span class="flex flex-wrap items-center gap-x-2">
+                      <CategoryMark :category="category(item)" />
+                      <span>
+                        {{ accountNames.get(item.account_id) }}
+                        <span class="hidden @2xl:inline">· {{ t(`interval.${item.interval}`) }} · {{ t('contracts.bookings', item.count) }}</span>
+                      </span>
+                    </span>
+                    <span class="block @2xl:hidden">
+                      {{ t(`interval.${item.interval}`) }} · {{ due(item) }}
+                      <template v-if="item.interval !== 'monthly'">· {{ t('contracts.perMonth', { amount: perMonth(item) }) }}</template>
+                    </span>
                   </span>
-                  <span class="block text-sm @2xl:hidden">{{ due(item) }}</span>
                 </th>
-                <td class="hidden @2xl:table-cell">{{ due(item) }}</td>
+                <td class="hidden @2xl:table-cell">
+                  {{ item.next_date < today ? due(item) : formatBalanceDate(item.next_date, locale) }}
+                </td>
                 <td class="text-right whitespace-nowrap @max-2xl:py-2 @max-2xl:align-top">
                   <span class="font-bold @max-2xl:block @max-2xl:leading-11" :class="{ 'text-pos': item.direction === 'in' }">{{ amount(item) }}</span>
-                  <span v-if="item.interval !== 'monthly'" class="block text-sm whitespace-normal text-muted @2xl:hidden">
-                    {{ t('contracts.perMonth', { amount: perMonth(item) }) }}
-                  </span>
                 </td>
                 <td class="hidden text-right whitespace-nowrap @2xl:table-cell">{{ perMonth(item) }}</td>
                 <td class="pr-1 text-right sm:pr-3 @max-2xl:py-2 @max-2xl:align-top">
