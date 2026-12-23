@@ -107,6 +107,27 @@ button. Leaving with unsaved changes asks nothing and discards them.
 Stored as one row (`dashboard`, JSONB) in migration 0010. Unknown types found in the database (after a downgrade) are left out
 when reading. Requests are made only for the blocks shown.
 
+## Additions after a second reference (2026-12-23)
+
+The user liked a budget dashboard template (Money Planner). Decision: the look stays, four ideas come in. Nothing is copied from it.
+
+1. **Block `per_day`** (S, M), "Frei pro Tag": what can be spent per day until the next salary. Accounts: those the forecast covers.
+   `free = today's balance + all expected fixed payments, in and out, before payday`; `per day = free / days from today to the day before payday`,
+   rounded down to the cent. Payday is the next date of the largest expected income; without one, the end of the month counts and the
+   text says so. Estimated everyday spending is not deducted: it is what the figure is for. Note: "bis zum Gehalt am 01.01., danach
+   wäre das Konto bei 0 €". If `free` is zero or less: 0,00 € and "es fehlen X €". Hidden figure without a covered balance, as for `month_end`.
+2. **Block `balance_ahead`** (L, XL, full), "Kontostand bis zum Gehalt": the covered accounts over the last 30 days (solid) and from today to
+   some days after payday (dashed), "Heute" and the lowest expected point before payday marked with date and amount. The estimated part is
+   called that in words. The forecast page marks the lowest point and dashes the future in the same way.
+   It does not go into `balance_history`: that curve shows all accounts, the forecast only the covered ones.
+3. **Budget ring** in the block `budgets`: spent share as a ring in one colour (red only when over budget), in the middle the amount spent,
+   "von X €" and the days left of the month (current month only), beside or below it the closest budgets as rows.
+4. **Category icons:** `CategoryMark` shows a Lucide icon in the category's colour on a quiet square instead of the plain square; own
+   categories get a neutral tag icon in their colour. Bars and rings keep the plain colour.
+
+Default order now: month_end L, per_day S, net_worth S, upcoming XL, categories M (with the total), subscriptions S, insurances S, depot S,
+goals S, budgets M, balance_ahead XL, balance_history full. `spent` stays available.
+
 ## Pages
 
 - **Buchungen:** a list grouped by day ("Heute", "Gestern", "Dienstag, 22. Dezember", with the year if it is not the current one),
