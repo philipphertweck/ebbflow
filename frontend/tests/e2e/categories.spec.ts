@@ -164,6 +164,29 @@ test('own category: create, use it in a rule and on a transaction, rename, delet
   expect(await categoriesOf(page, 'Demo Tankstelle')).toEqual([await builtIn(page, 'mobility')])
 })
 
+test('own left and rules right, built-in groups below; on the phone own, rules, built-in', async ({ page }) => {
+  const boxes = async () => {
+    await page.goto('/categories')
+    const names = ['Your categories', 'Rules', 'Built in: Expenses', 'Built in: Income', 'Built in: Transfers & saving']
+    return Promise.all(names.map(async name => (await page.getByRole('heading', { name, exact: true }).boundingBox())!))
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const [own, rules, ...builtIns] = await boxes()
+  expect(rules!.y).toBe(own!.y)
+  expect(rules!.x).toBeGreaterThan(own!.x)
+  expect(new Set(builtIns.map(b => b.y)).size).toBe(1)
+  expect(new Set(builtIns.map(b => b.x)).size).toBe(3)
+
+  await page.setViewportSize({ width: 768, height: 900 })
+  const tablet = (await boxes()).slice(2)
+  expect(new Set(tablet.map(b => b.x)).size).toBe(2)
+
+  await page.setViewportSize({ width: 375, height: 800 })
+  const phone = await boxes()
+  expect(phone.map(b => b.y)).toEqual([...phone.map(b => b.y)].sort((a, b) => a - b))
+  expect(new Set(phone.map(b => b.x)).size).toBe(1)
+})
+
 test('rename a built-in category and reset it', async ({ page }) => {
   await page.goto('/categories')
   await page.waitForLoadState('networkidle')

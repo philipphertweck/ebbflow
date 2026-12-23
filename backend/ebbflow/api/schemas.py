@@ -22,11 +22,28 @@ class ConnectorOut(BaseModel):
     fields: list[FieldOut]
 
 
+class SyncNoteOut(BaseModel):
+    code: str
+    text: str
+    params: dict[str, str | int]
+
+
+class SyncResultOut(BaseModel):
+    accounts: int
+    new_transactions: int
+    corrected_transactions: int
+    removed_splits: int
+    balance_only: int
+    without_balance: int
+    notes: list[SyncNoteOut]
+
+
 class SyncRunOut(BaseModel):
     id: int
     connection_id: int
     status: SyncStatus
     message: str | None
+    result: SyncResultOut | None  # null for unfinished, failed and older runs
     error: str | None
     started_at: datetime
     finished_at: datetime | None

@@ -69,7 +69,8 @@ class Sink:
 
     def positions(self, external_id: str, rows: list[PositionRow]) -> None: ...
 
-    def note(self, text: str) -> None:
+    def note(self, code: str, text: str, **params: str | int) -> None:
+        assert code
         self.notes.append(text)
 
 

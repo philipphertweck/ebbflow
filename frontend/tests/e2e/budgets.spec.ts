@@ -101,6 +101,16 @@ test('add and change a budget, over budget is said in words', async ({ page }) =
   await expect(row(page)).toContainText(`${over} over budget`)
   await expect(row(page).getByRole('progressbar', { name })).toHaveAttribute('aria-valuenow', '100')
   await expect(row(page).getByRole('progressbar', { name })).toHaveAttribute('aria-valuetext', /over budget/)
+
+  // What is left stands beside the name in a wide row and under it in a narrow one.
+  const below = async () => {
+    const title = (await row(page).getByRole('link', { name, exact: true }).boundingBox())!
+    const rest = (await row(page).getByText(`${over} over budget`, { exact: true }).boundingBox())!
+    return rest.y >= title.y + title.height - 1
+  }
+  expect(await below()).toBe(false)
+  await page.setViewportSize({ width: 375, height: 800 })
+  expect(await below()).toBe(true)
 })
 
 test('the overview shows the budget and the name leads to the transactions', async ({ page }) => {

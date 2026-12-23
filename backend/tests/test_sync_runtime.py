@@ -77,6 +77,15 @@ def test_successful_run_stores_everything_and_summary(
     run = run_row(committed_db, run_id)
     assert run.status == "done"
     assert run.message == "2 accounts, 3 new transactions"
+    assert run.result == {
+        "accounts": 2,
+        "new_transactions": 3,
+        "corrected_transactions": 0,
+        "removed_splits": 0,
+        "balance_only": 0,
+        "without_balance": 0,
+        "notes": [],
+    }
     assert run.finished_at is not None
     assert fake.credentials_seen == {"login": "user1", "pin": "1234pin"}
     with committed_db() as s:
@@ -317,11 +326,17 @@ def test_summary_variants(committed_db: sessionmaker[Session], conn_id: int) -> 
         sink.transactions("c", [], True)
         sink.account(info("d", balance=False, tx=False))  # nothing at all: not "balance only"
         sink.transactions("d", [], False)
-        sink.note("Credit card skipped.")
+        sink.note("some_code", "Credit card skipped.", n=2)
         assert sink.summary() == (
             "4 accounts, 1 new transaction, 1 account balance only, "
             "2 accounts without balance. Credit card skipped."
         )
+        result = sink.result()
+        assert (result["accounts"], result["new_transactions"]) == (4, 1)
+        assert (result["balance_only"], result["without_balance"]) == (1, 2)
+        assert result["notes"] == [
+            {"code": "some_code", "text": "Credit card skipped.", "params": {"n": 2}}
+        ]
 
 
 def test_balance_only_account_persisted(
@@ -358,6 +373,11 @@ def test_status_text_is_scrubbed_mid_run_and_after(
     join(rt, run_id)
     assert not any(secret in r for r in dump_all(committed_db))
     assert run_row(committed_db, run_id).message.endswith("*** note")  # type: ignore[union-attr]
+    stored = run_row(committed_db, run_id).result
+    assert stored is not None
+    assert stored["notes"] == [
+        {"code": "fake_note", "text": "*** note", "params": {"detail": "*** note"}}
+    ]
 
 
 def test_db_error_does_not_leak_row_values(

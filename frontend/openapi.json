@@ -2335,6 +2335,85 @@
         "title": "SplitsIn",
         "type": "object"
       },
+      "SyncNoteOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "params"
+        ],
+        "title": "SyncNoteOut",
+        "type": "object"
+      },
+      "SyncResultOut": {
+        "properties": {
+          "accounts": {
+            "title": "Accounts",
+            "type": "integer"
+          },
+          "balance_only": {
+            "title": "Balance Only",
+            "type": "integer"
+          },
+          "corrected_transactions": {
+            "title": "Corrected Transactions",
+            "type": "integer"
+          },
+          "new_transactions": {
+            "title": "New Transactions",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/SyncNoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "removed_splits": {
+            "title": "Removed Splits",
+            "type": "integer"
+          },
+          "without_balance": {
+            "title": "Without Balance",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts",
+          "new_transactions",
+          "corrected_transactions",
+          "removed_splits",
+          "balance_only",
+          "without_balance",
+          "notes"
+        ],
+        "title": "SyncResultOut",
+        "type": "object"
+      },
       "SyncRunOut": {
         "properties": {
           "connection_id": {
@@ -2379,6 +2458,16 @@
             ],
             "title": "Message"
           },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "started_at": {
             "format": "date-time",
             "title": "Started At",
@@ -2393,6 +2482,7 @@
           "connection_id",
           "status",
           "message",
+          "result",
           "error",
           "started_at",
           "finished_at"

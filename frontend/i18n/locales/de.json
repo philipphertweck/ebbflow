@@ -63,7 +63,22 @@
     "start": "Synchronisierung starten",
     "send": "Senden",
     "noQuestion": "Es wartet keine Rückfrage",
-    "answerFailed": "Die Antwort konnte nicht gesendet werden"
+    "answerFailed": "Die Antwort konnte nicht gesendet werden",
+    "result": {
+      "accounts": "{n} Konten | {n} Konto | {n} Konten",
+      "newTransactions": "{n} neue Buchungen | {n} neue Buchung | {n} neue Buchungen",
+      "corrected": "{n} korrigierte Buchungen | {n} korrigierte Buchung | {n} korrigierte Buchungen",
+      "removedSplits": "{n} Aufteilungen entfernt (Betrag geändert) | {n} Aufteilung entfernt (Betrag geändert) | {n} Aufteilungen entfernt (Betrag geändert)",
+      "balanceOnly": "{n} Konten nur mit Kontostand | {n} Konto nur mit Kontostand | {n} Konten nur mit Kontostand",
+      "withoutBalance": "{n} Konten ohne Kontostand | {n} Konto ohne Kontostand | {n} Konten ohne Kontostand"
+    },
+    "note": {
+      "depot_failed": "Depot nicht aktualisiert: {detail}.",
+      "depot_unexpected": "Depot nicht aktualisiert: unerwarteter Fehler.",
+      "depot_prices_missing": "Depot-Kontostand nicht aktualisiert, fehlende Kurse: {n}.",
+      "pending_payments": "Noch nicht enthaltene offene Zahlungen: {n}.",
+      "no_sepa_data": "{name}: Die DKB liefert keine SEPA-Kontodaten, Kontostand und Buchungen wurden übersprungen."
+    }
   },
   "fields": {
     "login": "Login",

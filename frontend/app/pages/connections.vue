@@ -60,10 +60,11 @@ function closeSync() {
 <template>
   <div>
     <PageHeader :title="t('connections.title')">
-      <template #actions>
-        <UButton color="neutral" variant="outline" icon="i-lucide-upload" @click="importing = 'new'">{{ t('connections.importFile') }}</UButton>
-        <UButton v-if="connections.length" icon="i-lucide-plus" @click="connecting = true">{{ t('connections.connect') }}</UButton>
-      </template>
+      <!-- Not the actions slot: on the phone the buttons take a row of their own, in equal columns. -->
+      <div class="grid w-full auto-cols-fr grid-flow-col gap-2.5 sm:ml-auto sm:flex sm:w-auto">
+        <UButton color="neutral" variant="outline" icon="i-lucide-upload" :ui="{ leadingIcon: 'max-sm:hidden' }" @click="importing = 'new'">{{ t('connections.importFile') }}</UButton>
+        <UButton v-if="connections.length" icon="i-lucide-plus" :ui="{ leadingIcon: 'max-sm:hidden' }" @click="connecting = true">{{ t('connections.connect') }}</UButton>
+      </div>
     </PageHeader>
     <div v-if="!connections.length" class="flex flex-col items-start gap-3">
       <p class="text-muted">{{ t('connections.empty') }}</p>

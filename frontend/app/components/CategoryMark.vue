@@ -22,6 +22,6 @@ const color = computed(() => categoryColor(props.split ? null : props.category))
     >
       <UIcon :name="split ? `i-lucide-${OTHER_ICONS.split}` : categoryIcon(category)" class="size-3.5" :class="{ 'md:size-4': !small }" />
     </span>
-    <span class="min-w-0 break-words">{{ split ? t('transactions.split') : category ? categoryName(t, category) : t('transactions.uncategorized') }}</span>
+    <span class="min-w-0 hyphens-auto break-words">{{ split ? t('transactions.split') : category ? categoryName(t, category) : t('transactions.uncategorized') }}</span>
   </span>
 </template>

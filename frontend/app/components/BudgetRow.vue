@@ -22,8 +22,9 @@ const rest = computed(() => over.value
 </script>
 
 <template>
-  <div class="space-y-1">
-    <div class="flex flex-wrap items-center justify-between gap-x-3">
+  <!-- Narrow: the rest always under the name, not depending on how long the name is. -->
+  <div class="@container space-y-1">
+    <div class="flex flex-col items-start @sm:flex-row @sm:items-center @sm:justify-between @sm:gap-x-3">
       <NuxtLink v-if="to" :to="to" class="inline-flex min-w-0 items-center break-words font-semibold hover:underline max-lg:min-h-11">
         <CategoryMark v-if="category" :category="category" />
         <template v-else>{{ name }}</template>
@@ -32,7 +33,7 @@ const rest = computed(() => over.value
         <CategoryMark v-if="category" :category="category" />
         <template v-else>{{ name }}</template>
       </span>
-      <span class="text-sm tabular-nums" :class="over ? 'font-semibold text-error' : 'text-muted'">{{ rest }}</span>
+      <span class="text-sm tabular-nums @sm:shrink-0 @sm:text-right" :class="over ? 'font-semibold text-error' : 'text-muted'">{{ rest }}</span>
     </div>
     <ProgressBar
       :percent="usedPercent(spent, amount)"

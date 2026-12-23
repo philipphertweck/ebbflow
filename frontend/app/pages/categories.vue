@@ -98,9 +98,10 @@ async function confirmDelete() {
     <PageHeader :title="t('categories.title')" />
     <p class="mb-6 max-w-3xl text-muted">{{ t('categories.how') }}</p>
 
-    <div class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-2">
-      <div class="min-w-0 space-y-8">
-        <section v-for="(section, index) in sections" :key="section.title">
+    <!-- Own categories and rules side by side, then the built-in groups; the DOM order is the phone order. -->
+    <div class="grid items-start gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-6">
+      <template v-for="(section, index) in sections" :key="section.title">
+        <section class="min-w-0" :class="index === 0 ? 'md:col-span-2 lg:col-span-3' : 'lg:col-span-2'">
           <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ section.title }}</h2>
           <template v-if="index === 0">
             <form class="my-3 flex flex-wrap items-end gap-2.5" @submit.prevent="addCategory">
@@ -114,7 +115,7 @@ async function confirmDelete() {
             </form>
             <p v-if="!section.items.length" class="text-muted">{{ t('categories.noOwn') }}</p>
           </template>
-          <ul :class="{ 'grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2': index > 0 }">
+          <ul>
             <li
               v-for="c in section.items"
               :key="c.id"
@@ -136,37 +137,36 @@ async function confirmDelete() {
             </li>
           </ul>
         </section>
-      </div>
-
-      <section class="min-w-0">
-        <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ t('categories.rules') }}</h2>
-        <form class="my-3 flex flex-wrap items-end gap-2.5" @submit.prevent="addRule">
-          <UFormField :label="t('categories.pattern')" class="min-w-40 flex-1">
-            <UInput v-model="pattern" required maxlength="255" class="w-full" />
-          </UFormField>
-          <UFormField :label="t('transactions.category')">
-            <USelect v-model="ruleCategory" :items="selectItems" :placeholder="t('categories.choose')" class="w-52" />
-          </UFormField>
-          <UButton type="submit" :disabled="!ruleCategory">{{ t('categories.addRule') }}</UButton>
-        </form>
-        <p v-if="!rules.length" class="text-muted">{{ t('categories.noRules') }}</p>
-        <ul>
-          <li v-for="r in rules" :key="r.id" data-testid="rule" class="flex items-center justify-between gap-2 border-b border-line py-1.5">
-            <div class="min-w-0">
-              <p class="break-words">{{ ruleText(r) }}</p>
-              <CategoryMark :category="ruleTarget(r)" small class="text-sm text-muted" />
-            </div>
-            <UButton
-              color="neutral"
-              variant="ghost"
-              square
-              icon="i-lucide-trash-2"
-              :aria-label="t('categories.deleteRule', { rule: ruleText(r) })"
-              @click="change(() => api.deleteCategoryRule(r.id))"
-            />
-          </li>
-        </ul>
-      </section>
+        <section v-if="index === 0" class="min-w-0 md:col-span-2 lg:col-span-3">
+          <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ t('categories.rules') }}</h2>
+          <form class="my-3 flex flex-wrap items-end gap-2.5" @submit.prevent="addRule">
+            <UFormField :label="t('categories.pattern')" class="min-w-40 flex-1">
+              <UInput v-model="pattern" required maxlength="255" class="w-full" />
+            </UFormField>
+            <UFormField :label="t('transactions.category')">
+              <USelect v-model="ruleCategory" :items="selectItems" :placeholder="t('categories.choose')" class="w-52" />
+            </UFormField>
+            <UButton type="submit" :disabled="!ruleCategory">{{ t('categories.addRule') }}</UButton>
+          </form>
+          <p v-if="!rules.length" class="text-muted">{{ t('categories.noRules') }}</p>
+          <ul>
+            <li v-for="r in rules" :key="r.id" data-testid="rule" class="flex items-center justify-between gap-2 border-b border-line py-1.5">
+              <div class="min-w-0">
+                <p class="break-words">{{ ruleText(r) }}</p>
+                <CategoryMark :category="ruleTarget(r)" small class="text-sm text-muted" />
+              </div>
+              <UButton
+                color="neutral"
+                variant="ghost"
+                square
+                icon="i-lucide-trash-2"
+                :aria-label="t('categories.deleteRule', { rule: ruleText(r) })"
+                @click="change(() => api.deleteCategoryRule(r.id))"
+              />
+            </li>
+          </ul>
+        </section>
+      </template>
     </div>
 
     <UModal v-if="deleting" :open="true" :title="t('categories.deleteTitle')" @update:open="deleting = null">

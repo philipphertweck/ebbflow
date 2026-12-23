@@ -48,7 +48,10 @@ export default defineAppConfig({
     slideover: { slots: { overlay: 'bg-scrim', content: 'divide-y-0 sm:shadow-none', title: 'text-base', close: 'top-2.5 end-3' } },
     alert: {
       slots: { title: 'text-[15px]' },
-      compoundVariants: [{ color: 'neutral', variant: 'subtle', class: { root: 'bg-panel ring-0' } }],
+      compoundVariants: [
+        { variant: 'subtle', class: { root: 'ring-0' } },
+        { color: 'neutral', variant: 'subtle', class: { root: 'bg-panel' } }
+      ],
       defaultVariants: { variant: 'subtle' }
     },
     toaster: { slots: { viewport: 'max-lg:bottom-24' } }

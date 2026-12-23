@@ -4,7 +4,7 @@ from collections.abc import Callable
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from ebbflow.models.banking import Connection
+from ebbflow.models.banking import Connection, SyncRun
 from ebbflow.sync.runtime import SyncRuntime
 from tests.fakes import FakeConnector
 
@@ -32,6 +32,7 @@ def test_start_sync_202_and_run_visible(
     run = client.get(f"/api/sync-runs/{run_id}").json()
     assert run["status"] == "done"
     assert run["connection_id"] == cid
+    assert run["result"]["accounts"] == 2 and run["result"]["notes"] == []
     assert fake.credentials_seen == {"login": "user1", "pin": "4711pin"}
 
 
@@ -86,6 +87,20 @@ def test_validation_error_does_not_echo_input(
         assert r.status_code == 422
         assert "4711pin" not in r.text
         assert all(set(e) == {"loc", "msg", "type"} for e in r.json()["detail"])
+
+
+def test_run_from_before_the_structured_result_stays_readable(
+    make_sync_client: Make, committed_db: sessionmaker[Session]
+) -> None:
+    client, _ = make_sync_client(FakeConnector())
+    cid = _conn(committed_db)
+    with committed_db() as s:
+        run = SyncRun(connection_id=cid, status="done", message="5 accounts, 1 new transaction")
+        s.add(run)
+        s.commit()
+        run_id = run.id
+    body = client.get(f"/api/sync-runs/{run_id}").json()
+    assert (body["message"], body["result"]) == ("5 accounts, 1 new transaction", None)
 
 
 def test_get_sync_run_404(make_sync_client: Make) -> None:

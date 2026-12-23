@@ -157,18 +157,18 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
             <div class="col-span-2 row-start-2 min-w-0 md:col-span-1">
               <p v-if="tx.counterparty_name && tx.purpose" class="break-words text-muted">{{ tx.purpose }}</p>
               <p v-if="tx.note" class="whitespace-pre-line break-words text-muted" data-testid="note">{{ tx.note }}</p>
-              <div v-if="tx.tags.length" class="mt-1 flex flex-wrap gap-1 max-md:my-2">
-                <UButton
+              <!-- 26px chips; the pseudo-element makes the touch area 44px, the gaps keep two areas apart. -->
+              <div v-if="tx.tags.length" class="my-[9px] flex flex-wrap gap-x-2 gap-y-[18px]">
+                <button
                   v-for="tag in tx.tags"
                   :key="tag"
-                  color="neutral"
-                  variant="outline"
-                  class="relative z-10 max-w-full text-left text-sm break-all lg:min-h-8"
+                  type="button"
+                  class="relative z-10 min-h-[26px] max-w-full min-w-11 cursor-pointer rounded-md border border-line bg-page px-2 text-left text-sm break-all text-ink before:absolute before:inset-x-0 before:-inset-y-[10px] hover:bg-line"
                   :aria-label="t('transactions.filterByTag', { tag })"
                   @click="setFilter({ tag })"
                 >
                   {{ tag }}
-                </UButton>
+                </button>
               </div>
             </div>
             <div class="col-span-2 row-start-3 flex min-w-0 flex-wrap items-center gap-x-4 text-sm md:contents md:text-[15px]">

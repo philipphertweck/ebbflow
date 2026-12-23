@@ -13,6 +13,24 @@ export function liveRun(conn: ConnectionOut): SyncRunOut | null {
   return conn.last_run && isLive(conn.last_run.status) ? conn.last_run : null
 }
 
+// Notes the frontend can word itself; an unknown one keeps the backend's English text.
+const NOTES = ['depot_failed', 'depot_unexpected', 'depot_prices_missing', 'pending_payments', 'no_sepa_data']
+
+export function syncResultText(t: Translate, r: components['schemas']['SyncResultOut']): string {
+  const count = (key: string, n: number) => t(`sync.result.${key}`, { n })
+  const text = [
+    count('accounts', r.accounts),
+    count('newTransactions', r.new_transactions),
+    r.corrected_transactions && count('corrected', r.corrected_transactions),
+    r.removed_splits && count('removedSplits', r.removed_splits),
+    r.balance_only && count('balanceOnly', r.balance_only),
+    r.without_balance && count('withoutBalance', r.without_balance)
+  ].filter(Boolean).join(', ')
+  if (!r.notes.length) return text
+  const notes = r.notes.map(n => NOTES.includes(n.code) ? t(`sync.note.${n.code}`, n.params) : n.text)
+  return `${text}. ${notes.join(' ')}`
+}
+
 export function syncStatusLabel(t: Translate, run: SyncRunOut): {
   text: string
   tone: 'info' | 'warning' | 'success' | 'error'
@@ -24,7 +42,11 @@ export function syncStatusLabel(t: Translate, run: SyncRunOut): {
     case 'awaiting_input':
       return { text: run.message ?? '', tone: 'warning' }
     case 'done':
-      return { text: run.message ?? t('sync.finished'), tone: 'success' }
+      // runs from before the structured result only have the stored English text
+      return {
+        text: run.result ? syncResultText(t, run.result) : run.message ?? t('sync.finished'),
+        tone: 'success'
+      }
     default:
       return { text: run.error ?? t('sync.failed'), tone: 'error' }
   }

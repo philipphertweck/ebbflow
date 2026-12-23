@@ -1366,6 +1366,34 @@ export interface components {
             /** Parts */
             parts: components["schemas"]["SplitPartIn"][];
         };
+        /** SyncNoteOut */
+        SyncNoteOut: {
+            /** Code */
+            code: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Text */
+            text: string;
+        };
+        /** SyncResultOut */
+        SyncResultOut: {
+            /** Accounts */
+            accounts: number;
+            /** Balance Only */
+            balance_only: number;
+            /** Corrected Transactions */
+            corrected_transactions: number;
+            /** New Transactions */
+            new_transactions: number;
+            /** Notes */
+            notes: components["schemas"]["SyncNoteOut"][];
+            /** Removed Splits */
+            removed_splits: number;
+            /** Without Balance */
+            without_balance: number;
+        };
         /** SyncRunOut */
         SyncRunOut: {
             /** Connection Id */
@@ -1378,6 +1406,7 @@ export interface components {
             id: number;
             /** Message */
             message: string | null;
+            result: components["schemas"]["SyncResultOut"] | null;
             /**
              * Started At
              * Format: date-time

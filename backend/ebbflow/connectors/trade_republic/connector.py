@@ -90,10 +90,10 @@ class TradeRepublicConnector:
             try:
                 self._depot(session, sink)
             except SyncError as exc:
-                sink.note(f"Depot not updated: {exc}.")
+                sink.note("depot_failed", f"Depot not updated: {exc}.", detail=str(exc))
             except Exception as exc:  # noqa: BLE001 - type only, the text can carry data
                 log.error("Trade Republic depot failed: %s", type(exc).__name__)
-                sink.note("Depot not updated: unexpected error.")
+                sink.note("depot_unexpected", "Depot not updated: unexpected error.")
 
     def _cash(
         self,
@@ -140,7 +140,9 @@ class TradeRepublicConnector:
             rows.append(row)
         sink.transactions(CASH, rows, True)
         if pending := sum(mapping.is_pending(i) for i in items):
-            sink.note(f"Pending payments not included yet: {pending}.")
+            sink.note(
+                "pending_payments", f"Pending payments not included yet: {pending}.", n=pending
+            )
 
     def _depot(self, session: TradeRepublicSession, sink: SyncSink) -> None:
         holdings = mapping.holdings(session.portfolio())
@@ -164,6 +166,10 @@ class TradeRepublicConnector:
         values = [r.value for r in rows if r.value is not None]
         if len(values) < len(rows):
             missing = len(rows) - len(values)
-            sink.note(f"Depot balance not updated, prices missing: {missing}.")
+            sink.note(
+                "depot_prices_missing",
+                f"Depot balance not updated, prices missing: {missing}.",
+                n=missing,
+            )
         else:
             sink.balance(DEPOT, self._today(), sum(values, Decimal("0.00")))

@@ -104,4 +104,4 @@ class FakeConnector:
                 ]
             sink.transactions(ext, rows, True)
         if self.note is not None:
-            sink.note(self.note)
+            sink.note("fake_note", self.note, detail=self.note)
