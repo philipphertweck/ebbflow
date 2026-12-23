@@ -1,4 +1,4 @@
-from ebbflow.models import auth, banking
+from ebbflow.models import auth, banking, dashboard
 from ebbflow.models.base import Base, Money
 
-__all__ = ["Base", "Money", "auth", "banking"]
+__all__ = ["Base", "Money", "auth", "banking", "dashboard"]

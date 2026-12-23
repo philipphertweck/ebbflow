@@ -87,6 +87,7 @@ MUTATIONS = [
     ("POST", "/api/auth/password"),
     ("POST", "/api/imports/preview"),
     ("POST", "/api/imports"),
+    ("PUT", "/api/dashboard"),
 ]
 
 

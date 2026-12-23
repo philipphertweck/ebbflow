@@ -159,3 +159,16 @@ def test_tax_migration_fills_tax_payments_and_downgrades(
         with migrated_engine.begin() as conn:
             conn.execute(text("DELETE FROM connection WHERE connector_id = 'm'"))
         get_engine().dispose()
+
+
+def test_dashboard_migration_downgrades(migrated_engine: Engine, test_database_url: str) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", test_database_url.replace("%", "%%"))
+    try:
+        command.downgrade(cfg, "0009")
+        assert not inspect(migrated_engine).has_table("dashboard")
+    finally:
+        command.upgrade(cfg, "head")
+        get_engine().dispose()
+    with pytest.raises(IntegrityError), migrated_engine.begin() as conn:
+        conn.execute(text("INSERT INTO dashboard (id, blocks) VALUES (2, '[]')"))

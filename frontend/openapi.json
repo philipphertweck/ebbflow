@@ -913,6 +913,86 @@
         "title": "ConnectorOut",
         "type": "object"
       },
+      "DashboardBlock": {
+        "properties": {
+          "type": {
+            "enum": [
+              "month_end",
+              "net_worth",
+              "spent",
+              "upcoming",
+              "categories",
+              "balance_history",
+              "months",
+              "budgets",
+              "goals",
+              "subscriptions",
+              "insurances",
+              "contracts",
+              "depot",
+              "capital_income",
+              "recent",
+              "uncategorized"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "width": {
+            "enum": [
+              "s",
+              "m",
+              "l",
+              "xl",
+              "full"
+            ],
+            "title": "Width",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "width"
+        ],
+        "title": "DashboardBlock",
+        "type": "object"
+      },
+      "DashboardIn": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "title": "DashboardIn",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "blocks",
+          "is_default"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
       "DepotOut": {
         "properties": {
           "account_id": {
@@ -3433,6 +3513,60 @@
           }
         },
         "summary": "List Connectors"
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "get_dashboard_api_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Dashboard"
+      },
+      "put": {
+        "operationId": "put_dashboard_api_dashboard_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Dashboard"
       }
     },
     "/api/forecast": {
