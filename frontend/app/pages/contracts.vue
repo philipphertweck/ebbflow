@@ -93,9 +93,9 @@ const menu = (i: RecurringItemOut) => [
             <thead class="text-sm text-muted">
               <tr class="h-8">
                 <th scope="col" class="pl-4 font-normal sm:pl-[22px]">{{ t('board.name') }}</th>
-                <th scope="col" class="hidden w-[190px] font-normal @2xl:table-cell">{{ t('contracts.nextColumn') }}</th>
+                <th scope="col" class="hidden w-[112px] font-normal @2xl:table-cell">{{ t('contracts.nextColumn') }}</th>
                 <th scope="col" class="w-[104px] text-right font-normal @2xl:w-[118px]">{{ t('transactions.amount') }}</th>
-                <th scope="col" class="hidden w-[130px] text-right font-normal @2xl:table-cell">{{ t('contracts.perMonthColumn') }}</th>
+                <th scope="col" class="hidden w-[112px] text-right font-normal @2xl:table-cell">{{ t('contracts.perMonthColumn') }}</th>
                 <th scope="col" class="w-[48px] pr-1 sm:w-[64px] sm:pr-3"><span class="sr-only">{{ t('contracts.dismiss') }}</span></th>
               </tr>
             </thead>
