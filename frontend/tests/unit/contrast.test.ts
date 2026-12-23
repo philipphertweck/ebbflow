@@ -45,6 +45,13 @@ describe.each(Object.entries(modes))('contrast in %s mode', (_, t) => {
   it.each(MARKS)('%s against page and panel', (mark) => {
     for (const back of ['bg', 'panel']) expect(ratio(t[mark]!, t[back]!), back).toBeGreaterThanOrEqual(3)
   })
+  // The category icon on its square: color-mix(in srgb, hue var(--cat-tint), var(--bg)).
+  it.each(MARKS.filter(m => m.startsWith('cat-')))('%s icon on its square', (mark) => {
+    const share = Number(css.match(/--cat-tint: (\d+)%/)![1]) / 100
+    const square = [1, 3, 5].map(i => Math.round(parseInt(t[mark]!.slice(i, i + 2), 16) * share + parseInt(t.bg!.slice(i, i + 2), 16) * (1 - share))
+      .toString(16).padStart(2, '0'))
+    expect(ratio(t[mark]!, `#${square.join('')}`)).toBeGreaterThanOrEqual(3)
+  })
   // The orange of the approved look: 3:1 against the page, just under on the light panel.
   it('expenses against page and panel', () => {
     expect(ratio(t['chart-expenses']!, t.bg!)).toBeGreaterThanOrEqual(3)

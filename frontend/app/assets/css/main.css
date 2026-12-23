@@ -35,6 +35,8 @@
   --cat-7: #c2416b;
   --cat-8: #0e857b;
   --cat-none: #74838c;
+  /* Share of the hue in the square behind a category icon. */
+  --cat-tint: 14%;
 
   --chart-income: #1467a3;
   --chart-expenses: #e0700c;

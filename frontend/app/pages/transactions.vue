@@ -143,7 +143,7 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
     <p v-if="!accounts.length" class="text-muted">{{ t('transactions.noAccounts') }}</p>
     <p v-else-if="!page.items.length" class="text-muted">{{ t('transactions.empty') }}</p>
     <template v-else>
-      <section v-for="day in days" :key="day.date" class="mt-6 first-of-type:mt-2">
+      <section v-for="day in days" :key="day.date" class="mt-6">
         <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ dayHeading(t, day.date, today, locale) }}</h2>
         <ul>
           <!-- The category button's ::after covers the row, so the whole row opens the dialog. -->
@@ -157,7 +157,7 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
             <div class="col-span-2 row-start-2 min-w-0 md:col-span-1">
               <p v-if="tx.counterparty_name && tx.purpose" class="break-words text-muted">{{ tx.purpose }}</p>
               <p v-if="tx.note" class="whitespace-pre-line break-words text-muted" data-testid="note">{{ tx.note }}</p>
-              <div v-if="tx.tags.length" class="mt-1 flex flex-wrap gap-1">
+              <div v-if="tx.tags.length" class="mt-1 flex flex-wrap gap-1 max-md:my-2">
                 <UButton
                   v-for="tag in tx.tags"
                   :key="tag"
@@ -181,10 +181,7 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
                 :title="tx.splits.length ? splitNames(tx) : undefined"
                 @click="editing = tx"
               >
-                <span v-if="tx.splits.length" class="inline-flex items-center gap-2">
-                  <UIcon name="i-lucide-split" class="size-3.5 shrink-0" />{{ t('transactions.split') }}
-                </span>
-                <CategoryMark v-else :category="byId.get(tx.category_id!) ?? null" />
+                <CategoryMark :category="byId.get(tx.category_id!) ?? null" :split="!!tx.splits.length" />
               </button>
               <span class="min-w-0 break-words text-muted md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">{{ tx.account_name }}</span>
             </div>

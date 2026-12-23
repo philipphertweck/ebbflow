@@ -7,7 +7,7 @@ const groups = computed(() => groupAccounts(accounts.value))
 </script>
 
 <template>
-  <div class="max-w-4xl">
+  <div>
     <PageHeader :title="t('accounts.title')" />
     <p v-if="!accounts.length" class="text-muted">{{ t('accounts.empty') }}</p>
     <section v-for="group in groups" :key="group.kind" :aria-labelledby="`kind-${group.kind}`" class="mb-8">

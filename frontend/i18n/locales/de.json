@@ -140,7 +140,7 @@
   },
   "connect": {
     "tradeRepublicNote": "Du bestätigst jede Anmeldung in der Trade-Republic-App. Deine PIN wird bei jeder Synchronisierung abgefragt und nicht gespeichert. Die Schnittstelle ist inoffiziell und kann jederzeit ausfallen.",
-    "title": "Bank verbinden",
+    "title": "Bank hinzufügen",
     "bank": "Bank",
     "label": "Bezeichnung",
     "submit": "Verbinden",

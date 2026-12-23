@@ -107,7 +107,7 @@ const menu = (i: RecurringItemOut) => [
                   <!-- Narrow: these lines run on below the amount and the menu (their column widths). -->
                   <span class="block text-sm text-muted @max-2xl:-mr-[152px] sm:@max-2xl:-mr-[168px]">
                     <span class="flex flex-wrap items-center gap-x-2">
-                      <CategoryMark :category="category(item)" />
+                      <CategoryMark :category="category(item)" small />
                       <span>
                         {{ accountNames.get(item.account_id) }}
                         <span class="hidden @2xl:inline">· {{ t(`interval.${item.interval}`) }} · {{ t('contracts.bookings', item.count) }}</span>

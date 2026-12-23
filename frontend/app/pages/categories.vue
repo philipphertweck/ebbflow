@@ -154,7 +154,7 @@ async function confirmDelete() {
           <li v-for="r in rules" :key="r.id" data-testid="rule" class="flex items-center justify-between gap-2 border-b border-line py-1.5">
             <div class="min-w-0">
               <p class="break-words">{{ ruleText(r) }}</p>
-              <CategoryMark :category="ruleTarget(r)" class="text-sm text-muted" />
+              <CategoryMark :category="ruleTarget(r)" small class="text-sm text-muted" />
             </div>
             <UButton
               color="neutral"
