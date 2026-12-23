@@ -54,7 +54,7 @@ test('contracts are detected and linked to their transactions', async ({ page })
 
   await row(page, 'Demo Streaming').getByRole('link').click()
   await expect(page).toHaveURL(`/transactions?account=${giro}&q=Demo+Streaming`)
-  await expect(page.locator('tbody tr').first()).toContainText('Demo Streaming')
+  await expect(page.getByTestId('tx-row').first()).toContainText('Demo Streaming')
 })
 
 test('a contract can be dismissed and restored', async ({ page }) => {

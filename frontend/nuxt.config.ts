@@ -25,9 +25,6 @@ export default defineNuxtConfig({
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }
       ],
       meta: [
-        // The page backgrounds of the light and dark theme
-        { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#ffffff' },
-        { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0f171c' },
         { name: 'mobile-web-app-capable', content: 'yes' }
       ]
     }

@@ -166,7 +166,7 @@ function finish() {
         </UFormField>
 
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="busy" :disabled="splitting && !parts">{{ t('categoryDialog.save') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="busy" :disabled="splitting && !parts">{{ t('categoryDialog.save') }}</UButton>
       </form>
     </template>
   </UModal>

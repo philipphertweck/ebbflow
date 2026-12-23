@@ -95,7 +95,9 @@
     "kind": "Kind",
     "kindSetByUser": "Kind set by you",
     "save": "Save",
-    "saveFailed": "Could not save the account"
+    "saveFailed": "Could not save the account",
+    "sum": "Sum",
+    "withoutBalance": "1 account without a balance is not in the sum | {n} accounts without a balance are not in the sum"
   },
   "connections": {
     "title": "Connections",
@@ -112,7 +114,9 @@
     "deleteFailed": "The connection could not be deleted.",
     "importFile": "Import file",
     "csv": "Filled from statement files",
-    "noBalance": "Without a balance this account is missing from the overview balance and the forecast. You can enter it when you import."
+    "noBalance": "Without a balance this account is missing from the overview balance and the forecast. You can enter it when you import.",
+    "actions": "Actions: {label}",
+    "lastSync": "Last sync: {date}"
   },
   "depot": {
     "title": "Portfolio",
@@ -164,11 +168,17 @@
     "search": "Search payee, text, note",
     "from": "From",
     "to": "To",
-    "reset": "Reset filters",
+    "reset": "Reset all",
     "split": "Split",
     "tagFilter": "Filter by tag",
     "allTags": "All tags",
-    "filterByTag": "Filter by tag {tag}"
+    "filterByTag": "Filter by tag {tag}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "filter": "Filter",
+    "filterActive": "Filter ({n})",
+    "removeFilter": "Remove filter: {filter}",
+    "activeFilters": "Active filters"
   },
   "category": {
     "housing": "Housing",
@@ -249,7 +259,8 @@
     "addRule": "Add rule",
     "deleteRule": "Delete rule: {rule}",
     "failed": "That did not work",
-    "choose": "Choose a category"
+    "choose": "Choose a category",
+    "actions": "Actions: {name}"
   },
   "overview": {
     "title": "Overview",
