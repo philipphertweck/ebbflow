@@ -40,7 +40,7 @@ notice. No gradients, no shadows on cards, no borders around cards, no nested ca
 | blue | #1467a3 | #1b74b5 | primary button, hero field; text on it is white |
 | link | #1467a3 | #7dbdf0 | links and text actions |
 | sky, green, mint, orange, peach, lemon | #cfe6f6 #a9d48f #dcedcf #f9b56a #fde3c5 #fbf0b8 | #143c57 #2f5a22 #24401b #7a4712 #573613 #4d430f | tiles; text on them is ink |
-| signal | #ffb000 (text #16222b) | same | the next income in the payments board; nothing else |
+| signal | #ffb000 (text #16222b) | same | the largest income among the rows of the payments board (the salary, not a few euros of interest); nothing else |
 | red | #b3261e | #ff8a7e | over budget, errors, destructive |
 | pos | #2c6e1b | #8fd077 | incoming money, gains |
 
@@ -59,7 +59,7 @@ notice. No gradients, no shadows on cards, no borders around cards, no nested ca
   the settings of the sidebar's bottom. Respect `env(safe-area-inset-bottom)`.
 - `main` landmark, skip link, `aria-current`, a title per page ("Buchungen · Ebbflow").
 - Page header component: title, optional month switch next to it, actions on the right.
-- The login page has no navigation: logo, form, nothing else.
+- The login page has no navigation: logo, form and the language switch.
 
 ## Dashboard
 
@@ -71,7 +71,7 @@ The month applies to the blocks marked M.
 | `month_end` | forecast balance at month end, today's balance, expected change | M, L |
 | `net_worth` | total balance, number of accounts | S, M |
 | `spent` (M) | expenses, "of … income" | S, M |
-| `upcoming` | the board: date, name, account, amount, balance after that day; first income in signal | M, L, XL |
+| `upcoming` | the board: date, name, account, amount, balance after that day; largest income in signal | M, L, XL |
 | `categories` (M) | spending per category, links to the transactions | M, L |
 | `balance_history` | the existing balance curve, 3/12 months, the "estimated" note | L, XL |
 | `months` (M) | income and expenses per month, selects the month | L, XL |
