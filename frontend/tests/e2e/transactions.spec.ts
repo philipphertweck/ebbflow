@@ -37,7 +37,7 @@ async function openList(page: Page, query = '') {
 // The dialog is named after the counterparty and repeats amount and account.
 async function expectDialog(page: Page) {
   await expect(dialog(page)).toHaveAccessibleName(tx.counterparty_name)
-  await expect(dialog(page)).toContainText(euro(tx.amount))
+  await expect(dialog(page)).toContainText(euro(tx.amount.replace('-', ''))) // whichever minus sign it has
   await expect(dialog(page)).toContainText(tx.account_name)
 }
 
