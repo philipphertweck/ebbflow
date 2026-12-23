@@ -24,6 +24,8 @@ defineProps<{
   to?: RouteLocationRaw
   // the hero
   large?: boolean
+  // data-testid of the value
+  valueId?: string
 }>()
 </script>
 
@@ -32,7 +34,7 @@ defineProps<{
     :is="to ? NuxtLink : 'section'"
     :to="to"
     class="flex min-w-0 flex-col rounded-md"
-    :class="[TONES[tone], large ? 'p-4 sm:p-[26px]' : 'min-h-[122px] p-4 sm:min-h-[150px] sm:p-[22px]']"
+    :class="[TONES[tone], large ? 'p-4 sm:p-[26px]' : 'min-h-[122px] p-4 sm:min-h-[150px] sm:p-[22px] lg:max-xl:p-4']"
   >
     <!-- Half a phone is too narrow for the title and the icon. -->
     <div class="flex items-start justify-between gap-2">
@@ -41,7 +43,8 @@ defineProps<{
     </div>
     <p
       class="break-words font-bold"
-      :class="large ? 'text-[42px] leading-[1.1] tracking-[-0.03em] sm:text-[52px]' : 'mt-auto text-[21px] tracking-tight sm:text-[27px]'"
+      :data-testid="valueId"
+      :class="large ? 'text-[42px] leading-[1.1] tracking-[-0.03em] sm:text-[52px]' : 'mt-auto text-[21px] tracking-tight sm:text-[27px] lg:max-xl:text-[21px]'"
     >
       {{ value }}
     </p>

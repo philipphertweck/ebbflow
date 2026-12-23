@@ -89,6 +89,9 @@ test('the forecast matches the API and the overview links to it', async ({ page 
   await expect(page.getByTestId('everyday')).toContainText(euro(forecast.everyday_per_day))
   await expect(page.getByTestId('balance-chart')).toBeVisible()
   await expect(page.getByTestId('upcoming-row')).toHaveCount(forecast.upcoming.length)
+  // Only the last payment of a day carries the balance after it.
+  const days = new Set(forecast.upcoming.map(u => u.date)).size
+  await expect(page.getByTestId('upcoming-row').locator('td:last-child', { hasText: '€' })).toHaveCount(days)
 
   const rent = (await own(page)).find(i => i.name === 'Demo Hausverwaltung')!
   if (Date.parse(rent.next_date) - Date.now() <= 29 * 86_400_000) {
@@ -117,6 +120,7 @@ test('the overview survives a failing forecast', async ({ page }) => {
   await page.getByRole('link', { name: 'Overview', exact: true }).click()
   await expect(page.getByTestId('balance-total')).toBeVisible()
   await expect(page.getByTestId('month-end-forecast')).toHaveCount(0)
+  await expect(page.getByTestId('block-month_end')).toContainText('Could not be loaded.')
 })
 
 test.describe('small screens', () => {
@@ -125,7 +129,8 @@ test.describe('small screens', () => {
     await open(page, '/')
     // By test id: while the sheet is open the button behind it is hidden from assistive technology.
     const menu = page.getByTestId('nav-more')
-    const forecast = page.getByRole('link', { name: 'Forecast', exact: true })
+    // In the sheet only: the board on the overview links to the forecast too.
+    const forecast = page.getByRole('dialog').getByRole('link', { name: 'Forecast', exact: true })
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(forecast).toHaveCount(0)
     await menu.click()

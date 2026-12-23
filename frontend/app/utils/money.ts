@@ -29,6 +29,9 @@ export function toCents(amount: string): bigint {
   return BigInt(units + cents.padEnd(2, '0'))
 }
 
+export const negate = (amount: string) =>
+  amount.startsWith('-') ? amount.slice(1) : toCents(amount) === 0n ? amount : `-${amount}`
+
 export function sumMoney(amounts: string[]): string {
   const total = amounts.reduce((sum, a) => sum + toCents(a), 0n)
   const digits = String(total < 0n ? -total : total).padStart(3, '0')

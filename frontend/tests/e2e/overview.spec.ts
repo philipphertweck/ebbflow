@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { DEFAULT_BLOCKS, type DashboardBlock } from '../../app/utils/dashboard'
 import { accountsOf, answerTan, connectDemo, connectionId, dialog, startSync } from './demo'
 
 const run = Date.now()
@@ -16,13 +17,17 @@ const get = async (page: Page, url: string) => (await page.request.get(url)).jso
 
 // Totals are global (other demo connections may exist), so expectations come from the API.
 async function expectTiles(page: Page, month: Month) {
-  for (const key of ['income', 'expenses', 'net'] as const) {
-    await expect(page.getByTestId(`tile-${key}`)).toHaveText(euro(month[key]))
-  }
+  await expect(page.getByTestId('tile-expenses')).toHaveText(euro(month.expenses))
+  await expect(page.getByTestId('tile-spent')).toContainText(`of ${euro(month.income)} income, ${euro(month.net)} left over`)
 }
+
+// The month bars are not part of the default layout.
+const layout = async (page: Page, blocks: DashboardBlock[]) =>
+  expect((await page.request.put('/api/dashboard', { data: { blocks } })).status()).toBe(200)
 
 test.afterAll(async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL })
+  await layout(page, DEFAULT_BLOCKS)
   const id = await connectionId(page, label)
   if (id) await page.request.delete(`/api/connections/${id}`, { data: {} })
   await page.close()
@@ -39,6 +44,7 @@ test('shows balance and month, and switching the month changes the numbers', asy
   const { points }: { points: { balance: string }[] } = await get(page, '/api/overview/balances?days=365')
   const [previous, current] = months.slice(-2) as [Month, Month]
 
+  await layout(page, [...DEFAULT_BLOCKS, { type: 'months', width: 'l' }])
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await expect(page.getByTestId('balance-total')).toHaveText(euro(points.at(-1)!.balance))

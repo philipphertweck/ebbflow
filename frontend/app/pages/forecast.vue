@@ -32,7 +32,7 @@ const tiles = computed(() => forecast.value
       }))
     ]
   : [])
-const accountNames = computed(() => new Map(accounts.value.map(a => [a.id, a.name])))
+const rows = computed(() => forecast.value ? boardRows(forecast.value, accounts.value) : [])
 const covered = computed(() => coveredAccounts(accounts.value, currency.value)
   .map(a => a.balance === null ? `${a.name} (${t('account.noBalance')})` : a.name)
   .join(', '))
@@ -46,48 +46,47 @@ const covered = computed(() => coveredAccounts(accounts.value, currency.value)
       {{ t('overview.noAccounts') }}
       <NuxtLink to="/connections" class="text-primary underline">{{ t('overview.toConnections') }}</NuxtLink>
     </p>
-    <p v-else-if="!known" class="text-muted">{{ t('overview.noBalance') }}</p>
-    <div v-else-if="forecast" class="space-y-4">
+    <p v-else-if="!known" class="text-muted">
+      {{ t('overview.noBalance') }}
+      <NuxtLink to="/connections" class="text-primary underline">{{ t('overview.toConnections') }}</NuxtLink>
+    </p>
+    <div v-else-if="forecast" class="space-y-2.5 sm:space-y-4">
       <p v-if="forecast.other_currencies.length" class="text-sm text-muted">
         {{ t('overview.otherCurrencies', { currency, others: forecast.other_currencies.join(', ') }) }}
       </p>
-      <UAlert v-if="negative" color="warning" variant="subtle" :title="negative" data-testid="negative-warning" />
-      <UAlert v-if="!forecast.enough_history" color="neutral" variant="subtle" :title="t('forecast.incomplete')" />
+      <UAlert v-if="negative" color="warning" :title="negative" data-testid="negative-warning" />
+      <UAlert v-if="!forecast.enough_history" color="neutral" :title="t('forecast.incomplete')" />
 
-      <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div v-for="(tile, i) in tiles" :key="tile.key" class="rounded-lg border border-default p-4" :class="{ 'col-span-2 lg:col-span-1': i === 0 }">
-          <dt class="text-sm text-muted">{{ tile.label }}</dt>
-          <dd class="text-xl font-semibold tabular-nums" :data-testid="i ? 'month-end' : 'start-balance'">{{ money(tile.value) }}</dd>
-        </div>
-      </dl>
+      <!-- Five in a row only from 1280px: below, a tile is too narrow for its amount. -->
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+        <Tile
+          v-for="(tile, i) in tiles"
+          :key="tile.key"
+          :title="tile.label"
+          :value="money(tile.value)"
+          :value-id="i ? 'month-end' : 'start-balance'"
+          :tone="i ? 'sky' : 'blue'"
+          :class="{ 'col-span-2 xl:col-span-1': i === 0 }"
+        />
+      </div>
 
-      <section class="rounded-lg border border-default p-4">
-        <h2 class="mb-4 font-semibold">{{ t('forecast.chart') }}</h2>
+      <Block :title="t('forecast.chart')">
         <BalanceChart :points="forecast.points" :currency="currency" :label="t('forecast.chart')" />
-      </section>
+      </Block>
 
-      <section class="rounded-lg border border-default p-4">
-        <h2 class="mb-2 font-semibold">{{ t('forecast.upcoming') }}</h2>
-        <p v-if="!forecast.upcoming.length" class="text-sm text-muted">{{ t('forecast.noUpcoming') }}</p>
-        <ul v-else class="divide-y divide-default">
-          <li v-for="(u, i) in forecast.upcoming" :key="i" class="flex items-baseline gap-3 py-2 text-sm" data-testid="upcoming-row">
-            <span class="whitespace-nowrap text-muted tabular-nums">{{ formatBalanceDate(u.date, locale) }}</span>
-            <span class="min-w-0 flex-1 break-words">
-              {{ u.name }}
-              <span class="block text-muted">{{ accountNames.get(u.account_id) }}</span>
-            </span>
-            <span class="whitespace-nowrap font-semibold tabular-nums">{{ money(u.amount) }}</span>
-          </li>
-        </ul>
-      </section>
+      <Block flush :title="t('forecast.upcoming')">
+        <p v-if="!rows.length" class="px-4 pb-4 text-muted sm:px-[22px]">{{ t('forecast.noUpcoming') }}</p>
+        <PaymentsBoard v-else :rows="rows" :currency="currency" />
+      </Block>
 
-      <section class="space-y-2 rounded-lg border border-default p-4 text-sm">
-        <h2 class="text-base font-semibold">{{ t('forecast.how') }}</h2>
-        <p>{{ t('forecast.howStart', { accounts: covered }) }}</p>
-        <p>{{ t('forecast.howRecurring') }}</p>
-        <p data-testid="everyday">{{ t('forecast.howEveryday', { amount: money(forecast.everyday_per_day) }) }}</p>
-        <NuxtLink to="/contracts" class="text-primary underline">{{ t('forecast.contracts') }}</NuxtLink>
-      </section>
+      <Block :title="t('forecast.how')">
+        <div class="max-w-[70ch] space-y-2">
+          <p>{{ t('forecast.howStart', { accounts: covered }) }}</p>
+          <p>{{ t('forecast.howRecurring') }}</p>
+          <p data-testid="everyday">{{ t('forecast.howEveryday', { amount: money(forecast.everyday_per_day) }) }}</p>
+          <NuxtLink to="/contracts" class="inline-flex min-h-11 items-center font-bold text-link hover:underline">{{ t('forecast.contracts') }}</NuxtLink>
+        </div>
+      </Block>
     </div>
   </div>
 </template>
