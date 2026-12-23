@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 const props = defineProps<{
-  items: { key: string, name: string, total: string, to: RouteLocationRaw }[]
+  items: { key: string, name: string, color: string, total: string, to: RouteLocationRaw }[]
   currency: string
   side: 'income' | 'expense'
 }>()
@@ -22,20 +22,17 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <ul>
+  <!-- In a narrow block the share gives way to the name. -->
+  <ul class="@container">
     <li v-for="row in rows" :key="row.key">
-      <NuxtLink :to="row.to" class="block rounded-md px-2 py-1.5 hover:bg-elevated" :data-testid="`total-${side}-${row.key}`">
-        <span class="flex items-baseline gap-3 text-sm">
-          <span class="min-w-0 flex-1 break-words">{{ row.name }}</span>
+      <NuxtLink :to="row.to" class="-mx-2 flex min-h-11 flex-col justify-center rounded-md px-2 py-1.5 hover:bg-line" :data-testid="`total-${side}-${row.key}`">
+        <span class="flex items-baseline gap-3">
+          <span class="min-w-0 flex-1 hyphens-auto break-words">{{ row.name }}</span>
           <span class="whitespace-nowrap font-semibold tabular-nums">{{ formatMoney(row.total, currency, locale) }}</span>
-          <span class="w-10 text-right text-muted tabular-nums">{{ row.share }}</span>
+          <span class="w-10 text-right text-sm text-muted tabular-nums @max-[15rem]:hidden">{{ row.share }}</span>
         </span>
-        <span class="mt-1 block h-2" aria-hidden="true">
-          <span
-            class="block h-full rounded-r"
-            :class="side === 'income' ? 'bg-(--chart-income)' : 'bg-(--chart-expenses)'"
-            :style="{ width: `${row.width}%` }"
-          />
+        <span class="mt-1 block h-2.5 bg-line" aria-hidden="true">
+          <span class="block h-full" :style="{ width: `${row.width}%`, background: row.color }" />
         </span>
       </NuxtLink>
     </li>

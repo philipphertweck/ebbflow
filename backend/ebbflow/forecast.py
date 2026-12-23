@@ -87,13 +87,15 @@ def project(
     return points, sorted(upcoming, key=lambda u: (u.date, u.name, u.account_id, u.amount))
 
 
+def covered_ids(session: Session, account_ids: list[int]) -> list[int]:
+    """Those of the given accounts that daily life runs on."""
+    query = select(Account.id).where(Account.id.in_(account_ids), Account.kind.in_(COVERED_KINDS))
+    return list(session.scalars(query))
+
+
 def forecast(session: Session, account_ids: list[int], today: date) -> Forecast:
     """Of those of the given accounts that are of a covered kind."""
-    covered = list(
-        session.scalars(
-            select(Account.id).where(Account.id.in_(account_ids), Account.kind.in_(COVERED_KINDS))
-        )
-    )
+    covered = covered_ids(session, account_ids)
     today_points, known_since = balance_history(session, covered, today, 1)
     bookings = recurring.load_bookings(session, covered, today)
     series = [

@@ -25,6 +25,7 @@ const marked = computed(() => signalRow(props.rows))
           v-for="(row, i) in rows"
           :key="i"
           class="h-[50px] border-t border-line"
+          data-testid="upcoming-row"
           :class="{ 'bg-signal text-on-signal': i === marked }"
         >
           <td class="pl-4 whitespace-nowrap sm:pl-[22px]">{{ formatDayMonth(row.date, locale) }}</td>

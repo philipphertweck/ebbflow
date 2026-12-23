@@ -126,7 +126,7 @@ for (const [title, answer] of [
     await page.route('**/api/budgets*', route => route.fulfill(answer))
     await open(page, '/connections')
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
-    await expect(page.getByTestId('tile-expenses')).toBeVisible()
+    await expect(page.getByTestId('balance-total')).toBeVisible()
     await expect(page.getByTestId('budget-block')).toHaveCount(0)
     await expect(page.getByRole('alert')).toHaveCount(0)
   })

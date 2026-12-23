@@ -1,190 +1,202 @@
 <script setup lang="ts">
+import type { BlockType, DashboardBlock, DashboardOut } from '~/utils/dashboard'
+import BalanceAhead from '~/components/dashboard/BalanceAhead.vue'
+import BalanceHistory from '~/components/dashboard/BalanceHistory.vue'
+import Budgets from '~/components/dashboard/Budgets.vue'
+import CapitalIncome from '~/components/dashboard/CapitalIncome.vue'
+import Categories from '~/components/dashboard/Categories.vue'
+import Depot from '~/components/dashboard/Depot.vue'
+import Frame from '~/components/dashboard/Frame.vue'
+import Goals from '~/components/dashboard/Goals.vue'
+import MonthEnd from '~/components/dashboard/MonthEnd.vue'
+import Months from '~/components/dashboard/Months.vue'
+import NetWorth from '~/components/dashboard/NetWorth.vue'
+import PerDay from '~/components/dashboard/PerDay.vue'
+import Recent from '~/components/dashboard/Recent.vue'
+import Recurring from '~/components/dashboard/Recurring.vue'
+import Spent from '~/components/dashboard/Spent.vue'
+import Uncategorized from '~/components/dashboard/Uncategorized.vue'
+import Upcoming from '~/components/dashboard/Upcoming.vue'
+
+const BLOCKS: Record<BlockType, Component> = {
+  month_end: MonthEnd,
+  net_worth: NetWorth,
+  spent: Spent,
+  upcoming: Upcoming,
+  categories: Categories,
+  balance_history: BalanceHistory,
+  months: Months,
+  budgets: Budgets,
+  goals: Goals,
+  subscriptions: Recurring,
+  insurances: Recurring,
+  contracts: Recurring,
+  depot: Depot,
+  capital_income: CapitalIncome,
+  recent: Recent,
+  uncategorized: Uncategorized,
+  per_day: PerDay,
+  balance_ahead: BalanceAhead
+}
+
 const { t, locale } = useI18n()
 useHead({ title: () => t('overview.title') })
-const route = useRoute()
 
 const { health } = await useHealth()
-const { data: accounts, error: accountsError } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
-const { data: categories } = await useFetch<CategoryOut[]>('/api/categories', { default: () => [] })
-const { data: balances, error: balancesError } = await useFetch<BalancesOut>('/api/overview/balances', {
-  query: { days: 365 }
-})
-const { data: months, error: monthsError } = await useFetch<OverviewMonthsOut>('/api/overview/months', {
-  query: { months: 12 }
-})
+const { data: accounts, error: accountsError } = await useDashAccounts()
+const { data: layout, error: layoutError } = await useFetch<DashboardOut>('/api/dashboard')
+const { data: months } = await useDashMonths()
 
 const list = computed(() => months.value?.months ?? [])
 const { index, month, select } = useMonth(list)
+const currency = computed(() => months.value?.currency ?? 'EUR')
 
-const { data: totals, error: totalsError } = await useFetch<OverviewCategoriesOut>('/api/overview/categories', {
-  query: computed(() => (month.value ? { month: month.value.month } : {}))
-})
-
-// An extra: the overview works without it.
-const { data: forecast } = await useFetch<ForecastOut>('/api/forecast')
-const monthEnd = computed(() => forecast.value && hasCoveredBalance(accounts.value, forecast.value.currency)
-  ? { balance: forecast.value.month_ends[0]!.balance, currency: forecast.value.currency }
-  : null)
-
-// An extra as well: a failure only hides the block.
-const { data: budgets } = await useFetch<BudgetsOut>('/api/budgets', {
-  query: computed(() => (month.value ? { month: month.value.month } : {}))
-})
-
-const failed = computed(() =>
-  accountsError.value || balancesError.value || monthsError.value || totalsError.value)
 const problem = computed(() => {
   if (health.value?.status !== 'ok') return healthLabel(t, health.value ?? null)
-  return failed.value ? { tone: 'error' as const, text: t('overview.failed') } : null
+  // Without the stored layout nothing is shown: saving the default over it would lose it.
+  return accountsError.value || layoutError.value ? { tone: 'error' as const, text: t('overview.failed') } : null
 })
+const ready = computed(() => !problem.value && accounts.value.length > 0 && !!layout.value)
 
-const PERIODS = [{ days: 92, label: 'overview.months3' }, { days: 365, label: 'overview.months12' }]
-const days = ref(365)
-const points = computed(() => balances.value?.points.slice(-days.value) ?? [])
-const estimatedUntil = computed(() => {
-  const complete = balances.value?.complete_from
-  return complete && points.value[0] && complete > points.value[0].date ? complete : null
-})
+// null: not editing
+const draft = ref<DashboardBlock[] | null>(null)
+const blocks = computed(() => draft.value ?? layout.value?.blocks ?? [])
+const saving = ref(false)
+const saveError = ref('')
+const adding = ref(false)
+const announcement = ref('')
+const grid = useTemplateRef('grid')
+const name = (type: BlockType) => t(`dashboard.block.${type}`)
 
-const currency = computed(() => months.value?.currency ?? 'EUR')
-const money = (amount: string) => formatMoney(amount, currency.value, locale.value)
-const tiles = computed(() => month.value
-  ? [
-      { key: 'income', value: month.value.income, mark: 'bg-(--chart-income)' },
-      { key: 'expenses', value: month.value.expenses, mark: 'bg-(--chart-expenses)' },
-      { key: 'net', value: month.value.net, mark: null }
-    ]
-  : [])
-
-const names = computed(() => new Map(categories.value.map(c => [c.id, categoryName(t, c)])))
-function sideItems(side: 'income' | 'expense') {
-  if (!month.value) return []
-  const range = monthRange(month.value.month)
-  return (totals.value?.items ?? []).filter(i => i.side === side).map((i) => {
-    const key = String(i.category_id ?? 'none')
-    return {
-      key,
-      name: (i.category_id !== null && names.value.get(i.category_id)) || t('transactions.uncategorized'),
-      total: i.total,
-      to: { path: '/transactions', query: { category: key, ...range } }
-    }
-  })
+function edit() {
+  draft.value = [...layout.value!.blocks]
+  saveError.value = ''
+  announcement.value = ''
 }
-const closest = computed(() => closestBudgets(budgets.value?.items ?? []).map(item => ({
-  ...item,
-  name: names.value.get(item.category_id) ?? '',
-  to: { path: '/transactions', query: { category: String(item.category_id), ...monthRange(budgets.value!.month) } }
-})))
-const expenses = computed(() => sideItems('expense'))
-const income = computed(() => sideItems('income'))
+function cancel() {
+  draft.value = null
+  saveError.value = ''
+}
+async function save() {
+  if (saving.value) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    layout.value = await $fetch<DashboardOut>('/api/dashboard', { method: 'PUT', body: { blocks: draft.value } })
+    draft.value = null
+  } catch (e) {
+    saveError.value = errorDetail(e, t('dashboard.saveFailed'))
+  } finally {
+    saving.value = false
+  }
+}
+
+function place(from: number, to: number) {
+  const next = moveBlock(blocks.value, from, to)
+  if (next === blocks.value) return false
+  draft.value = next
+  announcement.value = t('dashboard.moved', { name: name(next[to]!.type), position: to + 1, total: next.length })
+  return true
+}
+async function move(from: number, step: -1 | 1, button: HTMLElement) {
+  if (!place(from, from + step)) return
+  // Reordering the elements takes the focus away.
+  await nextTick()
+  button.focus()
+}
+async function remove(type: BlockType, at: number) {
+  draft.value = removeBlock(blocks.value, type)
+  announcement.value = t('dashboard.removed', { name: name(type) })
+  await nextTick()
+  const buttons = grid.value?.querySelectorAll<HTMLElement>('[data-remove]')
+  const next = buttons?.[Math.min(at, buttons.length - 1)]
+  if (next) next.focus()
+  else document.querySelector<HTMLElement>('[data-testid="add-block"]')?.focus()
+}
+function add(type: BlockType) {
+  draft.value = addBlock(blocks.value, type)
+  adding.value = false
+  announcement.value = t('dashboard.added', { name: name(type) })
+}
+
+const dragged = ref(-1)
+function drop(to: number) {
+  if (dragged.value !== -1) place(dragged.value, to)
+  dragged.value = -1
+}
 </script>
 
 <template>
   <div>
-    <PageHeader :title="t('overview.title')" />
+    <PageHeader :title="t('overview.title')">
+      <template v-if="month && !problem" #title>
+        <MonthSwitch heading :months="list" :index="index" @select="select" />
+      </template>
+      <template v-if="ready" #actions>
+        <template v-if="draft">
+          <UButton color="neutral" variant="outline" icon="i-lucide-plus" data-testid="add-block" @click="adding = true">
+            {{ t('dashboard.add') }}
+          </UButton>
+          <UButton color="neutral" variant="outline" @click="draft = [...DEFAULT_BLOCKS]">{{ t('dashboard.reset') }}</UButton>
+          <UButton color="neutral" variant="outline" :disabled="saving" @click="cancel">{{ t('dashboard.cancel') }}</UButton>
+          <UButton :loading="saving" @click="save">{{ t('dashboard.done') }}</UButton>
+        </template>
+        <template v-else>
+          <UButton color="neutral" variant="outline" @click="edit">{{ t('dashboard.customize') }}</UButton>
+          <UButton to="/connections">{{ t('dashboard.sync') }}</UButton>
+        </template>
+      </template>
+    </PageHeader>
+
     <UAlert v-if="problem" :color="problem.tone" :title="problem.text" />
     <p v-else-if="!accounts.length" class="text-muted">
       {{ t('overview.noAccounts') }}
       <NuxtLink to="/connections" class="text-primary underline">{{ t('overview.toConnections') }}</NuxtLink>
     </p>
-    <div v-else class="space-y-4">
+    <div v-else-if="layout" class="space-y-4">
+      <UAlert v-if="saveError" role="alert" color="error" :title="saveError" />
       <p v-if="months?.other_currencies.length" class="text-sm text-muted">
         {{ t('overview.otherCurrencies', { currency, others: months.other_currencies.join(', ') }) }}
       </p>
-
-      <section class="rounded-lg border border-default p-4">
-        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="text-sm text-muted">{{ t('overview.balance') }}</h2>
-            <p class="text-3xl font-semibold" data-testid="balance-total">
-              {{ balances?.complete_from && points.length ? money(points.at(-1)!.balance) : '–' }}
-            </p>
-            <NuxtLink v-if="monthEnd" to="/forecast" class="mt-1 block text-sm hover:underline" data-testid="month-end-forecast">
-              {{ t('overview.monthEnd') }}
-              <span class="font-semibold tabular-nums">{{ formatMoney(monthEnd.balance, monthEnd.currency, locale) }}</span>
-              <span class="block text-muted">{{ t('overview.monthEndScope') }}</span>
-            </NuxtLink>
-          </div>
-          <div v-if="balances?.complete_from" class="flex gap-1">
-            <UButton
-              v-for="p in PERIODS"
-              :key="p.days"
-              size="sm"
-              color="neutral"
-              :variant="days === p.days ? 'solid' : 'outline'"
-              :aria-pressed="days === p.days"
-              @click="days = p.days"
-            >
-              {{ t(p.label) }}
-            </UButton>
-          </div>
-        </div>
-        <template v-if="balances?.complete_from">
-          <BalanceChart :points="points" :currency="currency" :label="t('overview.balanceChart')" />
-          <p v-if="estimatedUntil" class="mt-2 text-xs text-muted">
-            {{ t('overview.estimated', { date: formatBalanceDate(estimatedUntil, locale) }) }}
-          </p>
-        </template>
-        <p v-else class="text-muted">{{ t('overview.noBalance') }}</p>
-      </section>
-
-      <template v-if="month">
-        <MonthSwitch class="pt-4" :months="list" :index="index" @select="select" />
-
-        <dl class="grid gap-3 sm:grid-cols-3">
-          <div v-for="tile in tiles" :key="tile.key" class="rounded-lg border border-default p-4">
-            <dt class="flex items-center gap-1.5 text-sm text-muted">
-              <span v-if="tile.mark" class="size-2.5 rounded-sm" :class="tile.mark" />{{ t(`overview.${tile.key}`) }}
-            </dt>
-            <dd class="text-2xl font-semibold" :data-testid="`tile-${tile.key}`">{{ money(tile.value) }}</dd>
-          </div>
-        </dl>
-
-        <section v-if="budgets?.items.length" class="space-y-3 rounded-lg border border-default p-4" data-testid="budget-block">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="font-semibold">{{ t('budgets.title') }}</h2>
-            <NuxtLink
-              :to="{ path: '/budgets', query: route.query.month ? { month: month.month } : {} }"
-              class="text-sm text-primary underline"
-            >
-              {{ t('budgets.all') }}
-            </NuxtLink>
-          </div>
-          <BudgetRow
-            :name="t('budgets.total')"
-            :amount="budgets.amount"
-            :spent="budgets.spent"
-            :remaining="budgets.remaining"
-            :currency="budgets.currency"
-          />
-          <ul class="space-y-3 border-t border-default pt-3">
-            <li v-for="row in closest" :key="row.category_id">
-              <BudgetRow
-                :name="row.name"
-                :amount="row.amount"
-                :spent="row.spent"
-                :remaining="row.remaining"
-                :currency="budgets.currency"
-                :to="row.to"
-              />
-            </li>
-          </ul>
-        </section>
-
-        <section class="rounded-lg border border-default p-4">
-          <MonthBars :months="list" :currency="currency" :selected="month.month" @select="select" />
-        </section>
-
-        <section class="rounded-lg border border-default p-4">
-          <h2 class="mb-2 font-semibold">{{ t('overview.expensesByCategory') }}</h2>
-          <CategoryBars v-if="expenses.length" :items="expenses" :currency="currency" side="expense" />
-          <p v-else class="text-sm text-muted">{{ t('overview.noExpenses') }}</p>
-          <template v-if="income.length">
-            <h3 class="mt-6 mb-2 text-sm font-semibold text-muted">{{ t('overview.incomeByCategory') }}</h3>
-            <CategoryBars :items="income" :currency="currency" side="income" />
-          </template>
-        </section>
-      </template>
+      <p v-if="!blocks.length" class="text-muted">{{ t('dashboard.empty') }}</p>
+      <div ref="grid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-12 sm:gap-4" :lang="locale">
+        <Frame
+          v-for="(block, i) in blocks"
+          :key="block.type"
+          :block="block"
+          :editing="!!draft"
+          :first="i === 0"
+          :last="i === blocks.length - 1"
+          @move="(step, button) => move(i, step, button)"
+          @resize="width => draft = resizeBlock(blocks, block.type, width)"
+          @remove="remove(block.type, i)"
+          @drag="dragged = i"
+          @drop="drop(i)"
+        >
+          <component :is="BLOCKS[block.type]" :type="block.type" :width="block.width" :month="month?.month" :currency="currency" />
+        </Frame>
+      </div>
     </div>
+
+    <p class="sr-only" aria-live="polite" data-testid="announcement">{{ announcement }}</p>
+
+    <UModal v-model:open="adding" :title="t('dashboard.add')" :description="t('dashboard.addHint')">
+      <template #body>
+        <p v-if="!unusedBlocks(blocks).length" class="text-muted">{{ t('dashboard.allShown') }}</p>
+        <ul v-else class="space-y-1.5">
+          <li v-for="type in unusedBlocks(blocks)" :key="type">
+            <button
+              type="button"
+              class="min-h-11 w-full cursor-pointer rounded-md bg-panel px-3 py-2 text-left hover:bg-line"
+              :data-testid="`add-${type}`"
+              @click="add(type)"
+            >
+              <span class="block font-semibold">{{ name(type) }}</span>
+              <span class="block text-sm text-muted">{{ t(`dashboard.about.${type}`) }}</span>
+            </button>
+          </li>
+        </ul>
+      </template>
+    </UModal>
   </div>
 </template>

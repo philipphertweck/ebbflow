@@ -958,7 +958,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "month_end" | "net_worth" | "spent" | "upcoming" | "categories" | "balance_history" | "months" | "budgets" | "goals" | "subscriptions" | "insurances" | "contracts" | "depot" | "capital_income" | "recent" | "uncategorized";
+            type: "month_end" | "net_worth" | "spent" | "upcoming" | "categories" | "balance_history" | "months" | "budgets" | "goals" | "subscriptions" | "insurances" | "contracts" | "depot" | "capital_income" | "recent" | "uncategorized" | "per_day" | "balance_ahead";
             /**
              * Width
              * @enum {string}
@@ -2442,6 +2442,7 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
+                covered?: boolean;
                 account_id?: number | null;
             };
             header?: never;

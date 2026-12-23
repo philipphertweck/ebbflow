@@ -19,16 +19,17 @@ def test_default(client: TestClient) -> None:
     assert body["is_default"] is True
     assert [(b["type"], b["width"]) for b in body["blocks"]] == [
         ("month_end", "l"),
+        ("per_day", "s"),
         ("net_worth", "s"),
-        ("spent", "s"),
         ("upcoming", "xl"),
         ("categories", "m"),
         ("subscriptions", "s"),
         ("insurances", "s"),
         ("depot", "s"),
         ("goals", "s"),
-        ("budgets", "l"),
-        ("balance_history", "l"),
+        ("budgets", "m"),
+        ("balance_ahead", "xl"),
+        ("balance_history", "full"),
     ]
 
 
@@ -44,6 +45,12 @@ def test_save_and_read_back_in_order(client: TestClient) -> None:
         assert client.get("/api/dashboard").json() == saved
 
 
+def test_new_blocks(client: TestClient) -> None:
+    blocks = [block("per_day", "m"), block("balance_ahead", "full"), block("spent", "s")]
+    assert client.put("/api/dashboard", json={"blocks": blocks}).status_code == 200
+    assert client.get("/api/dashboard").json()["blocks"] == blocks
+
+
 def test_empty_list_is_not_the_default(client: TestClient) -> None:
     assert client.put("/api/dashboard", json={"blocks": []}).status_code == 200
     assert client.get("/api/dashboard").json() == {"blocks": [], "is_default": False}
@@ -56,6 +63,8 @@ def test_empty_list_is_not_the_default(client: TestClient) -> None:
         {"blocks": [block("month_end", "s")]},
         {"blocks": [block("month_end", "full")]},  # no XL, so no full width either
         {"blocks": [block("spent", "huge")]},
+        {"blocks": [block("per_day", "l")]},
+        {"blocks": [block("balance_ahead", "m")]},
         {"blocks": [block("spent", "s"), block("spent", "m")]},
         {},
     ],

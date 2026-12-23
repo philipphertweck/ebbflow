@@ -475,6 +475,8 @@ BlockType = Literal[
     "capital_income",
     "recent",
     "uncategorized",
+    "per_day",
+    "balance_ahead",
 ]
 BlockWidth = Literal["s", "m", "l", "xl", "full"]
 
@@ -495,6 +497,8 @@ BLOCK_WIDTHS: dict[BlockType, tuple[BlockWidth, ...]] = {
     "capital_income": ("s", "m"),
     "recent": ("m", "l"),
     "uncategorized": ("s", "m"),
+    "per_day": ("s", "m"),
+    "balance_ahead": ("l", "xl", "full"),
 }
 
 
@@ -511,16 +515,17 @@ class DashboardBlock(BaseModel):
 
 DEFAULT_DASHBOARD = [
     DashboardBlock(type="month_end", width="l"),
+    DashboardBlock(type="per_day", width="s"),
     DashboardBlock(type="net_worth", width="s"),
-    DashboardBlock(type="spent", width="s"),
     DashboardBlock(type="upcoming", width="xl"),
     DashboardBlock(type="categories", width="m"),
     DashboardBlock(type="subscriptions", width="s"),
     DashboardBlock(type="insurances", width="s"),
     DashboardBlock(type="depot", width="s"),
     DashboardBlock(type="goals", width="s"),
-    DashboardBlock(type="budgets", width="l"),
-    DashboardBlock(type="balance_history", width="l"),
+    DashboardBlock(type="budgets", width="m"),
+    DashboardBlock(type="balance_ahead", width="xl"),
+    DashboardBlock(type="balance_history", width="full"),
 ]
 
 

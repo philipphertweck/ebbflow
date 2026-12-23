@@ -1,4 +1,4 @@
-import { intlLocale } from '~/utils/i18n'
+import { intlLocale } from './i18n' // relative: the browser tests load this file through dashboard.ts
 
 // Display only: the decimal string is converted to a Number for formatting, never for arithmetic.
 export function formatMoney(amount: string, currency: string, locale: string): string {
@@ -29,10 +29,16 @@ export function toCents(amount: string): bigint {
   return BigInt(units + cents.padEnd(2, '0'))
 }
 
+export const negate = (amount: string) =>
+  amount.startsWith('-') ? amount.slice(1) : toCents(amount) === 0n ? amount : `-${amount}`
+
+export function fromCents(cents: bigint): string {
+  const digits = String(cents < 0n ? -cents : cents).padStart(3, '0')
+  return `${cents < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`
+}
+
 export function sumMoney(amounts: string[]): string {
-  const total = amounts.reduce((sum, a) => sum + toCents(a), 0n)
-  const digits = String(total < 0n ? -total : total).padStart(3, '0')
-  return `${total < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`
+  return fromCents(amounts.reduce((sum, a) => sum + toCents(a), 0n))
 }
 
 // The strings go to Intl as they are: it formats decimal strings exactly, a Number would round them.

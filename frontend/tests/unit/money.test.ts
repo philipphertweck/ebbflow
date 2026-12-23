@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBalanceDate, formatDateTime, formatGain, formatMoney, formatPercent, formatPrice, formatQuantity } from '~/utils/money'
+import { formatBalanceDate, formatDateTime, formatGain, formatMoney, formatPercent, formatPrice, formatQuantity, negate } from '~/utils/money'
 
 // Intl uses a no-break space before the currency sign in German
 const nb = (s: string) => s.replace(/\u00a0/g, ' ')
@@ -45,5 +45,13 @@ describe('depot numbers', () => {
   it('shows date and time in German time', () => {
     expect(formatDateTime('2026-12-22T23:30:00Z', 'de')).toContain('23.12.2026')
     expect(formatDateTime('2026-12-22T23:30:00Z', 'de')).toContain('00:30')
+  })
+})
+
+describe('negate', () => {
+  it('turns the sign without a float', () => {
+    expect(negate('-12.99')).toBe('12.99')
+    expect(negate('999999999999.99')).toBe('-999999999999.99')
+    expect(negate('0.00')).toBe('0.00')
   })
 })
