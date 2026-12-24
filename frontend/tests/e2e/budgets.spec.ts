@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { accountsOf, answerTan, connectDemo, connectionId, dialog, startSync } from './demo'
+import { accountsOf, answerTan, connectDemo, connectionId, dialog, settled, startSync } from './demo'
 
 // Budgets and goals are global to the database: everything created here is removed again in afterAll.
 const run = Date.now()
@@ -231,6 +231,7 @@ test.describe('small screens', () => {
     await open(page, `/budgets?month=${month}`)
     for (const add of ['Add budget', 'Add goal']) {
       await page.getByRole('button', { name: add }).click()
+      await settled(dialog(page))
       const form = (await dialog(page).locator('form').boundingBox())!
       const button = (await dialog(page).getByRole('button', { name: 'Save' }).boundingBox())!
       expect(button.width, add).toBeCloseTo(form.width, 0)

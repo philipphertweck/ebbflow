@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accountsOf, connectionId, dialog, openDelete } from './demo'
+import { accountsOf, connectionId, dialog, openDelete, settled } from './demo'
 
 // Writes CSV accounts into the running stack's database; labels are unique per run and every
 // assertion is scoped to this run's accounts. All data is invented (IBANs with check digits 00).
@@ -97,6 +97,7 @@ test('a broken row blocks the import and names the line', async ({ page }) => {
   await expect(submit(page)).toBeDisabled()
   // On the phone the last step's button takes the full width, as in the other dialogs.
   await page.setViewportSize({ width: 375, height: 740 })
+  await settled(dialog(page))
   const form = (await dialog(page).locator('form:visible').boundingBox())!
   expect((await submit(page).boundingBox())!.width).toBeCloseTo(form.width, 0)
 })
