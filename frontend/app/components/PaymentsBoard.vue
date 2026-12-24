@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BoardRow } from '~/utils/board'
+import { toCents } from '~/utils/money'
 
 // Meant for <Block flush>. Narrow (phones, small blocks): date, name and amount only.
 const props = defineProps<{ rows: BoardRow[], currency: string }>()
@@ -33,7 +34,11 @@ const marked = computed(() => signalRow(props.rows))
             {{ row.name }}<span v-if="i === marked" class="sr-only">, {{ t('board.nextIncome') }}</span>
           </td>
           <td class="hidden truncate pr-2 @xl:table-cell" :title="row.account" :class="{ 'text-muted': i !== marked }">{{ row.account }}</td>
-          <td class="text-right font-bold whitespace-nowrap @max-xl:pr-4 sm:@max-xl:pr-[22px]">
+          <!-- On the amber row green would lack contrast. -->
+          <td
+            class="text-right font-bold whitespace-nowrap @max-xl:pr-4 sm:@max-xl:pr-[22px]"
+            :class="{ 'text-pos': i !== marked && toCents(row.amount) > 0n }"
+          >
             {{ formatGain(row.amount, currency, locale) }}
           </td>
           <td class="hidden pr-[22px] text-right whitespace-nowrap @xl:table-cell">

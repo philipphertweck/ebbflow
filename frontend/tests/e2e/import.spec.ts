@@ -95,6 +95,10 @@ test('a broken row blocks the import and names the line', async ({ page }) => {
   // line 7: four lines of account information, the header and one good row before it
   await expect(dialog(page).getByText('Line 7, column “Betrag (EUR)”: Unreadable amount')).toBeVisible()
   await expect(submit(page)).toBeDisabled()
+  // On the phone the last step's button takes the full width, as in the other dialogs.
+  await page.setViewportSize({ width: 375, height: 740 })
+  const form = (await dialog(page).locator('form:visible').boundingBox())!
+  expect((await submit(page).boundingBox())!.width).toBeCloseTo(form.width, 0)
 })
 
 test('ambiguous amounts ask for the decimal mark', async ({ page }) => {

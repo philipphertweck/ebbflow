@@ -352,7 +352,7 @@ async function submit() {
         </div>
 
         <UAlert v-if="error" color="error" :title="error" />
-        <div class="flex gap-2">
+        <div class="flex gap-2 max-sm:flex-col">
           <UButton type="submit" :disabled="!ready" :loading="submitting">{{ t('import.submit') }}</UButton>
           <UButton color="neutral" variant="outline" :disabled="submitting" @click="back">{{ t('import.back') }}</UButton>
         </div>
@@ -364,7 +364,7 @@ async function submit() {
           <li>{{ t('import.duplicates', result.duplicates) }}</li>
           <li>{{ t(statement ? 'import.skippedPending' : 'import.skippedRows', result.skipped) }}</li>
         </ul>
-        <UButton @click="emit('close')">{{ t('import.done') }}</UButton>
+        <UButton class="max-sm:w-full" @click="emit('close')">{{ t('import.done') }}</UButton>
       </div>
     </template>
   </UModal>

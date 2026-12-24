@@ -186,7 +186,7 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
               <span class="min-w-0 break-words text-muted md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">{{ tx.account_name }}</span>
             </div>
             <p
-              class="col-start-2 row-start-1 text-right font-semibold whitespace-nowrap md:col-start-4 md:row-span-2 md:self-center"
+              class="col-start-2 row-start-1 text-right font-bold whitespace-nowrap md:col-start-4 md:row-span-2 md:self-center"
               :class="{ 'text-pos': incoming(tx) }"
             >
               {{ formatGain(tx.amount, tx.currency, locale) }}

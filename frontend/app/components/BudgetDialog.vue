@@ -48,7 +48,7 @@ async function submit() {
           <UInput v-model="amount" required inputmode="decimal" autocomplete="off" class="w-full" />
         </UFormField>
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="busy" :disabled="!category || !parsed">{{ t('budgets.save') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="busy" :disabled="!category || !parsed">{{ t('budgets.save') }}</UButton>
       </form>
     </template>
   </UModal>

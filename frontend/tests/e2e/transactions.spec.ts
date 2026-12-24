@@ -134,6 +134,12 @@ test('search finds the note; a tag filters the list and survives a reload', asyn
   const inputChip = dialog(page).locator('[data-slot="item"]')
   expect(await inputChip.evaluate(look)).toEqual(listLook)
   await expect(inputChip.getByRole('button')).toBeVisible()
+  // Focus shows as one ring around the field, none around the text input inside it.
+  const tags = dialog(page).getByRole('textbox', { name: 'Tags' })
+  await tags.focus()
+  await expect(tags).toHaveCSS('outline-style', 'none')
+  await expect(tags.locator('..')).toHaveCSS('outline-style', 'solid')
+  await expect(tags.locator('..')).toHaveCSS('outline-width', '2px')
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toBeHidden()
   await chip.click()

@@ -148,6 +148,15 @@
   outline-offset: 2px;
 }
 
+/* A tags field: the ring goes around the field, not around the text input inside it. */
+[data-slot="root"]:has(> input[data-slot="input"]:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+[data-slot="root"] > input[data-slot="input"]:focus-visible {
+  outline: none;
+}
+
 @layer base {
   html {
     font-variant-numeric: tabular-nums;

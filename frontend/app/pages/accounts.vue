@@ -65,7 +65,7 @@ const totalNote = computed(() => {
             </NuxtLink>
           </div>
           <div class="text-right">
-            <p class="font-semibold whitespace-nowrap">{{ a.balance === null ? '–' : formatMoney(a.balance, a.currency, locale) }}</p>
+            <p class="font-bold whitespace-nowrap">{{ a.balance === null ? '–' : formatMoney(a.balance, a.currency, locale) }}</p>
             <p v-if="a.balance !== null && a.balance_date" class="text-sm text-muted">
               {{ t('accounts.asOf', { date: formatBalanceDate(a.balance_date, locale) }) }}
             </p>

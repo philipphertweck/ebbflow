@@ -226,6 +226,18 @@ test.describe('small screens', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(375)
     }
   })
+
+  test('the dialogs\' submit buttons take the full width', async ({ page }) => {
+    await open(page, `/budgets?month=${month}`)
+    for (const add of ['Add budget', 'Add goal']) {
+      await page.getByRole('button', { name: add }).click()
+      const form = (await dialog(page).locator('form').boundingBox())!
+      const button = (await dialog(page).getByRole('button', { name: 'Save' }).boundingBox())!
+      expect(button.width, add).toBeCloseTo(form.width, 0)
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+    }
+  })
 })
 
 test('a budget can be removed', async ({ page }) => {
