@@ -120,6 +120,20 @@ test('a balance below zero warns and shows the zero line', async ({ page }) => {
   await expect(page.getByTestId('zero-line')).toBeAttached()
 })
 
+test('incoming money on the board is green, except on the amber row', async ({ page }) => {
+  const real = await get<Record<string, unknown>>(page, '/api/forecast')
+  const upcoming = ['2000.00', '5.00', '-30.00'].map((amount, i) =>
+    ({ date: `2026-12-${28 + i}`, name: `Payment ${i}`, account_id: 0, amount }))
+  await page.route('**/api/forecast', route => route.fulfill({ json: { ...real, upcoming } }))
+  await open(page, '/contracts')
+  await page.getByRole('link', { name: 'Forecast', exact: true }).click()
+  const amounts = page.getByTestId('upcoming-row').locator('td:nth-child(4)')
+  await expect(amounts).toHaveCount(3)
+  await expect(amounts.nth(0)).not.toHaveClass(/text-pos/)
+  await expect(amounts.nth(1)).toHaveClass(/text-pos/)
+  await expect(amounts.nth(2)).not.toHaveClass(/text-pos/)
+})
+
 test('the overview survives a failing forecast', async ({ page }) => {
   await page.route('**/api/forecast', route => route.fulfill({ status: 500, json: {} }))
   await open(page, '/categories')

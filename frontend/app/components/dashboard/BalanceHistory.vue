@@ -25,6 +25,7 @@ const estimatedUntil = computed(() => {
           size="sm"
           color="neutral"
           :variant="days === p.days ? 'solid' : 'ghost'"
+          :class="{ 'hover:bg-line': days !== p.days }"
           :aria-pressed="days === p.days"
           @click="days = p.days"
         >
