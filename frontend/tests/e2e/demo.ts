@@ -1,9 +1,13 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 // Shared steps for specs that work with their own demo connection in the running stack.
 export type Account = { id: number, bank_name: string, name: string, kind: string, kind_set_by_user: boolean, connection_id: number }
 
 export const dialog = (page: Page) => page.getByRole('dialog')
+
+// A dialog that is still opening is scaled, so sizes read from it are off. Await this before measuring.
+export const settled = (el: Locator) =>
+  el.evaluate(async (node) => { await Promise.all(node.getAnimations({ subtree: true }).map(a => a.finished)) })
 
 export async function connectDemo(page: Page, login: string, label: string) {
   await page.goto('/connections')
