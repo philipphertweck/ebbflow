@@ -17,6 +17,7 @@ from ebbflow.api import (
     categories,
     connections,
     connectors,
+    dashboard,
     forecast,
     goals,
     health,
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
         budgets,
         goals,
         capital_income,
+        dashboard,
     ):
         app.include_router(module.router, prefix="/api")
     return app

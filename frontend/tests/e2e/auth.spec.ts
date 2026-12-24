@@ -16,6 +16,8 @@ const atLogin = (page: Page, next: string) => expect.poll(() => {
 }).toEqual(['/login', next])
 
 async function submitLogin(page: Page, password = PASSWORD) {
+  // Enabled means hydrated: what is typed before that is wiped by hydration.
+  await expect(logInButton(page)).toBeEnabled()
   await passwordField(page).fill(password)
   await logInButton(page).click()
 }
@@ -33,7 +35,8 @@ test('a visitor is sent to the login and back, query included', async ({ page })
 
   await submitLogin(page)
   await expect(page).toHaveURL('/transactions?q=demo&from=2020-01-01')
-  await expect(page.getByLabel('From')).toHaveValue('2020-01-01')
+  await page.getByRole('button', { name: /^Filter( \(\d+\))?$/ }).click()
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue('2020-01-01')
   await expect(page.getByRole('searchbox')).toHaveValue('demo')
   await expect(profile(page)).toBeVisible()
   await page.waitForLoadState('networkidle')

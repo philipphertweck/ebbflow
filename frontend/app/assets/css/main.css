@@ -1,12 +1,198 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "@fontsource-variable/archivo";
 
-/* Chart series colours (marks only, never text). */
+/* The only place with colour values. tests/unit/contrast.test.ts reads these two blocks. */
 :root {
-  --chart-income: #257de0;
-  --chart-expenses: #f47230;
+  --bg: #ffffff;
+  --panel: #f1f4f5;
+  --line: #dde4e7;
+  --ink: #16222b;
+  --muted: #52616b;
+  --blue: #1467a3;
+  --link: #1467a3;
+  --on-blue: #ffffff;
+  --sky: #cfe6f6;
+  --green: #a9d48f;
+  --mint: #dcedcf;
+  --orange: #f9b56a;
+  --peach: #fde3c5;
+  --lemon: #fbf0b8;
+  --signal: #ffb000;
+  --on-signal: #16222b;
+  --red: #b3261e;
+  --pos: #2c6e1b;
+  --warn: #8a5300;
+  --scrim: rgb(15 23 28 / 0.5);
+
+  /* Category hues (marks only, never text). */
+  --cat-1: #1b74b5;
+  --cat-2: #43892a;
+  --cat-3: #d06400;
+  --cat-4: #2b84ba;
+  --cat-5: #9c7700;
+  --cat-6: #8557c4;
+  --cat-7: #c2416b;
+  --cat-8: #0e857b;
+  --cat-none: #74838c;
+  /* Share of the hue in the square behind a category icon. */
+  --cat-tint: 14%;
+
+  --chart-income: #1467a3;
+  --chart-expenses: #e0700c;
 }
 .dark {
-  --chart-income: #338ced;
-  --chart-expenses: #e76624;
+  --bg: #0f171c;
+  --panel: #19242b;
+  --line: #2b3942;
+  --ink: #e9eff2;
+  --muted: #a3b3bc;
+  --blue: #1b74b5;
+  --link: #7dbdf0;
+  --sky: #143c57;
+  --green: #2f5a22;
+  --mint: #24401b;
+  --orange: #7a4712;
+  --peach: #573613;
+  --lemon: #4d430f;
+  --red: #ff8a7e;
+  --pos: #8fd077;
+  --warn: #f9b56a;
+
+  --cat-1: #3d97d6;
+  --cat-2: #5fae40;
+  --cat-3: #e8801f;
+  --cat-4: #7cc4ee;
+  --cat-5: #d4a514;
+  --cat-6: #a985e0;
+  --cat-7: #e0719a;
+  --cat-8: #2fb3a6;
+  --cat-none: #8798a2;
+
+  --chart-income: #2b86c9;
+}
+
+@theme inline {
+  --color-page: var(--bg);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-blue: var(--blue);
+  --color-on-blue: var(--on-blue);
+  --color-link: var(--link);
+  --color-tile-sky: var(--sky);
+  --color-tile-green: var(--green);
+  --color-tile-mint: var(--mint);
+  --color-tile-orange: var(--orange);
+  --color-tile-peach: var(--peach);
+  --color-tile-lemon: var(--lemon);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+  --color-red: var(--red);
+  --color-pos: var(--pos);
+  --color-scrim: var(--scrim);
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
+  --color-cat-5: var(--cat-5);
+  --color-cat-6: var(--cat-6);
+  --color-cat-7: var(--cat-7);
+  --color-cat-8: var(--cat-8);
+  --color-cat-none: var(--cat-none);
+}
+
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Small text is 13px and never smaller, body text 15px. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --radius-xs: 2px;
+  /* sm is for small marks (legend squares): 6px would turn them into dots. */
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+}
+
+/* Unlayered, so that it wins over Nuxt UI's own layered values in both modes. */
+:root {
+  --ui-radius: 6px;
+  --ui-primary: var(--link);
+  --ui-secondary: var(--link);
+  --ui-info: var(--link);
+  --ui-success: var(--pos);
+  --ui-warning: var(--warn);
+  --ui-error: var(--red);
+  --ui-bg: var(--bg);
+  --ui-bg-muted: var(--panel);
+  --ui-bg-elevated: var(--panel);
+  --ui-bg-accented: var(--line);
+  --ui-bg-inverted: var(--ink);
+  --ui-text: var(--ink);
+  --ui-text-highlighted: var(--ink);
+  --ui-text-toned: var(--ink);
+  --ui-text-muted: var(--muted);
+  --ui-text-dimmed: var(--muted);
+  --ui-text-inverted: var(--bg);
+  --ui-border: var(--line);
+  --ui-border-muted: var(--line);
+  --ui-border-accented: var(--muted);
+  --ui-border-inverted: var(--ink);
+}
+
+/* Unlayered: Nuxt UI's own focus outline is a quarter opaque, below 3:1. */
+:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* A tags field: the ring goes around the field, not around the text input inside it. */
+[data-slot="root"]:has(> input[data-slot="input"]:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+[data-slot="root"] > input[data-slot="input"]:focus-visible {
+  outline: none;
+}
+
+@layer base {
+  html {
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--link);
+    accent-color: var(--blue);
+  }
+  body {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  ::selection {
+    background: var(--sky);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A text link gets a touch area of 44px and more below 1024px, without moving anything. */
+@utility touch-link {
+  @media (width < 64rem) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.75rem -0.25rem;
+    }
+  }
 }

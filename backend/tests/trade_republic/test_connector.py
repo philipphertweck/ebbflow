@@ -140,6 +140,10 @@ def test_full_sync(committed_db: sessionmaker[Session]) -> None:
     result = run(committed_db, fake)
     assert (result.status, result.error) == ("done", None)
     assert result.message is not None and "Pending payments not included yet: 1." in result.message
+    assert result.result is not None
+    assert [(n["code"], n["params"]) for n in result.result["notes"]] == [
+        ("pending_payments", {"n": 1})
+    ]
     with committed_db() as s:
         assert account(s, "cash").iban == OWN and account(s, "cash").kind == "current"
         assert balance(s, "cash") == Decimal("100.50")
@@ -181,6 +185,9 @@ def test_missing_price_keeps_the_old_balance(committed_db: sessionmaker[Session]
     fake.prices = {"XF0000000001": "99"}
     result = run(committed_db, fake, first.connection_id)
     assert result.message is not None and "prices missing: 1." in result.message
+    assert result.result is not None
+    assert result.result["notes"][0]["code"] == "depot_prices_missing"
+    assert result.result["notes"][0]["params"] == {"n": 1}
     with committed_db() as s:
         assert balance(s, "depot") == Decimal("29.00")
         assert [p.value for p in s.scalars(select(Position).order_by(Position.isin))] == [
@@ -211,6 +218,11 @@ def test_a_failing_depot_keeps_the_cash_account_and_old_positions(
     result = run(committed_db, fake, first.connection_id)
     assert result.status == "done" and result.message is not None and note in result.message
     assert "secret marker" not in result.message + caplog.text
+    assert result.result is not None
+    (stored,) = result.result["notes"]
+    expected = "depot_unexpected" if isinstance(failure, RuntimeError) else "depot_failed"
+    assert stored["code"] == expected
+    assert (note in stored["params"].get("detail", "")) == (expected == "depot_failed")
     with committed_db() as s:
         assert len(s.scalars(select(Position)).all()) == 2
         assert len(s.scalars(select(Transaction)).all()) == 2
@@ -253,7 +265,7 @@ def sync_items(fake: FakeSession, since: Callable[[str], date]) -> list[str]:
 
         def positions(self, *args: Any) -> None: ...
 
-        def note(self, text: str) -> None: ...
+        def note(self, code: str, text: str, **params: str | int) -> None: ...
 
     sink = Sink()
     connector(fake).sync({"phone": "0170123456", "pin": "1234"}, since, sink, FakeChallenge())

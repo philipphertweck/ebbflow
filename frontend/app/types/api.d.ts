@@ -315,6 +315,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard_api_dashboard_get"];
+        /** Put Dashboard */
+        put: operations["put_dashboard_api_dashboard_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forecast": {
         parameters: {
             query?: never;
@@ -934,6 +952,31 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DashboardBlock */
+        DashboardBlock: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "month_end" | "net_worth" | "spent" | "upcoming" | "categories" | "balance_history" | "months" | "budgets" | "goals" | "subscriptions" | "insurances" | "contracts" | "depot" | "capital_income" | "recent" | "uncategorized" | "per_day" | "balance_ahead";
+            /**
+             * Width
+             * @enum {string}
+             */
+            width: "s" | "m" | "l" | "xl" | "full";
+        };
+        /** DashboardIn */
+        DashboardIn: {
+            /** Blocks */
+            blocks: components["schemas"]["DashboardBlock"][];
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Blocks */
+            blocks: components["schemas"]["DashboardBlock"][];
+            /** Is Default */
+            is_default: boolean;
+        };
         /** DepotOut */
         DepotOut: {
             /** Account Id */
@@ -1323,6 +1366,34 @@ export interface components {
             /** Parts */
             parts: components["schemas"]["SplitPartIn"][];
         };
+        /** SyncNoteOut */
+        SyncNoteOut: {
+            /** Code */
+            code: string;
+            /** Params */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Text */
+            text: string;
+        };
+        /** SyncResultOut */
+        SyncResultOut: {
+            /** Accounts */
+            accounts: number;
+            /** Balance Only */
+            balance_only: number;
+            /** Corrected Transactions */
+            corrected_transactions: number;
+            /** New Transactions */
+            new_transactions: number;
+            /** Notes */
+            notes: components["schemas"]["SyncNoteOut"][];
+            /** Removed Splits */
+            removed_splits: number;
+            /** Without Balance */
+            without_balance: number;
+        };
         /** SyncRunOut */
         SyncRunOut: {
             /** Connection Id */
@@ -1335,6 +1406,7 @@ export interface components {
             id: number;
             /** Message */
             message: string | null;
+            result: components["schemas"]["SyncResultOut"] | null;
             /**
              * Started At
              * Format: date-time
@@ -2110,6 +2182,59 @@ export interface operations {
             };
         };
     };
+    get_dashboard_api_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    put_dashboard_api_dashboard_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_forecast_api_forecast_get: {
         parameters: {
             query?: never;
@@ -2346,6 +2471,7 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
+                covered?: boolean;
                 account_id?: number | null;
             };
             header?: never;

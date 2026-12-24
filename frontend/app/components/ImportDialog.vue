@@ -229,7 +229,7 @@ async function submit() {
           </div>
         </template>
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="loading">{{ t('import.next') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="loading">{{ t('import.next') }}</UButton>
       </form>
 
       <form v-if="step === 'columns' && preview" class="space-y-4" @submit.prevent="submit">
@@ -307,7 +307,7 @@ async function submit() {
           <div v-if="preview.rows.length" class="overflow-x-auto">
             <table class="w-full text-sm" data-testid="import-preview">
               <thead>
-                <tr class="border-b border-default text-left">
+                <tr class="border-b border-line text-left">
                   <th class="py-1 pr-3">{{ t('transactions.date') }}</th>
                   <th class="py-1 pr-3">{{ t('transactions.counterparty') }}</th>
                   <th class="hidden py-1 pr-3 sm:table-cell">{{ t('transactions.purpose') }}</th>
@@ -315,7 +315,7 @@ async function submit() {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, i) in preview.rows" :key="i" class="border-b border-default align-top">
+                <tr v-for="(row, i) in preview.rows" :key="i" class="border-b border-line align-top">
                   <td class="py-1 pr-3 whitespace-nowrap">{{ formatBalanceDate(row.booking_date, locale) }}</td>
                   <td class="py-1 pr-3 wrap-anywhere">
                     {{ row.counterparty_name }}
@@ -352,7 +352,7 @@ async function submit() {
         </div>
 
         <UAlert v-if="error" color="error" :title="error" />
-        <div class="flex gap-2">
+        <div class="flex gap-2 max-sm:flex-col">
           <UButton type="submit" :disabled="!ready" :loading="submitting">{{ t('import.submit') }}</UButton>
           <UButton color="neutral" variant="outline" :disabled="submitting" @click="back">{{ t('import.back') }}</UButton>
         </div>
@@ -364,7 +364,7 @@ async function submit() {
           <li>{{ t('import.duplicates', result.duplicates) }}</li>
           <li>{{ t(statement ? 'import.skippedPending' : 'import.skippedRows', result.skipped) }}</li>
         </ul>
-        <UButton @click="emit('close')">{{ t('import.done') }}</UButton>
+        <UButton class="max-sm:w-full" @click="emit('close')">{{ t('import.done') }}</UButton>
       </div>
     </template>
   </UModal>

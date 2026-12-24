@@ -1,8 +1,7 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('transactions.title') })
 const PAGE = 50
-const ALL = 'all'
-const ALL_TAGS = ' all' // tags are trimmed, so none can be this
 const route = useRoute()
 const router = useRouter()
 const { data: accounts } = await useFetch<AccountOut[]>('/api/accounts', { default: () => [] })
@@ -11,23 +10,6 @@ const { data: accounts } = await useFetch<AccountOut[]>('/api/accounts', { defau
 const filters = computed(() => parseFilters(route.query))
 const setFilter = (patch: Partial<TransactionFilters>) =>
   router.replace({ query: filterQuery({ ...filters.value, ...patch }) })
-const accountId = computed({
-  get: () => filters.value.account || ALL,
-  set: v => setFilter({ account: v === ALL ? '' : v })
-})
-const categoryId = computed({
-  get: () => filters.value.category || ALL,
-  set: v => setFilter({ category: v === ALL ? '' : v })
-})
-const tagFilter = computed({
-  get: () => filters.value.tag || ALL_TAGS,
-  set: v => setFilter({ tag: v === ALL_TAGS ? '' : v })
-})
-const setDate = (key: 'from' | 'to', value: string) => {
-  // A date field reports half-typed years like 0002; those are not a filter yet.
-  if (value === '' || isDate(value)) setFilter({ [key]: value })
-}
-
 const search = ref(filters.value.q)
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(search, (value) => {
@@ -52,18 +34,11 @@ const { data: page, refresh } = await useFetch<TransactionPage>('/api/transactio
 
 const { data: tags, refresh: refreshTags } = await useFetch<string[]>('/api/tags', { default: () => [] })
 // A tag from the URL stays selectable even when no transaction carries it any more.
-const tagItems = computed(() => [
-  { label: t('transactions.allTags'), value: ALL_TAGS },
-  ...[...new Set([...tags.value, filters.value.tag].filter(Boolean))].map(tag => ({ label: tag, value: tag }))
-])
-const accountItems = computed(() => [
-  { label: t('transactions.allAccounts'), value: ALL },
-  ...accounts.value.map(a => ({ label: a.name, value: String(a.id) }))
-])
-const categoryFilterItems = computed(() => categoryItems(t, categories.value, locale.value, [
-  { label: t('transactions.allCategories'), value: ALL },
-  { label: t('transactions.uncategorized'), value: 'none' }
-]))
+const tagNames = computed(() => [...new Set([...tags.value, filters.value.tag].filter(Boolean))])
+const fields = computed(() => ({
+  filters: filters.value, accounts: accounts.value, categories: categories.value, tags: tagNames.value
+}))
+const byId = computed(() => new Map(categories.value.map(c => [c.id, c])))
 const names = computed(() => new Map(categories.value.map(c => [c.id, categoryName(t, c)])))
 const editing = ref<TransactionOut | null>(null)
 const categoryLabel = (tx: TransactionOut) =>
@@ -74,6 +49,32 @@ const buttonLabel = (tx: TransactionOut) => t('transactions.categoryFor', {
   name: tx.counterparty_name ?? tx.purpose ?? formatMoney(tx.amount, tx.currency, locale.value),
   category: tx.splits.length ? `${t('transactions.split')} (${splitNames(tx)})` : categoryLabel(tx)
 })
+
+// Shared with the server, so that "today" reads the same before and after hydration.
+const today = useState('today', () => new Date().toLocaleDateString('sv-SE'))
+const days = computed(() => groupByDay(page.value.items))
+const rowName = (tx: TransactionOut) => tx.counterparty_name ?? tx.purpose ?? '–'
+const incoming = (tx: TransactionOut) => !tx.amount.startsWith('-') && toCents(tx.amount) > 0n
+
+const showMore = ref(false)
+const active = computed(() => activeFilters(filters.value))
+const hidden = computed(() => active.value.filter(key => key !== 'account' && key !== 'category'))
+const filterLabel = (n: number) => n ? t('transactions.filterActive', { n }) : t('transactions.filter')
+function chipLabel(key: (typeof active.value)[number]) {
+  const value = filters.value[key]
+  switch (key) {
+    case 'account':
+      return `${t('transactions.account')}: ${accounts.value.find(a => String(a.id) === value)?.name ?? value}`
+    case 'category':
+      return `${t('transactions.category')}: ${value === 'none'
+        ? t('transactions.uncategorized')
+        : names.value.get(Number(value)) ?? value}`
+    case 'tag':
+      return `${t('categoryDialog.tags')}: ${value}`
+    default:
+      return `${t(`transactions.${key}`)} ${formatBalanceDate(value, locale.value)}`
+  }
+}
 
 async function saved() {
   editing.value = null
@@ -87,96 +88,117 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-4 text-3xl font-bold">{{ t('transactions.title') }}</h1>
-    <div class="mb-6 flex flex-wrap items-end gap-2">
-      <USelect v-model="accountId" :items="accountItems" :aria-label="t('transactions.accountFilter')" class="w-full sm:w-56" />
-      <USelect v-model="categoryId" :items="categoryFilterItems" :aria-label="t('transactions.categoryFilter')" class="w-full sm:w-56" />
-      <USelect
-        v-if="tags.length || filters.tag"
-        v-model="tagFilter"
-        :items="tagItems"
-        :aria-label="t('transactions.tagFilter')"
-        class="w-full sm:w-44"
-      />
+  <div>
+    <PageHeader :title="t('transactions.title')" />
+    <div class="mb-4 flex flex-wrap items-center gap-2.5">
       <UInput
         v-model="search"
         type="search"
         maxlength="100"
         :aria-label="t('transactions.search')"
         :placeholder="t('transactions.search')"
-        class="w-full sm:w-56"
+        class="min-w-0 flex-1 basis-40"
       />
-      <label class="flex flex-1 items-center gap-2 text-sm text-muted sm:flex-none">
-        {{ t('transactions.from') }}
-        <UInput type="date" :model-value="filters.from" class="flex-1" @update:model-value="setDate('from', String($event))" />
-      </label>
-      <label class="flex flex-1 items-center gap-2 text-sm text-muted sm:flex-none">
-        {{ t('transactions.to') }}
-        <UInput type="date" :model-value="filters.to" class="flex-1" @update:model-value="setDate('to', String($event))" />
-      </label>
-      <UButton v-if="filtered" color="neutral" variant="ghost" @click="resetFilters">{{ t('transactions.reset') }}</UButton>
+      <TransactionFilterFields v-bind="fields" main class="hidden sm:flex" @change="setFilter" />
+      <UButton
+        color="neutral"
+        variant="outline"
+        class="hidden sm:inline-flex"
+        :aria-expanded="showMore"
+        aria-controls="more-filters"
+        @click="showMore = !showMore"
+      >
+        {{ filterLabel(hidden.length) }}
+      </UButton>
+      <USlideover side="bottom" :title="t('transactions.filter')" :description="t('transactions.title')" :ui="{ description: 'sr-only' }">
+        <UButton color="neutral" variant="outline" class="sm:hidden">
+          {{ filterLabel(active.length) }}
+        </UButton>
+        <template #body>
+          <TransactionFilterFields v-bind="fields" main more class="grid" @change="setFilter" />
+        </template>
+      </USlideover>
+      <div v-show="showMore" id="more-filters" class="hidden w-full sm:block">
+        <TransactionFilterFields v-if="showMore" v-bind="fields" more class="flex" @change="setFilter" />
+      </div>
     </div>
+    <ul v-if="filtered" :aria-label="t('transactions.activeFilters')" class="mb-4 flex flex-wrap items-center gap-2">
+      <li v-for="key in active" :key="key" class="min-w-0">
+        <UButton
+          color="neutral"
+          variant="outline"
+          trailing-icon="i-lucide-x"
+          class="max-w-full text-left text-sm break-words"
+          :aria-label="t('transactions.removeFilter', { filter: chipLabel(key) })"
+          @click="setFilter({ [key]: '' })"
+        >
+          {{ chipLabel(key) }}
+        </UButton>
+      </li>
+      <li>
+        <UButton color="neutral" variant="link" class="text-link" @click="resetFilters">{{ t('transactions.reset') }}</UButton>
+      </li>
+    </ul>
+
     <p v-if="!accounts.length" class="text-muted">{{ t('transactions.noAccounts') }}</p>
     <p v-else-if="!page.items.length" class="text-muted">{{ t('transactions.empty') }}</p>
-    <div v-else class="overflow-x-auto">
-      <table class="w-full min-w-3xl text-left text-sm">
-        <thead class="text-muted">
-          <tr>
-            <th class="py-2">{{ t('transactions.date') }}</th>
-            <th>{{ t('transactions.account') }}</th>
-            <th>{{ t('transactions.counterparty') }}</th>
-            <th>{{ t('transactions.purpose') }}</th>
-            <th>{{ t('transactions.category') }}</th>
-            <th class="text-right">{{ t('transactions.amount') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="tx in page.items" :key="tx.id" class="border-t border-default">
-            <td class="py-2">{{ formatBalanceDate(tx.booking_date, locale) }}</td>
-            <td>{{ tx.account_name }}</td>
-            <td>{{ tx.counterparty_name ?? '' }}</td>
-            <td>
-              {{ tx.purpose ?? '' }}
-              <p v-if="tx.note" class="max-w-xs whitespace-pre-line break-words text-muted" data-testid="note">{{ tx.note }}</p>
-              <div v-if="tx.tags.length" class="flex max-w-xs flex-wrap gap-1">
-                <UButton
+    <template v-else>
+      <section v-for="day in days" :key="day.date" class="mt-6">
+        <h2 class="border-b border-line pb-2 text-[16px] font-semibold">{{ dayHeading(t, day.date, today, locale) }}</h2>
+        <ul>
+          <!-- The category button's ::after covers the row, so the whole row opens the dialog. -->
+          <li
+            v-for="tx in day.items"
+            :key="tx.id"
+            data-testid="tx-row"
+            class="relative grid grid-cols-[minmax(0,1fr)_auto] content-center gap-x-4 gap-y-0.5 border-b border-line py-2.5 hover:bg-panel md:grid-cols-[minmax(0,1fr)_minmax(0,9rem)_minmax(0,13rem)_8rem] has-[[data-row]:focus-visible]:bg-panel"
+          >
+            <p class="col-start-1 row-start-1 min-w-0 font-semibold break-words">{{ rowName(tx) }}</p>
+            <div class="col-span-2 row-start-2 min-w-0 md:col-span-1">
+              <p v-if="tx.counterparty_name && tx.purpose" class="break-words text-muted">{{ tx.purpose }}</p>
+              <p v-if="tx.note" class="whitespace-pre-line break-words text-muted" data-testid="note">{{ tx.note }}</p>
+              <!-- 26px chips; the pseudo-element makes the touch area 44px, the gaps keep two areas apart. -->
+              <div v-if="tx.tags.length" class="my-[9px] flex flex-wrap gap-x-2 gap-y-[18px]">
+                <button
                   v-for="tag in tx.tags"
                   :key="tag"
-                  size="xs"
-                  color="neutral"
-                  variant="soft"
+                  type="button"
+                  class="relative z-10 min-h-[26px] max-w-full min-w-11 cursor-pointer rounded-md border border-line bg-page px-2 text-left text-sm break-all text-ink before:absolute before:inset-x-0 before:-inset-y-[10px] hover:bg-line"
                   :aria-label="t('transactions.filterByTag', { tag })"
                   @click="setFilter({ tag })"
                 >
                   {{ tag }}
-                </UButton>
+                </button>
               </div>
-            </td>
-            <td>
-              <UButton
-                color="neutral"
-                variant="ghost"
-                :class="{ 'text-muted': !tx.splits.length && tx.category_id === null }"
+            </div>
+            <div class="col-span-2 row-start-3 flex min-w-0 flex-wrap items-center gap-x-4 text-sm md:contents md:text-[15px]">
+              <button
+                type="button"
+                data-row
+                class="min-w-0 cursor-pointer rounded-md text-left after:absolute after:inset-0 md:col-start-3 md:row-span-2 md:row-start-1 md:self-center md:justify-self-start"
                 :data-testid="`category-${tx.id}`"
                 :aria-label="buttonLabel(tx)"
                 :title="tx.splits.length ? splitNames(tx) : undefined"
                 @click="editing = tx"
               >
-                {{ tx.splits.length ? t('transactions.split') : categoryLabel(tx) }}
-              </UButton>
-            </td>
-            <td class="whitespace-nowrap text-right" :class="{ 'text-red-600': tx.amount.startsWith('-') }">
-              {{ formatMoney(tx.amount, tx.currency, locale) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+                <CategoryMark :category="byId.get(tx.category_id!) ?? null" :split="!!tx.splits.length" />
+              </button>
+              <span class="min-w-0 break-words text-muted md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">{{ tx.account_name }}</span>
+            </div>
+            <p
+              class="col-start-2 row-start-1 text-right font-bold whitespace-nowrap md:col-start-4 md:row-span-2 md:self-center"
+              :class="{ 'text-pos': incoming(tx) }"
+            >
+              {{ formatGain(tx.amount, tx.currency, locale) }}
+            </p>
+          </li>
+        </ul>
+      </section>
+    </template>
     <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
       <span class="text-sm text-muted">{{ page.total ? t('transactions.range', { from, to, total: page.total }) : t('transactions.none') }}</span>
-      <UButton variant="outline" :disabled="offset === 0" @click="offset -= PAGE">{{ t('transactions.previous') }}</UButton>
-      <UButton variant="outline" :disabled="offset + PAGE >= page.total" @click="offset += PAGE">{{ t('transactions.next') }}</UButton>
+      <UButton color="neutral" variant="outline" :disabled="offset === 0" @click="offset -= PAGE">{{ t('transactions.previous') }}</UButton>
+      <UButton color="neutral" variant="outline" :disabled="offset + PAGE >= page.total" @click="offset += PAGE">{{ t('transactions.next') }}</UButton>
     </div>
     <CategoryDialog
       v-if="editing"
@@ -186,5 +208,5 @@ watch(() => JSON.stringify(filters.value), () => (offset.value = 0))
       @close="editing = null"
       @saved="saved"
     />
-  </UContainer>
+  </div>
 </template>

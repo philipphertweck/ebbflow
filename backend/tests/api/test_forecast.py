@@ -249,7 +249,7 @@ class Sink:
 
     def positions(self, external_id: str, rows: list[PositionRow]) -> None: ...
 
-    def note(self, text: str) -> None:
+    def note(self, code: str, text: str, **params: str | int) -> None:
         pass
 
 
@@ -294,3 +294,18 @@ def test_demo_rows_end_to_end(api: TestClient, data: Data, login: str, history: 
         "Demo Streaming",
         "Demo Stadtwerke",
     ]
+
+
+def test_covered_balances_end_where_the_forecast_starts(api: TestClient, data: Data) -> None:
+    giro = data.account("giro", balance="1000.00")
+    data.account("visa", "credit_card", balance="-200.00")
+    data.account("savings", "instant_savings", balance="5000.00")
+    data.account("usd", currency="USD", balance="7.00")
+    data.tx(giro, "2026-12-20", "-50.00", "Shop")
+
+    past = get(api, "overview/balances?days=30&covered=true")
+    assert len(past["points"]) == 30
+    assert past["points"][-1] == {"date": "2026-12-21", "balance": "800.00"}
+    assert past["points"][-3]["balance"] == "850.00"
+    assert get(api, "forecast")["start_balance"] == "800.00"
+    assert get(api, "overview/balances?days=30")["points"][-1]["balance"] == "5800.00"

@@ -1,7 +1,7 @@
 {
   "nav": {
     "overview": "Übersicht",
-    "budgets": "Budgets",
+    "budgets": "Budgets & Ziele",
     "forecast": "Prognose",
     "contracts": "Verträge",
     "depot": "Depot",
@@ -10,7 +10,13 @@
     "accounts": "Konten",
     "connections": "Verbindungen",
     "status": "Status",
-    "menu": "Menü"
+    "budgetsShort": "Budgets",
+    "main": "Hauptnavigation",
+    "skip": "Zum Inhalt springen",
+    "more": "Mehr",
+    "money": "Geld",
+    "plan": "Planen",
+    "setup": "Einrichten"
   },
   "lang": {
     "switch": "Sprache: {code}",
@@ -57,7 +63,22 @@
     "start": "Synchronisierung starten",
     "send": "Senden",
     "noQuestion": "Es wartet keine Rückfrage",
-    "answerFailed": "Die Antwort konnte nicht gesendet werden"
+    "answerFailed": "Die Antwort konnte nicht gesendet werden",
+    "result": {
+      "accounts": "{n} Konten | {n} Konto | {n} Konten",
+      "newTransactions": "{n} neue Buchungen | {n} neue Buchung | {n} neue Buchungen",
+      "corrected": "{n} korrigierte Buchungen | {n} korrigierte Buchung | {n} korrigierte Buchungen",
+      "removedSplits": "{n} Aufteilungen entfernt (Betrag geändert) | {n} Aufteilung entfernt (Betrag geändert) | {n} Aufteilungen entfernt (Betrag geändert)",
+      "balanceOnly": "{n} Konten nur mit Kontostand | {n} Konto nur mit Kontostand | {n} Konten nur mit Kontostand",
+      "withoutBalance": "{n} Konten ohne Kontostand | {n} Konto ohne Kontostand | {n} Konten ohne Kontostand"
+    },
+    "note": {
+      "depot_failed": "Depot nicht aktualisiert: {detail}.",
+      "depot_unexpected": "Depot nicht aktualisiert: unerwarteter Fehler.",
+      "depot_prices_missing": "Depot-Kontostand nicht aktualisiert, fehlende Kurse: {n}.",
+      "pending_payments": "Noch nicht enthaltene offene Zahlungen: {n}.",
+      "no_sepa_data": "{name}: Die DKB liefert keine SEPA-Kontodaten, Kontostand und Buchungen wurden übersprungen."
+    }
   },
   "fields": {
     "login": "Login",
@@ -89,11 +110,13 @@
     "kind": "Kontoart",
     "kindSetByUser": "Von dir festgelegt",
     "save": "Speichern",
-    "saveFailed": "Das Konto konnte nicht gespeichert werden"
+    "saveFailed": "Das Konto konnte nicht gespeichert werden",
+    "sum": "Summe",
+    "withoutBalance": "1 Konto ohne Kontostand ist nicht in der Summe | {n} Konten ohne Kontostand sind nicht in der Summe"
   },
   "connections": {
     "title": "Verbindungen",
-    "connect": "Bank verbinden",
+    "connect": "Bank hinzufügen",
     "empty": "Noch keine Bank verbunden.",
     "login": "Login: {login}",
     "neverSynced": "Noch nie synchronisiert",
@@ -106,7 +129,9 @@
     "deleteFailed": "Die Verbindung konnte nicht gelöscht werden.",
     "importFile": "Datei importieren",
     "csv": "Wird aus Kontodateien gefüllt",
-    "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben."
+    "noBalance": "Ohne Kontostand fehlt das Konto in Übersicht (Saldo) und Prognose. Du kannst ihn beim Import angeben.",
+    "actions": "Aktionen: {label}",
+    "lastSync": "Letzte Synchronisierung: {date}"
   },
   "depot": {
     "title": "Depot",
@@ -125,11 +150,12 @@
     "noPrice": "Kein Kurs",
     "incomplete": "Unvollständig: Bei 1 Position fehlt der Kurs. | Unvollständig: Bei {n} Positionen fehlt der Kurs.",
     "history": "Wertverlauf",
-    "historyChart": "Wert von {name} im Zeitverlauf"
+    "historyChart": "Wert von {name} im Zeitverlauf",
+    "positions": "Positionen"
   },
   "connect": {
     "tradeRepublicNote": "Du bestätigst jede Anmeldung in der Trade-Republic-App. Deine PIN wird bei jeder Synchronisierung abgefragt und nicht gespeichert. Die Schnittstelle ist inoffiziell und kann jederzeit ausfallen.",
-    "title": "Bank verbinden",
+    "title": "Bank hinzufügen",
     "bank": "Bank",
     "label": "Bezeichnung",
     "submit": "Verbinden",
@@ -158,11 +184,17 @@
     "search": "Name, Zweck, Notiz suchen",
     "from": "Von",
     "to": "Bis",
-    "reset": "Filter zurücksetzen",
+    "reset": "Alle zurücksetzen",
     "split": "Aufgeteilt",
     "tagFilter": "Nach Schlagwort filtern",
     "allTags": "Alle Schlagwörter",
-    "filterByTag": "Nach Schlagwort {tag} filtern"
+    "filterByTag": "Nach Schlagwort {tag} filtern",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "filter": "Filter",
+    "filterActive": "Filter ({n})",
+    "removeFilter": "Filter entfernen: {filter}",
+    "activeFilters": "Aktive Filter"
   },
   "category": {
     "housing": "Wohnen",
@@ -243,7 +275,8 @@
     "addRule": "Regel hinzufügen",
     "deleteRule": "Regel löschen: {rule}",
     "failed": "Das hat nicht geklappt",
-    "choose": "Kategorie wählen"
+    "choose": "Kategorie wählen",
+    "actions": "Aktionen: {name}"
   },
   "overview": {
     "title": "Übersicht",
@@ -251,7 +284,6 @@
     "noAccounts": "Noch keine Konten – verbinde zuerst eine Bank.",
     "toConnections": "Zu den Verbindungen",
     "otherCurrencies": "Alle Beträge in {currency}; Konten in {others} sind nicht enthalten.",
-    "balance": "Gesamtsaldo",
     "balanceChart": "Verlauf des Gesamtsaldos",
     "months3": "3 Monate",
     "months12": "12 Monate",
@@ -261,14 +293,10 @@
     "nextMonth": "Nächster Monat",
     "income": "Einnahmen",
     "expenses": "Ausgaben",
-    "net": "Übrig",
     "monthsChart": "Einnahmen und Ausgaben je Monat",
     "monthBar": "{month}: Einnahmen {income}, Ausgaben {expenses}",
-    "expensesByCategory": "Ausgaben nach Kategorie",
     "incomeByCategory": "Einnahmen nach Kategorie",
-    "noExpenses": "Keine Ausgaben in diesem Monat.",
-    "monthEnd": "Voraussichtlich am Monatsende:",
-    "monthEndScope": "Girokonten und Kreditkarten · zur Prognose"
+    "noExpenses": "Keine Ausgaben in diesem Monat."
   },
   "interval": {
     "weekly": "wöchentlich",
@@ -292,16 +320,18 @@
     "howStart": "Los geht es mit dem heutigen Stand dieser Konten: {accounts}. Berücksichtigt werden nur Girokonten und Kreditkarten, Sparkonten nicht.",
     "howRecurring": "Jeden Tag kommen die regelmäßigen Zahlungen dazu, die dann fällig sind.",
     "howEveryday": "Für Ausgaben im Alltag werden {amount} pro Tag abgezogen. Das ist der mittlere Wert deiner übrigen Ausgaben aus bis zu drei 30-Tage-Abschnitten, damit ein einzelner großer Einkauf nicht durchschlägt.",
-    "contracts": "Zu den Verträgen"
+    "contracts": "Zu den Verträgen",
+    "lowest": "Tiefster erwarteter Stand: {amount} am {date}.",
+    "dashed": "Gestrichelt: geschätzt."
   },
   "contracts": {
     "title": "Verträge",
-    "subtitle": "Verträge und andere regelmäßige Zahlungen wie Gehalt oder Miete, automatisch aus deinen Buchungen erkannt.",
+    "subtitle": "Regelmäßige Zahlungen wie Miete oder Gehalt, aus deinen Buchungen erkannt.",
     "failed": "Die Verträge konnten nicht geladen werden",
     "saveFailed": "Das konnte nicht gespeichert werden",
     "empty": "Noch keine regelmäßigen Zahlungen erkannt. Dafür muss sich eine Zahlung mehrmals wiederholt haben.",
-    "totalIncome": "Regelmäßige Einnahmen pro Monat",
-    "totalExpenses": "Regelmäßige Ausgaben pro Monat",
+    "totalIncome": "Einnahmen pro Monat",
+    "totalExpenses": "Ausgaben pro Monat",
     "expenses": "Ausgaben",
     "income": "Einnahmen",
     "noExpenses": "Keine regelmäßigen Ausgaben.",
@@ -312,7 +342,10 @@
     "bookings": "1 Buchung | {n} Buchungen",
     "dismiss": "Kein Vertrag",
     "restore": "Wiederherstellen",
-    "dismissed": "Ausgeblendet ({n})"
+    "dismissed": "Ausgeblendet ({n})",
+    "actions": "Aktionen für {name}",
+    "nextColumn": "Termin",
+    "perMonthColumn": "Pro Monat"
   },
   "import": {
     "title": "Datei importieren",
@@ -438,7 +471,12 @@
     "spentOf": "{spent} von {amount} ausgegeben",
     "left": "Noch {amount} übrig",
     "over": "{amount} über dem Budget",
-    "all": "Alle Budgets"
+    "all": "Alle Budgets",
+    "actions": "Aktionen für {name}",
+    "sumBudget": "Budget",
+    "sumSpent": "Ausgegeben",
+    "sumLeft": "Übrig",
+    "sumOver": "Über dem Budget"
   },
   "goals": {
     "title": "Sparziele",
@@ -470,7 +508,8 @@
       "reached": "Ziel erreicht",
       "overdue": "Termin verstrichen",
       "unknown": "Gesparter Betrag unbekannt"
-    }
+    },
+    "actions": "Aktionen für {name}"
   },
   "capital": {
     "title": "Kapitalerträge",
@@ -488,5 +527,120 @@
     "unknownSales": "Bei 1 Verkauf fehlt die Steuerangabe. | Bei {n} Verkäufen fehlt die Steuerangabe.",
     "empty": "Für {year} gibt es keine Kapitalerträge.",
     "hint": "Maßgeblich ist die Jahressteuerbescheinigung deiner Bank."
+  },
+  "appearance": {
+    "title": "Darstellung",
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "board": {
+    "name": "Name",
+    "after": "Danach",
+    "nextIncome": "Größter Eingang"
+  },
+  "dashboard": {
+    "customize": "Anpassen",
+    "sync": "Synchronisieren",
+    "add": "Baustein hinzufügen",
+    "addHint": "Bausteine, die noch nicht auf der Übersicht sind.",
+    "allShown": "Alle Bausteine sind schon auf der Übersicht.",
+    "reset": "Standard wiederherstellen",
+    "cancel": "Abbrechen",
+    "done": "Fertig",
+    "saveFailed": "Die Übersicht konnte nicht gespeichert werden",
+    "empty": "Die Übersicht ist leer. Über „Anpassen“ fügst du Bausteine hinzu.",
+    "earlier": "{name} nach vorn",
+    "later": "{name} nach hinten",
+    "widthOf": "Breite von {name}",
+    "remove": "{name} entfernen",
+    "moved": "{name}: Position {position} von {total}",
+    "removed": "{name} entfernt",
+    "added": "{name} hinzugefügt",
+    "failed": "Konnte nicht geladen werden.",
+    "accounts": "1 Konto | {n} Konten",
+    "spentNote": "von {income} Einnahmen, {net} übrig",
+    "monthEndNote": "heute {today}, bis dahin voraussichtlich {change}.",
+    "monthEndScope": "Girokonten und Kreditkarten.",
+    "perMonth": "pro Monat",
+    "noDepot": "Noch keine Positionen.",
+    "capitalTitle": "Kapitalerträge {year}",
+    "withheld": "Einbehaltene Steuer: {tax}.",
+    "goalOf": "von {target} gespart",
+    "moreGoals": "1 weiteres Ziel | {n} weitere Ziele",
+    "andMoreGoals": "und 1 weiteres Ziel | und {n} weitere Ziele",
+    "retry": "Erneut versuchen",
+    "moreCategories": "Weitere Kategorien",
+    "moreAndIncome": "Mehr, auch Einnahmen",
+    "toTransactions": "Zu den Buchungen",
+    "addBudget": "Budget anlegen",
+    "toSort": "noch zuzuordnen",
+    "allSorted": "Alles zugeordnet",
+    "block": {
+      "month_end": "Voraussichtlich am Monatsende",
+      "net_worth": "Gesamtsaldo",
+      "spent": "Ausgegeben",
+      "upcoming": "Was als Nächstes kommt",
+      "categories": "Ausgaben nach Kategorie",
+      "balance_history": "Verlauf des Gesamtsaldos",
+      "months": "Einnahmen und Ausgaben",
+      "budgets": "Budgets",
+      "goals": "Sparziele",
+      "subscriptions": "Abos",
+      "insurances": "Versicherungen",
+      "contracts": "Verträge",
+      "depot": "Depot",
+      "capital_income": "Kapitalerträge",
+      "recent": "Letzte Buchungen",
+      "uncategorized": "Ohne Kategorie",
+      "per_day": "Frei pro Tag",
+      "balance_ahead": "Kontostand bis zum Gehalt"
+    },
+    "about": {
+      "month_end": "Kontostand zum Monatsende, mit heutigem Stand",
+      "net_worth": "Saldo aller Konten und wie viele es sind",
+      "spent": "Ausgaben des Monats im Verhältnis zu den Einnahmen",
+      "upcoming": "Die nächsten regelmäßigen Zahlungen und der Stand danach",
+      "categories": "Wofür das Geld im Monat ausgegeben wurde",
+      "balance_history": "Saldo der letzten 3 oder 12 Monate",
+      "months": "Zwölf Monate im Vergleich, mit Monatsauswahl",
+      "budgets": "Gesamtbudget und die knappsten",
+      "goals": "Wie weit deine Sparziele sind",
+      "subscriptions": "Regelmäßige Ausgaben für Freizeit und Unterhaltung",
+      "insurances": "Regelmäßige Ausgaben für Versicherungen",
+      "contracts": "Alle regelmäßigen Ausgaben zusammen",
+      "depot": "Wert und Gewinn oder Verlust",
+      "capital_income": "Dieses Jahr erhalten und einbehaltene Steuer",
+      "recent": "Die fünf neuesten Buchungen",
+      "uncategorized": "Wie viele Buchungen noch keine Kategorie haben",
+      "per_day": "Was bis zum nächsten Gehalt pro Tag ausgegeben werden kann",
+      "balance_ahead": "Die letzten 30 Tage und die Erwartung bis nach dem Gehalt"
+    },
+    "count": {
+      "subscriptions": "1 Abo | {n} Abos",
+      "insurances": "1 Versicherung | {n} Versicherungen",
+      "contracts": "1 Vertrag | {n} Verträge"
+    },
+    "none": {
+      "subscriptions": "Noch keine Abos erkannt.",
+      "insurances": "Noch keine Versicherungen erkannt.",
+      "contracts": "Noch keine Verträge erkannt."
+    },
+    "width": {
+      "s": "Schmal",
+      "m": "Mittel",
+      "l": "Halb",
+      "xl": "Breit",
+      "full": "Ganze Breite"
+    },
+    "perDayUntilPayday": "bis zum Gehalt am {date}, danach wäre das Konto bei 0 €",
+    "perDayUntilMonthEnd": "bis zum Monatsende am {date}, ein Gehalt ist nicht absehbar; danach wäre das Konto bei 0 €",
+    "perDayShortPayday": "es fehlen {amount} bis zum Gehalt am {date}",
+    "perDayShortMonthEnd": "es fehlen {amount} bis zum Monatsende am {date}",
+    "lowestPayday": "Tiefster erwarteter Stand vor dem Gehalt am {end}: {amount} am {date}",
+    "lowestMonthEnd": "Tiefster erwarteter Stand bis zum Monatsende am {end}: {amount} am {date}",
+    "aheadNote": "Girokonten und Kreditkarten. Durchgezogen: die letzten 30 Tage. Gestrichelt: ab heute geschätzt.",
+    "ringOf": "von {amount}",
+    "daysLeft": "noch 1 Tag | noch {n} Tage"
   }
 }

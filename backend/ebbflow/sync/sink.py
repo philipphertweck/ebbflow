@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,7 +34,7 @@ class DbSink:
         self._new_transactions = 0
         self._corrected = 0
         self._removed_splits = 0
-        self._notes: list[str] = []
+        self._notes: list[dict[str, Any]] = []
 
     def account(self, info: AccountInfo) -> None:
         account = upsert_account(self._session, self._connection_id, info)
@@ -68,8 +69,8 @@ class DbSink:
         replace_positions(self._session, self._account_ids[external_id], rows)
         self._session.commit()
 
-    def note(self, text: str) -> None:
-        self._notes.append(text)
+    def note(self, code: str, text: str, **params: str | int) -> None:
+        self._notes.append({"code": code, "text": text, "params": params})
 
     def account_id(self, external_id: str) -> int | None:
         if external_id in self._account_ids:
@@ -81,24 +82,35 @@ class DbSink:
             )
         )
 
+    def result(self) -> dict[str, Any]:
+        """The facts of the sync, for the frontend to word in the user's language."""
+        return {
+            "accounts": len(self._infos),
+            "new_transactions": self._new_transactions,
+            "corrected_transactions": self._corrected,
+            "removed_splits": self._removed_splits,
+            "balance_only": sum(
+                1 for i in self._infos if i.supports_balance and not i.supports_transactions
+            ),
+            "without_balance": sum(1 for i in self._infos if not i.supports_balance),
+            "notes": self._notes,
+        }
+
     def summary(self) -> str:
+        r = self.result()
         parts = [
-            _plural(len(self._infos), "account"),
-            _plural(self._new_transactions, "new transaction"),
+            _plural(r["accounts"], "account"),
+            _plural(r["new_transactions"], "new transaction"),
         ]
-        if self._corrected:
-            parts.append(_plural(self._corrected, "corrected transaction"))
-        if self._removed_splits:
-            parts.append(f"{_plural(self._removed_splits, 'split')} removed (amount changed)")
-        balance_only = sum(
-            1 for i in self._infos if i.supports_balance and not i.supports_transactions
-        )
-        no_balance = sum(1 for i in self._infos if not i.supports_balance)
-        if balance_only:
-            parts.append(f"{_plural(balance_only, 'account')} balance only")
-        if no_balance:
-            parts.append(f"{_plural(no_balance, 'account')} without balance")
+        if r["corrected_transactions"]:
+            parts.append(_plural(r["corrected_transactions"], "corrected transaction"))
+        if r["removed_splits"]:
+            parts.append(f"{_plural(r['removed_splits'], 'split')} removed (amount changed)")
+        if r["balance_only"]:
+            parts.append(f"{_plural(r['balance_only'], 'account')} balance only")
+        if r["without_balance"]:
+            parts.append(f"{_plural(r['without_balance'], 'account')} without balance")
         text = ", ".join(parts)
         if self._notes:
-            text += ". " + " ".join(self._notes)
+            text += ". " + " ".join(note["text"] for note in self._notes)
         return text

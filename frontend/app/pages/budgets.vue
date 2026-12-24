@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+useHead({ title: () => t('budgets.title') })
 const api = useApi()
 const toast = useToast()
 
@@ -24,6 +25,7 @@ const rows = computed(() => {
     .map(item => ({
       ...item,
       name: names.get(item.category_id) ?? '',
+      category: categories.value.find(c => c.id === item.category_id),
       to: { path: '/transactions', query: { category: String(item.category_id), ...range } }
     }))
     .sort((a, b) => a.name.localeCompare(b.name, intlLocale(locale.value)))
@@ -77,6 +79,35 @@ function goalProgress(g: GoalOut) {
     ? t('goals.targetOnly', { target: goalMoney(g, g.target) })
     : t('goals.savedOf', { saved: goalMoney(g, g.saved), target: goalMoney(g, g.target) })
 }
+const sums = computed(() => {
+  const b = budgets.value!
+  const money = (amount: string) => formatMoney(amount, currency.value, locale.value)
+  const over = isOver(b)
+  return [
+    { key: 'budget', title: t('budgets.sumBudget'), value: money(b.amount), tone: 'sky', icon: 'i-lucide-target' },
+    { key: 'spent', title: t('budgets.sumSpent'), value: money(b.spent), tone: 'orange', icon: 'i-lucide-list' },
+    {
+      key: 'rest',
+      title: t(over ? 'budgets.sumOver' : 'budgets.sumLeft'),
+      value: money(over ? b.remaining.slice(1) : b.remaining),
+      tone: over ? 'peach' as const : 'green' as const,
+      icon: over ? 'i-lucide-triangle-alert' : 'i-lucide-wallet'
+    }
+  ] as const
+})
+const budgetMenu = (row: BudgetStatusOut) => [
+  { label: t('budgets.edit'), icon: 'i-lucide-pencil', onSelect: () => (budgetOpen.value = row) },
+  {
+    label: t('budgets.remove'),
+    icon: 'i-lucide-trash-2',
+    color: 'error' as const,
+    onSelect: () => remove(() => api.deleteBudget(row.category_id), refreshBudgets, t('budgets.removeFailed'))
+  }
+]
+const goalMenu = (g: GoalOut) => [
+  { label: t('budgets.edit'), icon: 'i-lucide-pencil', onSelect: () => (goalOpen.value = g) },
+  { label: t('goals.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => (deleting.value = g) }
+]
 function goalState(g: GoalOut) {
   if (g.state !== 'open') return t(`goals.state.${g.state}`)
   return g.per_month === null ? '' : t('goals.perMonth', { amount: goalMoney(g, g.per_month) })
@@ -84,102 +115,100 @@ function goalState(g: GoalOut) {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <h1 class="mb-6 text-3xl font-bold">{{ t('budgets.title') }}</h1>
+  <div>
+    <PageHeader :title="t('nav.budgets')">
+      <MonthSwitch v-if="budgets && month" class="max-sm:w-full sm:ml-4" :months="list" :index="index" @select="select" />
+    </PageHeader>
 
-    <section class="mb-10 space-y-4">
-      <UAlert v-if="budgetsError" color="error" :title="t('budgets.failed')" />
-      <template v-else-if="budgets">
-        <p v-if="budgets.other_currencies.length" class="text-sm text-muted">
-          {{ t('overview.otherCurrencies', { currency, others: budgets.other_currencies.join(', ') }) }}
-        </p>
-        <MonthSwitch v-if="month" :months="list" :index="index" @select="select" />
-        <p class="text-sm text-muted">{{ t('budgets.everyMonth') }}</p>
-        <UButton :disabled="!free.length" @click="budgetOpen = null">{{ t('budgets.add') }}</UButton>
-        <p v-if="!rows.length" class="text-muted">{{ t('budgets.empty') }}</p>
-        <template v-else>
-          <div class="rounded-lg border border-default p-4" data-testid="budget-sum">
-            <BudgetRow
-              :name="t('budgets.total')"
-              :amount="budgets.amount"
-              :spent="budgets.spent"
-              :remaining="budgets.remaining"
-              :currency="currency"
-            />
-          </div>
-          <ul class="divide-y divide-default">
-            <li v-for="row in rows" :key="row.category_id" class="py-3" :data-testid="`budget-${row.category_id}`">
-              <BudgetRow
-                :name="row.name"
-                :amount="row.amount"
-                :spent="row.spent"
-                :remaining="row.remaining"
-                :currency="currency"
-                :to="row.to"
-              />
-              <div class="flex justify-end gap-1">
-                <UButton
-                  color="neutral"
-                  variant="ghost"
-                  :aria-label="`${t('budgets.edit')}: ${row.name}`"
-                  @click="budgetOpen = row"
-                >
-                  {{ t('budgets.edit') }}
-                </UButton>
-                <UButton
-                  color="error"
-                  variant="ghost"
-                  :aria-label="`${t('budgets.remove')}: ${row.name}`"
-                  @click="remove(() => api.deleteBudget(row.category_id), refreshBudgets, t('budgets.removeFailed'))"
-                >
-                  {{ t('budgets.remove') }}
-                </UButton>
-              </div>
-            </li>
-          </ul>
-        </template>
-      </template>
-    </section>
+    <div class="space-y-2.5 sm:space-y-4">
+      <p v-if="budgets?.other_currencies.length" class="text-sm text-muted">
+        {{ t('overview.otherCurrencies', { currency, others: budgets.other_currencies.join(', ') }) }}
+      </p>
+      <div v-if="rows.length" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4" data-testid="budget-sum">
+        <Tile
+          v-for="(sum, i) in sums"
+          :key="sum.key"
+          :title="sum.title"
+          :value="sum.value"
+          :tone="sum.tone"
+          :icon="sum.icon"
+          :class="{ 'max-sm:col-span-2': i === 2 }"
+        />
+      </div>
 
-    <section class="space-y-4">
-      <h2 class="text-xl font-semibold">{{ t('goals.title') }}</h2>
-      <UAlert v-if="goalsError" color="error" :title="t('goals.failed')" />
-      <template v-else>
-        <UButton @click="goalOpen = null">{{ t('goals.add') }}</UButton>
-        <p v-if="!goals.length" class="text-muted">{{ t('goals.empty') }}</p>
-        <ul class="divide-y divide-default">
-          <li v-for="g in goals" :key="g.id" class="space-y-1 py-3" :data-testid="`goal-${g.id}`">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-              <h3 class="min-w-0 break-words font-semibold">{{ g.name }}</h3>
-              <span class="text-sm tabular-nums" :class="g.state === 'overdue' ? 'font-semibold text-error' : 'text-muted'">
-                {{ goalState(g) }}
-              </span>
-            </div>
-            <ProgressBar
-              v-if="g.percent !== null"
-              :percent="g.percent"
-              :label="g.name"
-              :value-text="`${goalProgress(g)}, ${goalState(g)}`"
-              bar-class="bg-(--chart-income)"
-            />
-            <p class="text-sm text-muted tabular-nums">{{ goalProgress(g) }}</p>
-            <p v-if="g.target_date || g.account_name" class="text-sm text-muted break-words">
-              <span v-if="g.target_date">{{ t('goals.until', { date: formatBalanceDate(g.target_date, locale) }) }}</span>
-              <span v-if="g.target_date && g.account_name"> · </span>
-              <span v-if="g.account_name">{{ t('goals.account', { name: g.account_name }) }}</span>
-            </p>
-            <div class="flex justify-end gap-1">
-              <UButton color="neutral" variant="ghost" :aria-label="`${t('budgets.edit')}: ${g.name}`" @click="goalOpen = g">
-                {{ t('budgets.edit') }}
-              </UButton>
-              <UButton color="error" variant="ghost" :aria-label="`${t('goals.delete')}: ${g.name}`" @click="deleting = g">
-                {{ t('goals.delete') }}
-              </UButton>
-            </div>
-          </li>
-        </ul>
-      </template>
-    </section>
+      <div class="grid items-start gap-2.5 sm:gap-4 xl:grid-cols-[3fr_2fr]">
+        <Block :title="t('budgets.title')">
+          <template v-if="rows.length" #actions>
+            <UButton color="neutral" variant="outline" icon="i-lucide-plus" class="bg-page hover:bg-line disabled:bg-page aria-disabled:bg-page" :disabled="!free.length" @click="budgetOpen = null">
+              {{ t('budgets.add') }}
+            </UButton>
+          </template>
+          <UAlert v-if="budgetsError" color="error" :title="t('budgets.failed')" />
+          <template v-else-if="budgets">
+            <p class="text-muted">{{ t(rows.length ? 'budgets.everyMonth' : 'budgets.empty') }}</p>
+            <UButton v-if="!rows.length" icon="i-lucide-plus" class="mt-2.5" :disabled="!free.length" @click="budgetOpen = null">
+              {{ t('budgets.add') }}
+            </UButton>
+            <ul v-if="rows.length" class="mt-2 divide-y divide-line">
+              <li v-for="row in rows" :key="row.category_id" class="flex items-center gap-1 py-3" :data-testid="`budget-${row.category_id}`">
+                <BudgetRow
+                  class="min-w-0 flex-1"
+                  :name="row.name"
+                  :category="row.category"
+                  :amount="row.amount"
+                  :spent="row.spent"
+                  :remaining="row.remaining"
+                  :currency="currency"
+                  :to="row.to"
+                />
+                <RowMenu class="-mr-2" :label="t('budgets.actions', { name: row.name })" :items="budgetMenu(row)" />
+              </li>
+            </ul>
+          </template>
+        </Block>
+
+        <Block :title="t('goals.title')">
+          <template v-if="!goalsError && goals.length" #actions>
+            <UButton color="neutral" variant="outline" icon="i-lucide-plus" class="bg-page hover:bg-line disabled:bg-page aria-disabled:bg-page" @click="goalOpen = null">
+              {{ t('goals.add') }}
+            </UButton>
+          </template>
+          <UAlert v-if="goalsError" color="error" :title="t('goals.failed')" />
+          <template v-else>
+            <template v-if="!goals.length">
+              <p class="text-muted">{{ t('goals.empty') }}</p>
+              <UButton icon="i-lucide-plus" class="mt-2.5" @click="goalOpen = null">{{ t('goals.add') }}</UButton>
+            </template>
+            <ul v-if="goals.length" class="mt-2 divide-y divide-line">
+              <li v-for="g in goals" :key="g.id" class="flex items-center gap-1 py-3" :data-testid="`goal-${g.id}`">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <h3 class="min-w-0 break-words font-semibold">{{ g.name }}</h3>
+                    <span class="text-sm" :class="g.state === 'overdue' ? 'font-semibold text-error' : 'text-muted'">
+                      {{ goalState(g) }}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    v-if="g.percent !== null"
+                    :percent="g.percent"
+                    :label="g.name"
+                    :value-text="`${goalProgress(g)}, ${goalState(g)}`"
+                    bar-class="bg-(--chart-income)"
+                  />
+                  <p class="text-sm text-muted">{{ goalProgress(g) }}</p>
+                  <p v-if="g.target_date || g.account_name" class="text-sm text-muted break-words">
+                    <span v-if="g.target_date">{{ t('goals.until', { date: formatBalanceDate(g.target_date, locale) }) }}</span>
+                    <span v-if="g.target_date && g.account_name"> · </span>
+                    <span v-if="g.account_name">{{ t('goals.account', { name: g.account_name }) }}</span>
+                  </p>
+                </div>
+                <RowMenu class="-mr-2" :label="t('goals.actions', { name: g.name })" :items="goalMenu(g)" />
+              </li>
+            </ul>
+          </template>
+        </Block>
+      </div>
+    </div>
 
     <BudgetDialog
       v-if="budgetOpen !== undefined"
@@ -204,5 +233,5 @@ function goalState(g: GoalOut) {
         </div>
       </template>
     </UModal>
-  </UContainer>
+  </div>
 </template>

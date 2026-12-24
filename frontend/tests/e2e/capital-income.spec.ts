@@ -14,7 +14,7 @@ type Sums = { received: string, tax: string, before_tax: string | null }
 type Out = { year: number, years: number[], accounts: (Sums & { account_id: number, payers: (Sums & { name: string })[] })[] } & Sums
 
 const euro = (amount: string | null) =>
-  amount === null ? '–' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  amount === null ? '–' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const api = async (page: Page, year?: number): Promise<Out> =>
   (await page.request.get(`/api/capital-income${year ? `?year=${year}` : ''}`)).json()
 const open = async (page: Page, url: string) => {
@@ -29,9 +29,9 @@ const section = async (page: Page) =>
 // Sums are global (other connections may exist), so expectations come from the API.
 async function expectYear(page: Page, year: number) {
   const data = await api(page, year)
-  await expect(page.getByTestId('capital-received')).toHaveText(euro(data.received))
-  await expect(page.getByTestId('capital-tax')).toHaveText(euro(data.tax))
-  await expect(page.getByTestId('capital-beforeTax')).toHaveText(euro(data.before_tax))
+  await expect(page.getByTestId('capital-received').getByText(euro(data.received), { exact: true })).toBeVisible()
+  await expect(page.getByTestId('capital-tax').getByText(euro(data.tax), { exact: true })).toBeVisible()
+  await expect(page.getByTestId('capital-beforeTax').getByText(euro(data.before_tax), { exact: true })).toBeVisible()
   const id = await accountId(page, label, 'Tagesgeld')
   const account = data.accounts.find(a => a.account_id === id)!
   const own = await section(page)
@@ -106,7 +106,7 @@ test('imported interest has no tax information: no sum before tax, and a note', 
   await expect(own.getByRole('row', { name: /Example Bank/ })).toContainText('€12.50')
   await expect(own.getByRole('row', { name: /Example Bank/ })).toContainText('–')
   await expect(own).toContainText('1 income transaction has no tax information.')
-  await expect(page.getByTestId('capital-beforeTax')).toHaveText('–')
+  await expect(page.getByTestId('capital-beforeTax').getByText('–', { exact: true })).toBeVisible()
 })
 
 test('an unusable year means the current one, a year without income says so', async ({ page }) => {

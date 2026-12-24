@@ -1,7 +1,11 @@
+import { realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
+import de from '../../i18n/locales/de.json'
+import en from '../../i18n/locales/en.json'
 import type { components } from '~/types/api'
 import type { Translate } from '~/utils/i18n'
-import { deleteErrorText, isLive, liveRun, startErrorText, syncStatusLabel } from '~/utils/sync'
+import { deleteErrorText, isLive, liveRun, startErrorText, syncResultText, syncStatusLabel } from '~/utils/sync'
 
 const t: Translate = (k, n) => n ? `${k} ${JSON.stringify(n)}` : k
 
@@ -13,6 +17,7 @@ const run = (status: SyncRunOut['status'], extra: Partial<SyncRunOut> = {}): Syn
   connection_id: 1,
   status,
   message: null,
+  result: null,
   error: null,
   started_at: '2026-12-13T10:00:00Z',
   finished_at: null,
@@ -90,6 +95,52 @@ describe('server text is verbatim', () => {
   })
   it('done without message falls back', () => {
     expect(syncStatusLabel(t, run('done')).text).toBe('sync.finished')
+  })
+})
+
+// The plural rules that run in the app; vue-i18n is a dependency of the i18n module, not of the project.
+const { createI18n } = createRequire(`${realpathSync('node_modules/@nuxtjs/i18n')}/package.json`)('vue-i18n')
+
+describe('syncResultText', () => {
+  const result = (extra: Partial<components['schemas']['SyncResultOut']> = {}) => ({
+    accounts: 5,
+    new_transactions: 805,
+    corrected_transactions: 0,
+    removed_splits: 0,
+    balance_only: 2,
+    without_balance: 0,
+    notes: [],
+    ...extra
+  })
+  const real = (locale: 'de' | 'en') =>
+    createI18n({ legacy: false, locale, messages: { de, en } }).global.t as unknown as Translate
+
+  it('words the facts in German and leaves out what is zero', () => {
+    expect(syncResultText(real('de'), result()))
+      .toBe('5 Konten, 805 neue Buchungen, 2 Konten nur mit Kontostand')
+  })
+  it.each([
+    ['de', '1 Konto, 0 neue Buchungen', '1 Konto, 1 neue Buchung'],
+    ['en', '1 account, 0 new transactions', '1 account, 1 new transaction']
+  ] as const)('plural forms (%s)', (locale, none, one) => {
+    const single = { accounts: 1, balance_only: 0 }
+    expect(syncResultText(real(locale), result({ ...single, new_transactions: 0 }))).toBe(none)
+    expect(syncResultText(real(locale), result({ ...single, new_transactions: 1 }))).toBe(one)
+  })
+  it('translates known notes and keeps the text of unknown ones', () => {
+    const notes = [
+      { code: 'pending_payments', text: 'x', params: { n: 3 } },
+      { code: 'no_sepa_data', text: 'x', params: { name: 'Giro {x} | y' } },
+      { code: 'from_the_future', text: 'Something new.', params: {} }
+    ]
+    expect(syncResultText(real('de'), result({ balance_only: 0, notes }))).toBe(
+      '5 Konten, 805 neue Buchungen. Noch nicht enthaltene offene Zahlungen: 3. '
+      + 'Giro {x} | y: Die DKB liefert keine SEPA-Kontodaten, Kontostand und Buchungen wurden übersprungen. Something new.'
+    )
+  })
+  it('is what a finished run shows, rather than the stored English text', () => {
+    expect(syncStatusLabel(real('de'), run('done', { message: '5 accounts', result: result() })).text)
+      .toMatch(/^5 Konten/)
   })
 })
 

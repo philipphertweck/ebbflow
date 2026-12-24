@@ -1,4 +1,5 @@
 import type { Translate } from '~/utils/i18n'
+import { sumMoney } from '~/utils/money'
 import type { components } from '~/types/api'
 
 export type AccountOut = components['schemas']['AccountOut']
@@ -30,4 +31,16 @@ export function accountPatch(a: AccountOut, name: string, kind: AccountKind): Ac
   if (name !== (a.display_name ?? '')) body.display_name = name
   if (kind !== a.kind) body.kind = kind
   return body
+}
+
+// Accounts by kind with one exact sum per currency; accounts without a balance are only counted.
+export function groupAccounts(accounts: AccountOut[]) {
+  return ACCOUNT_KINDS.map((kind) => {
+    const members = accounts.filter(a => a.kind === kind)
+    const known = members.filter(a => a.balance !== null)
+    const sums = [...new Set(known.map(a => a.currency))].map(currency => ({
+      currency, total: sumMoney(known.filter(a => a.currency === currency).map(a => a.balance!))
+    }))
+    return { kind, accounts: members, sums, missing: members.length - known.length }
+  }).filter(group => group.accounts.length)
 }

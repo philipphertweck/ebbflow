@@ -15,7 +15,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img src="docs/images/overview-light.png" alt="Ebbflow overview with total balance, income, expenses and budgets">
+  <img src="docs/images/overview-light.png" alt="Ebbflow overview with the expected balance at month end, the next payments, spending and budgets">
 </picture>
 
 Ebbflow is an open-source, self-hosted alternative to apps like Finanzguru and Finanzfluss Copilot. It
@@ -28,7 +28,8 @@ in the coming months. Your data stays in your own database. The interface is in 
 
 ## Features
 
-- **Overview:** total balance over time, income and expenses per month, spending per category.
+- **Overview you arrange yourself:** blocks for the month-end balance, what is free per day, the next
+  payments, budgets, subscriptions, portfolio and more. Add, remove, resize and move them.
 - **Automatic categories:** built-in rules for common German merchants. Correct one transaction and
   Ebbflow applies it to all others from that merchant.
 - **Forecast:** finds salary, rent and subscriptions by itself and projects your balance for the next
@@ -63,7 +64,7 @@ docker compose up --build -d
 ```
 
 Open <http://127.0.0.1:3000> and set a password. Then connect a bank or import a file under
-**Verbindungen** (Connections). The language switcher is in the top right.
+**Verbindungen** (Connections). The language switcher is at the bottom of the menu.
 
 **Just looking?** Start it with a demo bank full of invented transactions:
 

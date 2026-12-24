@@ -8,8 +8,8 @@ On the first visit Ebbflow asks you to set a password (at least 10 characters). 
 installation: without a login nothing but the health check is readable. Whoever opens the page
 first sets it, so do this before you make Ebbflow reachable from anywhere else.
 
-A login lasts until 30 days without use. You can change the password under **Profil** (Profile) in
-the top right, which logs out all other devices. After 5 wrong passwords in a row, logins are
+A login lasts until 30 days without use. You can change the password under **Profil** (Profile), at
+the bottom of the menu or behind **Mehr** (More) on the phone, which logs out all other devices. After 5 wrong passwords in a row, logins are
 refused for a while.
 
 **Forgotten the password?** Remove it on the machine that runs Ebbflow; the next visit sets a new
@@ -22,16 +22,24 @@ docker compose exec backend python -m ebbflow.reset_password
 ## Language
 
 The interface is available in German (default) and English. On the first visit the browser's
-language decides; the switcher in the top right overrides it and is remembered in a cookie.
+language decides; the switcher next to **Profil** overrides it and is remembered in a cookie.
 The detected language is stored in that cookie too; the switcher changes it.
 
 ## Overview
 
-The start page shows your total balance over the last 3 or 12 months, income and expenses per month
-and the spending per category of a chosen month; a category opens its transactions. It also shows the
-expected balance at month end. The backend
-status is on **Status**.
+The start page (**Übersicht**) is made of blocks. By default it shows the balance expected at month
+end, what is free per day, your total balance, the next payments, spending per category,
+subscriptions and insurances, portfolio, savings goals, budgets and two balance curves. The arrows
+next to the month change the month for the blocks that belong to one.
 
+**Anpassen** (Customize) lets you add and remove blocks, set their width and move them by dragging or
+with the arrow buttons. Nothing is kept until you press **Fertig** (Done). The layout is stored in
+your installation, so every device shows the same one.
+
+- **Free per day.** Today's balance of your current accounts and credit cards, plus and minus the
+  regular payments expected before your next salary, divided by the days until then (without a known
+  salary: until the end of the month). Spending that much every day would bring the balance down to
+  zero: it keeps no reserve and sets nothing aside for savings goals.
 - **What counts as spending.** Categories of the kind "expense" (refunds in them reduce the total) and
   uncategorized outgoing payments. Income works the same way. Transfers and saving count as neither.
 - **Early balances are estimated.** The curve is rolled back from the latest balance through the

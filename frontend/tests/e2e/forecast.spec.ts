@@ -13,7 +13,7 @@ type Forecast = {
 }
 
 const euro = (amount: string | number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const get = async <T>(page: Page, url: string): Promise<T> => (await page.request.get(url)).json()
 const open = async (page: Page, url: string) => {
   await page.goto(url)
@@ -46,21 +46,27 @@ test('contracts are detected and linked to their transactions', async ({ page })
     await expect(row(page, name)).toContainText('monthly')
   }
   await expect(row(page, 'Demo Hausverwaltung')).toContainText(euro(-820))
+  // The column is headed "Due": the cell is the date alone, unless it is overdue.
+  const due = (await own(page)).find(i => i.name === 'Demo Hausverwaltung')!.next_date
+  const date = due.split('-').reverse().join('/')
+  const overdue = due < new Date().toLocaleDateString('sv-SE')
+  await expect(row(page, 'Demo Hausverwaltung').getByRole('cell', { name: overdue ? `due since ${date}` : date, exact: true })).toBeVisible()
 
   const items = (await get<{ items: Item[] }>(page, '/api/recurring')).items
   const cents = items.filter(i => !i.dismissed && i.direction === 'out')
     .reduce((sum, i) => sum + Math.round(Number(i.monthly_amount) * 100), 0)
-  await expect(page.getByTestId('total-expenses')).toHaveText(euro(cents / 100))
+  await expect(page.getByTestId('total-expenses').getByText(euro(-cents / 100), { exact: true })).toBeVisible()
 
   await row(page, 'Demo Streaming').getByRole('link').click()
   await expect(page).toHaveURL(`/transactions?account=${giro}&q=Demo+Streaming`)
-  await expect(page.locator('tbody tr').first()).toContainText('Demo Streaming')
+  await expect(page.getByTestId('tx-row').first()).toContainText('Demo Streaming')
 })
 
 test('a contract can be dismissed and restored', async ({ page }) => {
   giro = (await accountsOf(page, label)).find(a => a.bank_name === 'Girokonto')!.id
   await open(page, '/contracts')
-  await row(page, 'Demo Streaming').getByRole('button', { name: 'Not a contract' }).click()
+  await row(page, 'Demo Streaming').getByRole('button', { name: 'Actions for Demo Streaming' }).click()
+  await page.getByRole('menuitem', { name: 'Not a contract' }).click()
   await expect(row(page, 'Demo Streaming')).toHaveCount(0)
   await page.reload()
   await page.waitForLoadState('networkidle')
@@ -89,6 +95,9 @@ test('the forecast matches the API and the overview links to it', async ({ page 
   await expect(page.getByTestId('everyday')).toContainText(euro(forecast.everyday_per_day))
   await expect(page.getByTestId('balance-chart')).toBeVisible()
   await expect(page.getByTestId('upcoming-row')).toHaveCount(forecast.upcoming.length)
+  // Only the last payment of a day carries the balance after it.
+  const days = new Set(forecast.upcoming.map(u => u.date)).size
+  await expect(page.getByTestId('upcoming-row').locator('td:last-child', { hasText: '€' })).toHaveCount(days)
 
   const rent = (await own(page)).find(i => i.name === 'Demo Hausverwaltung')!
   if (Date.parse(rent.next_date) - Date.now() <= 29 * 86_400_000) {
@@ -111,20 +120,37 @@ test('a balance below zero warns and shows the zero line', async ({ page }) => {
   await expect(page.getByTestId('zero-line')).toBeAttached()
 })
 
+test('incoming money on the board is green, except on the amber row', async ({ page }) => {
+  const real = await get<Record<string, unknown>>(page, '/api/forecast')
+  const upcoming = ['2000.00', '5.00', '-30.00'].map((amount, i) =>
+    ({ date: `2026-12-${28 + i}`, name: `Payment ${i}`, account_id: 0, amount }))
+  await page.route('**/api/forecast', route => route.fulfill({ json: { ...real, upcoming } }))
+  await open(page, '/contracts')
+  await page.getByRole('link', { name: 'Forecast', exact: true }).click()
+  const amounts = page.getByTestId('upcoming-row').locator('td:nth-child(4)')
+  await expect(amounts).toHaveCount(3)
+  await expect(amounts.nth(0)).not.toHaveClass(/text-pos/)
+  await expect(amounts.nth(1)).toHaveClass(/text-pos/)
+  await expect(amounts.nth(2)).not.toHaveClass(/text-pos/)
+})
+
 test('the overview survives a failing forecast', async ({ page }) => {
   await page.route('**/api/forecast', route => route.fulfill({ status: 500, json: {} }))
   await open(page, '/categories')
   await page.getByRole('link', { name: 'Overview', exact: true }).click()
   await expect(page.getByTestId('balance-total')).toBeVisible()
   await expect(page.getByTestId('month-end-forecast')).toHaveCount(0)
+  await expect(page.getByTestId('block-month_end')).toContainText('Could not be loaded.')
 })
 
 test.describe('small screens', () => {
   test.use({ viewport: { width: 375, height: 740 } })
   test('the menu opens, navigates and closes; no page scrolls sideways', async ({ page }) => {
     await open(page, '/')
-    const menu = page.getByRole('button', { name: 'Menu', exact: true })
-    const forecast = page.getByRole('link', { name: 'Forecast', exact: true })
+    // By test id: while the sheet is open the button behind it is hidden from assistive technology.
+    const menu = page.getByTestId('nav-more')
+    // In the sheet only: the board on the overview links to the forecast too.
+    const forecast = page.getByRole('dialog').getByRole('link', { name: 'Forecast', exact: true })
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(forecast).toHaveCount(0)
     await menu.click()

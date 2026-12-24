@@ -15,6 +15,7 @@ const first = useTemplateRef('first')
 
 const setting = computed(() => auth.value?.password_set === false)
 const title = computed(() => t(setting.value ? 'auth.setTitle' : 'auth.loginTitle'))
+useHead({ title: () => title.value })
 const problem = computed(() => {
   if (health.value?.status !== 'ok') return healthLabel(t, health.value ?? null)
   return auth.value ? null : { tone: 'error' as const, text: t('auth.failed') }
@@ -53,9 +54,13 @@ async function submit() {
 </script>
 
 <template>
-  <UContainer class="py-10">
-    <div class="mx-auto max-w-sm">
-      <h1 class="mb-6 text-3xl font-bold">{{ title }}</h1>
+  <div>
+    <div class="mx-auto max-w-sm pt-6">
+      <div class="mb-8 flex items-center gap-3 text-xl font-bold">
+        <img src="/icons/icon.svg" alt="" width="34" height="34">
+        Ebbflow
+      </div>
+      <PageHeader :title="title" />
       <UAlert v-if="problem" :color="problem.tone" :title="problem.text" />
       <form v-else class="space-y-4" method="post" @submit.prevent="submit">
         <p v-if="setting" class="text-muted">{{ t('auth.setIntro') }}</p>
@@ -77,6 +82,7 @@ async function submit() {
         <UAlert v-if="error" color="error" :title="error" role="alert" />
         <UButton type="submit" block :loading="busy" :disabled="!ready || busy">{{ title }}</UButton>
       </form>
+      <ShellSettings language-only class="mt-6 justify-center" />
     </div>
-  </UContainer>
+  </div>
 </template>

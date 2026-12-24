@@ -57,7 +57,11 @@ describe('months', () => {
     expect(formatMonth('2026-11', 'de', 'long')).toBe('November 2026')
     expect(formatMonth('2026-03-15', 'en', 'long', false)).toBe('March')
   })
-  it('formats short axis amounts', () => expect(formatAxis(2500, 'EUR', 'en')).toMatch(/^€2\.5k$/i))
+  it('formats axis amounts with thousands separators', () => {
+    expect(formatAxis(6000, 'EUR', 'en')).toBe('€6,000')
+    expect(formatAxis(6000, 'EUR', 'de').replace(/\s/g, ' ')).toBe('6.000 €')
+    expect(formatAxis(-2.5, 'EUR', 'en')).toBe('−€2.5')
+  })
 })
 
 describe('depotCurve', () => {
@@ -73,5 +77,12 @@ describe('depotCurve', () => {
     expect(dates('2026-12-20', '2026-12-20T10:00:00Z')).toEqual([])
     expect(dates('2026-12-20', '2026-12-21T00:30:00+01:00')).toEqual([])
     expect(dates(null, '2026-12-22T10:00:00Z')).toEqual([])
+  })
+})
+
+describe('a part of a curve', () => {
+  it('sits where it belongs in the whole', () => {
+    expect(linePath([0, 10], 0, 10, 2, 5)).toBe('M50 100 L75 0')
+    expect(linePath([5], 0, 10, 0, 1)).toBe('M0 50 L100 50')
   })
 })

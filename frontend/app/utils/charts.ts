@@ -18,11 +18,13 @@ export const xPercent = (index: number, count: number) => count > 1 ? (index / (
 // Distance from the top of the plot.
 export const yPercent = (value: number, low: number, high: number) => ((high - value) / (high - low)) * 100
 
-export function linePath(values: number[], low: number, high: number): string {
+// `from` and `count` place a part of a longer curve.
+export function linePath(values: number[], low: number, high: number, from = 0, count = values.length): string {
   // A single value is drawn as a flat line across the plot.
-  const points = values.length === 1 ? [values[0]!, values[0]!] : values
+  const flat = count === 1
+  const points = flat ? [values[0]!, values[0]!] : values
   return points
-    .map((v, i) => `${i ? 'L' : 'M'}${round(xPercent(i, points.length))} ${round(yPercent(v, low, high))}`)
+    .map((v, i) => `${i ? 'L' : 'M'}${round(xPercent(from + i, flat ? 2 : count))} ${round(yPercent(v, low, high))}`)
     .join(' ')
 }
 

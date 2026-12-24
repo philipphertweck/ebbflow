@@ -73,6 +73,18 @@ for (const [locale, accounts, transactions, all] of [
   })
 }
 
+test.describe('login page', () => {
+  test.use({ locale: 'en-US', storageState: { cookies: [], origins: [] } })
+  test('has the language switch, without the profile menu', async ({ page }) => {
+    await page.goto('/login')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('button', { name: 'Profile' })).toHaveCount(0)
+    await page.getByTestId('lang-switch').click()
+    await page.getByTestId('lang-de').click()
+    await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible()
+  })
+})
+
 test.describe('switcher accessible name', () => {
   test.use({ locale: 'de-DE' })
   test('says Sprache and keeps the visible code', async ({ page }) => {

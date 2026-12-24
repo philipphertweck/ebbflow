@@ -37,12 +37,12 @@ test('after a demo sync the positions, the loss and the total are shown', async 
   await page.getByRole('link', { name: 'Portfolio', exact: true }).click()
   const depot = await section(page)
   // Sums of the demo's invented positions.
-  await expect(depot.getByTestId('depot-total')).toHaveText('€7,917.75')
+  await expect(depot.getByTestId('depot-total').getByText('€7,917.75', { exact: true })).toBeVisible()
   await expect(depot.getByTestId('depot-gain')).toContainText('+')
   const loss = depot.getByRole('row', { name: /Demo Solar AG/ })
   await expect(loss).toContainText('XF0000000002')
-  await expect(loss).toContainText('-€349.80')
-  await expect(loss).toContainText('-28.10%')
+  await expect(loss).toContainText('−€349.80')
+  await expect(loss).toContainText('−28.10%')
   await expect(depot.getByRole('row', { name: /Demo Staatsanleihen ETF/ })).toContainText('120.1234')
 })
 
@@ -52,7 +52,7 @@ test.describe('small screens', () => {
     await open(page, '/depot')
     const depot = await section(page)
     await expect(depot.getByRole('table')).toBeHidden()
-    await expect(depot.getByTestId('position-item').filter({ hasText: 'Demo Solar AG' })).toContainText('-€349.80')
+    await expect(depot.getByTestId('position-item').filter({ hasText: 'Demo Solar AG' })).toContainText('−€349.80')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   })
 })
@@ -66,7 +66,7 @@ test('a position without a price says so and the total is incomplete', async ({ 
     }]
   }])
   const depot = page.getByTestId('depot-1')
-  await expect(depot.getByTestId('depot-total')).toHaveText('–')
+  await expect(depot.getByTestId('depot-total').getByText('–', { exact: true })).toBeVisible()
   await expect(depot).toContainText('Incomplete: 1 position has no price.')
   await expect(depot.getByRole('row', { name: /Mock AG/ })).toContainText('No price')
   await expect(depot).not.toContainText('€0.00')
@@ -119,7 +119,7 @@ for (const [title, answer] of [
   test(`no value curve ${title}`, async ({ page }) => {
     await page.route('**/api/overview/balances*', route => route.fulfill(answer))
     await openMocked(page, [mockDepot])
-    await expect(page.getByTestId('depot-1').getByTestId('depot-total')).toHaveText('€120.00')
+    await expect(page.getByTestId('depot-1').getByTestId('depot-total').getByText('€120.00', { exact: true })).toBeVisible()
     await page.waitForLoadState('networkidle')
     await expect(page.getByTestId('depot-history')).toHaveCount(0)
     await expect(page.getByRole('alert')).toHaveCount(0)

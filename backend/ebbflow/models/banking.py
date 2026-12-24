@@ -151,6 +151,8 @@ class SyncRun(Base):
     status: Mapped[str] = mapped_column(String(32))
     message: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
+    # Facts of a finished run; runs from before 0011 only have the English `message`.
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

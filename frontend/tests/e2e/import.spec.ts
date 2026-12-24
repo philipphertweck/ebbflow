@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accountsOf, connectionId, dialog } from './demo'
+import { accountsOf, connectionId, dialog, openDelete } from './demo'
 
 // Writes CSV accounts into the running stack's database; labels are unique per run and every
 // assertion is scoped to this run's accounts. All data is invented (IBANs with check digits 00).
@@ -58,7 +58,7 @@ test('import a German file: preview, new account, categories', async ({ page }) 
   await expect(preview).toContainText('REWE Markt Göttingen')
   await expect(preview).toContainText('Brötchen für Jürgen')
   await expect(preview).toContainText('02/11/2026')
-  await expect(preview).toContainText('-€1,234.56')
+  await expect(preview).toContainText('−€1,234.56')
   await expect(dialog(page).getByTestId('import-counts')).toHaveText('2 rows, none skipped')
 
   // A second purpose column: remembered for the next file of this account.
@@ -95,6 +95,10 @@ test('a broken row blocks the import and names the line', async ({ page }) => {
   // line 7: four lines of account information, the header and one good row before it
   await expect(dialog(page).getByText('Line 7, column “Betrag (EUR)”: Unreadable amount')).toBeVisible()
   await expect(submit(page)).toBeDisabled()
+  // On the phone the last step's button takes the full width, as in the other dialogs.
+  await page.setViewportSize({ width: 375, height: 740 })
+  const form = (await dialog(page).locator('form:visible').boundingBox())!
+  expect((await submit(page).boundingBox())!.width).toBeCloseTo(form.width, 0)
 })
 
 test('ambiguous amounts ask for the decimal mark', async ({ page }) => {
@@ -125,10 +129,10 @@ test('a balance, typed the German way, shows on the account', async ({ page }) =
 test('delete removes the CSV accounts', async ({ page }) => {
   // The second one only exists if something was imported into it, so make sure it did not.
   expect(await connectionId(page, other)).toBeUndefined()
-  const id = await connectionId(page, label)
+  expect(await connectionId(page, label)).toBeDefined()
   await page.goto('/connections')
   await page.waitForLoadState('networkidle')
-  await page.getByTestId(`delete-${id}`).click()
+  await openDelete(page, label)
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(row(page, label)).toHaveCount(0)
   expect(await connectionId(page, label)).toBeUndefined()
@@ -167,7 +171,7 @@ const ofx = 'OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n<OFX>\n<BANKMSGSRSV1>\n
 const statements = [
   { format: 'camt', file: upload('auszug.xml', camt), currency: 'EUR', balance: '1,500.00', shown: '€1,500.00', pending: '1 pending one skipped' },
   { format: 'MT940', file: upload('auszug.sta', mt940), currency: 'EUR', balance: '876.55', shown: '€876.55', pending: 'no pending ones skipped' },
-  { format: 'OFX', file: upload('export.qfx', ofx), currency: 'CHF', balance: '-42.10', shown: '-CHF', pending: 'no pending ones skipped' }
+  { format: 'OFX', file: upload('export.qfx', ofx), currency: 'CHF', balance: '-42.10', shown: '−CHF', pending: 'no pending ones skipped' }
 ]
 
 test.describe('statement files', () => {

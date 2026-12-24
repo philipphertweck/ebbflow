@@ -20,6 +20,7 @@ done when its tests pass in CI.
 | 10 | More import formats | camt, MT940 and OFX/QFX files can be imported like CSV | done: [spec](specs/2026-12-22-m10-import-formats.md), [plan](plans/2026-12-22-m10-import-formats.md) |
 | 11 | Working with transactions | Notes, tags, splitting a transaction over categories, later corrections by Trade Republic are taken over | done: [spec](specs/2026-12-22-m11-transactions.md), [plan](plans/2026-12-22-m11-transactions.md) |
 | 12 | Depot history and capital income | Depot value over time; interest, dividends and taxes per year as help for the tax return | done: [spec](specs/2026-12-22-m12-depot-tax.md), [plan](plans/2026-12-22-m12-depot-tax.md) |
+| 13 | Redesign and customizable dashboard | One visual system on every page, desktop and phone; the overview is made of blocks the user arranges | done: [spec](specs/2026-12-23-m13-redesign-dashboard.md), [plan](plans/2026-12-23-m13-redesign-dashboard.md) |
 | – | German/English interface | All interface texts in German (default) and English, language switcher, locale formats | done: [spec](specs/2026-12-14-i18n.md), [plan](plans/2026-12-14-i18n.md) |
 | – | Delete connections | A connection and its data can be deleted after a confirmation | done: [spec](specs/2026-12-20-delete-connection.md), [plan](plans/2026-12-20-delete-connection.md) |
 

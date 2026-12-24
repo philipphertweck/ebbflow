@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
             />
           </UFormField>
           <UAlert v-if="startError" color="error" :title="startError" />
-          <UButton type="submit" :loading="busy">{{ t('sync.start') }}</UButton>
+          <UButton type="submit" class="max-sm:w-full" :loading="busy">{{ t('sync.start') }}</UButton>
         </form>
         <template v-else>
           <UAlert v-if="status" :color="status.tone" :title="status.text" />
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
           >
             <UInput v-model="answerText" autocomplete="off" required :disabled="busy" class="w-full" />
             <UAlert v-if="answerError" color="error" :title="answerError" />
-            <UButton type="submit" :loading="busy" :disabled="busy">{{ t('sync.send') }}</UButton>
+            <UButton type="submit" class="max-sm:w-full" :loading="busy" :disabled="busy">{{ t('sync.send') }}</UButton>
           </form>
         </template>
       </div>

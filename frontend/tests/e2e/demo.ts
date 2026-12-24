@@ -30,6 +30,13 @@ export async function answerTan(page: Page) {
   await dialog(page).getByRole('button', { name: 'Send' }).click()
 }
 
+// Delete sits in the "..." menu of the connection's panel.
+export async function openDelete(page: Page, label: string) {
+  await page.getByRole('button', { name: `Actions: ${label}` }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(dialog(page)).toContainText(label)
+}
+
 export async function connectionId(page: Page, label: string): Promise<number | undefined> {
   const connections: { id: number, label: string }[] = await (await page.request.get('/api/connections')).json()
   return connections.find(c => c.label === label)?.id

@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from ebbflow.csv_import import MAX_BYTES, ColumnMapping, DateFormat, DecimalMark
 from ebbflow.domain import AccountKind, CategoryKind, SyncStatus
@@ -22,11 +22,28 @@ class ConnectorOut(BaseModel):
     fields: list[FieldOut]
 
 
+class SyncNoteOut(BaseModel):
+    code: str
+    text: str
+    params: dict[str, str | int]
+
+
+class SyncResultOut(BaseModel):
+    accounts: int
+    new_transactions: int
+    corrected_transactions: int
+    removed_splits: int
+    balance_only: int
+    without_balance: int
+    notes: list[SyncNoteOut]
+
+
 class SyncRunOut(BaseModel):
     id: int
     connection_id: int
     status: SyncStatus
     message: str | None
+    result: SyncResultOut | None  # null for unfinished, failed and older runs
     error: str | None
     started_at: datetime
     finished_at: datetime | None
@@ -456,3 +473,90 @@ class CapitalIncomeOut(OverviewOut, CapitalIncomeSums):
     accounts: list[CapitalIncomeAccountOut]
     other_tax: Decimal
     unknown_other_tax: int  # sales whose tax is not known
+
+
+BlockType = Literal[
+    "month_end",
+    "net_worth",
+    "spent",
+    "upcoming",
+    "categories",
+    "balance_history",
+    "months",
+    "budgets",
+    "goals",
+    "subscriptions",
+    "insurances",
+    "contracts",
+    "depot",
+    "capital_income",
+    "recent",
+    "uncategorized",
+    "per_day",
+    "balance_ahead",
+]
+BlockWidth = Literal["s", "m", "l", "xl", "full"]
+
+BLOCK_WIDTHS: dict[BlockType, tuple[BlockWidth, ...]] = {
+    "month_end": ("m", "l"),
+    "net_worth": ("s", "m"),
+    "spent": ("s", "m"),
+    "upcoming": ("m", "l", "xl", "full"),
+    "categories": ("m", "l"),
+    "balance_history": ("l", "xl", "full"),
+    "months": ("l", "xl", "full"),
+    "budgets": ("m", "l"),
+    "goals": ("s", "m"),
+    "subscriptions": ("s", "m"),
+    "insurances": ("s", "m"),
+    "contracts": ("s", "m"),
+    "depot": ("s", "m"),
+    "capital_income": ("s", "m"),
+    "recent": ("m", "l"),
+    "uncategorized": ("s", "m"),
+    "per_day": ("s", "m"),
+    "balance_ahead": ("l", "xl", "full"),
+}
+
+
+class DashboardBlock(BaseModel):
+    type: BlockType
+    width: BlockWidth
+
+    @model_validator(mode="after")
+    def width_is_allowed(self) -> "DashboardBlock":
+        if self.width not in BLOCK_WIDTHS[self.type]:
+            raise ValueError("Width not allowed for this block")
+        return self
+
+
+DEFAULT_DASHBOARD = [
+    DashboardBlock(type="month_end", width="l"),
+    DashboardBlock(type="per_day", width="s"),
+    DashboardBlock(type="net_worth", width="s"),
+    DashboardBlock(type="upcoming", width="xl"),
+    DashboardBlock(type="categories", width="m"),
+    DashboardBlock(type="subscriptions", width="s"),
+    DashboardBlock(type="insurances", width="s"),
+    DashboardBlock(type="depot", width="s"),
+    DashboardBlock(type="goals", width="s"),
+    DashboardBlock(type="budgets", width="m"),
+    DashboardBlock(type="balance_ahead", width="xl"),
+    DashboardBlock(type="balance_history", width="full"),
+]
+
+
+class DashboardIn(BaseModel):
+    blocks: list[DashboardBlock]
+
+    @field_validator("blocks")
+    @classmethod
+    def types_are_unique(cls, blocks: list[DashboardBlock]) -> list[DashboardBlock]:
+        if len({b.type for b in blocks}) != len(blocks):
+            raise ValueError("Duplicate block")
+        return blocks
+
+
+class DashboardOut(BaseModel):
+    blocks: list[DashboardBlock]
+    is_default: bool

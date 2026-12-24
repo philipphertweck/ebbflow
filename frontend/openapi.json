@@ -913,6 +913,88 @@
         "title": "ConnectorOut",
         "type": "object"
       },
+      "DashboardBlock": {
+        "properties": {
+          "type": {
+            "enum": [
+              "month_end",
+              "net_worth",
+              "spent",
+              "upcoming",
+              "categories",
+              "balance_history",
+              "months",
+              "budgets",
+              "goals",
+              "subscriptions",
+              "insurances",
+              "contracts",
+              "depot",
+              "capital_income",
+              "recent",
+              "uncategorized",
+              "per_day",
+              "balance_ahead"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "width": {
+            "enum": [
+              "s",
+              "m",
+              "l",
+              "xl",
+              "full"
+            ],
+            "title": "Width",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "width"
+        ],
+        "title": "DashboardBlock",
+        "type": "object"
+      },
+      "DashboardIn": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "title": "DashboardIn",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "blocks",
+          "is_default"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
       "DepotOut": {
         "properties": {
           "account_id": {
@@ -2253,6 +2335,85 @@
         "title": "SplitsIn",
         "type": "object"
       },
+      "SyncNoteOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "params"
+        ],
+        "title": "SyncNoteOut",
+        "type": "object"
+      },
+      "SyncResultOut": {
+        "properties": {
+          "accounts": {
+            "title": "Accounts",
+            "type": "integer"
+          },
+          "balance_only": {
+            "title": "Balance Only",
+            "type": "integer"
+          },
+          "corrected_transactions": {
+            "title": "Corrected Transactions",
+            "type": "integer"
+          },
+          "new_transactions": {
+            "title": "New Transactions",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/SyncNoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "removed_splits": {
+            "title": "Removed Splits",
+            "type": "integer"
+          },
+          "without_balance": {
+            "title": "Without Balance",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts",
+          "new_transactions",
+          "corrected_transactions",
+          "removed_splits",
+          "balance_only",
+          "without_balance",
+          "notes"
+        ],
+        "title": "SyncResultOut",
+        "type": "object"
+      },
       "SyncRunOut": {
         "properties": {
           "connection_id": {
@@ -2297,6 +2458,16 @@
             ],
             "title": "Message"
           },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "started_at": {
             "format": "date-time",
             "title": "Started At",
@@ -2311,6 +2482,7 @@
           "connection_id",
           "status",
           "message",
+          "result",
           "error",
           "started_at",
           "finished_at"
@@ -3435,6 +3607,60 @@
         "summary": "List Connectors"
       }
     },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "get_dashboard_api_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Dashboard"
+      },
+      "put": {
+        "operationId": "put_dashboard_api_dashboard_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Dashboard"
+      }
+    },
     "/api/forecast": {
       "get": {
         "operationId": "get_forecast_api_forecast_get",
@@ -3708,6 +3934,16 @@
               "minimum": 7,
               "title": "Days",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "covered",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Covered",
+              "type": "boolean"
             }
           },
           {

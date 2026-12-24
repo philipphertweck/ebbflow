@@ -135,7 +135,9 @@ class DkbConnector:
             name = acc.name or kind.value.replace("_", " ").title()
             if acc.handle is None:
                 sink.note(
-                    f"{name}: no SEPA account data from DKB, skipped balance and transactions"
+                    "no_sepa_data",
+                    f"{name}: no SEPA account data from DKB, skipped balance and transactions",
+                    name=name,
                 )
             sink.account(
                 AccountInfo(acc.external_id, name, kind, acc.currency, acc.supports_balance, has_tx)

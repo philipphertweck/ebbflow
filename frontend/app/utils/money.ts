@@ -1,8 +1,11 @@
-import { intlLocale } from '~/utils/i18n'
+import { intlLocale } from './i18n' // relative: the browser tests load this file through dashboard.ts
+
+// Intl writes a hyphen; amounts shown as text get the real minus sign. Never for input fields or the API.
+const minus = (text: string) => text.replace('-', '−')
 
 // Display only: the decimal string is converted to a Number for formatting, never for arithmetic.
 export function formatMoney(amount: string, currency: string, locale: string): string {
-  return new Intl.NumberFormat(intlLocale(locale), { style: 'currency', currency }).format(Number(amount))
+  return minus(new Intl.NumberFormat(intlLocale(locale), { style: 'currency', currency }).format(Number(amount)))
 }
 
 // "2026-12-13" -> "13.12.2026" (de) / "13/12/2026" (en). Date part only, so no timezone shift.
@@ -16,11 +19,11 @@ export function formatAmountInput(amount: string, locale: string): string {
   return format(amount, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-// Short form for axis labels, e.g. "€2.5K".
+// Axis labels: whole amounts with thousands separators, e.g. "€6,000".
 export function formatAxis(value: number, currency: string, locale: string): string {
-  return new Intl.NumberFormat(intlLocale(locale), {
-    style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1
-  }).format(value)
+  return minus(new Intl.NumberFormat(intlLocale(locale), {
+    style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 1
+  }).format(value))
 }
 
 // Sums in integer cents (BigInt), so that no float ever touches money.
@@ -29,10 +32,16 @@ export function toCents(amount: string): bigint {
   return BigInt(units + cents.padEnd(2, '0'))
 }
 
+export const negate = (amount: string) =>
+  amount.startsWith('-') ? amount.slice(1) : toCents(amount) === 0n ? amount : `-${amount}`
+
+export function fromCents(cents: bigint): string {
+  const digits = String(cents < 0n ? -cents : cents).padStart(3, '0')
+  return `${cents < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`
+}
+
 export function sumMoney(amounts: string[]): string {
-  const total = amounts.reduce((sum, a) => sum + toCents(a), 0n)
-  const digits = String(total < 0n ? -total : total).padStart(3, '0')
-  return `${total < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`
+  return fromCents(amounts.reduce((sum, a) => sum + toCents(a), 0n))
 }
 
 // The strings go to Intl as they are: it formats decimal strings exactly, a Number would round them.
@@ -49,14 +58,14 @@ export function formatPrice(price: string, currency: string, locale: string): st
 
 // Always signed, so that gain and loss read without colour.
 export function formatGain(amount: string, currency: string, locale: string): string {
-  return format(amount, locale, { style: 'currency', currency, signDisplay: 'exceptZero' })
+  return minus(format(amount, locale, { style: 'currency', currency, signDisplay: 'exceptZero' }))
 }
 
 // The backend sends percent (18.32), which the unit style takes as it is.
 export function formatPercent(percent: string, locale: string): string {
-  return format(percent, locale, {
+  return minus(format(percent, locale, {
     style: 'unit', unit: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2
-  })
+  }))
 }
 
 // Fixed time zone: server and browser render the same text.

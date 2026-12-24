@@ -32,6 +32,8 @@ const splitting = computed(() => rows.value.length > 0)
 const parts = computed(() => splitParts(props.transaction.amount, rows.value))
 const remainder = computed(() => splitRemainder(props.transaction.amount, rows.value))
 const money = (amount: string) => formatMoney(amount, props.transaction.currency, locale.value)
+const name = props.transaction.counterparty_name ?? props.transaction.purpose
+const incoming = !props.transaction.amount.startsWith('-') && toCents(props.transaction.amount) > 0n
 
 function split() {
   const category = selected.value === AUTO ? 'none' : selected.value
@@ -99,13 +101,16 @@ function finish() {
 </script>
 
 <template>
-  <UModal :open="true" :title="t('categoryDialog.title')" @update:open="busy || finish()">
+  <UModal :open="true" :title="name ?? t('categoryDialog.title')" :ui="{ title: 'min-w-0 break-words pe-10' }" @update:open="busy || finish()">
     <template #body>
       <form class="space-y-4" @submit.prevent="submit">
-        <p class="flex justify-between gap-3 text-sm">
-          <span class="min-w-0 break-words text-muted">{{ transaction.counterparty_name ?? transaction.purpose }}</span>
-          <span class="whitespace-nowrap font-medium">{{ money(transaction.amount) }}</span>
-        </p>
+        <div>
+          <p class="text-[21px] font-bold" :class="{ 'text-pos': incoming }">
+            {{ formatGain(transaction.amount, transaction.currency, locale) }}
+          </p>
+          <p class="break-words text-sm text-muted">{{ formatBalanceDate(transaction.booking_date, locale) }} · {{ transaction.account_name }}</p>
+        </div>
+        <p v-if="transaction.counterparty_name && transaction.purpose" class="break-words">{{ transaction.purpose }}</p>
 
         <fieldset v-if="splitting" class="min-w-0 space-y-2">
           <legend class="mb-1 text-sm font-medium">{{ t('categoryDialog.splitPart') }}</legend>
@@ -166,7 +171,7 @@ function finish() {
         </UFormField>
 
         <UAlert v-if="error" color="error" :title="error" />
-        <UButton type="submit" :loading="busy" :disabled="splitting && !parts">{{ t('categoryDialog.save') }}</UButton>
+        <UButton type="submit" class="max-sm:w-full" :loading="busy" :disabled="splitting && !parts">{{ t('categoryDialog.save') }}</UButton>
       </form>
     </template>
   </UModal>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { DEFAULT_BLOCKS, type DashboardBlock } from '../../app/utils/dashboard'
 import { accountsOf, answerTan, connectDemo, connectionId, dialog, startSync } from './demo'
 
 const run = Date.now()
@@ -11,18 +12,22 @@ type Month = { month: string, income: string, expenses: string, net: string }
 type Total = { category_id: number | null, side: string, total: string, count: number }
 
 const euro = (amount: string | number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount))
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(Number(amount)).replace('-', '−')
 const get = async (page: Page, url: string) => (await page.request.get(url)).json()
 
 // Totals are global (other demo connections may exist), so expectations come from the API.
 async function expectTiles(page: Page, month: Month) {
-  for (const key of ['income', 'expenses', 'net'] as const) {
-    await expect(page.getByTestId(`tile-${key}`)).toHaveText(euro(month[key]))
-  }
+  await expect(page.getByTestId('tile-expenses')).toHaveText(euro(month.expenses))
+  await expect(page.getByTestId('tile-spent')).toContainText(`of ${euro(month.income)} income, ${euro(month.net)} left over`)
 }
+
+// The month bars are not part of the default layout.
+const layout = async (page: Page, blocks: DashboardBlock[]) =>
+  expect((await page.request.put('/api/dashboard', { data: { blocks } })).status()).toBe(200)
 
 test.afterAll(async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL })
+  await layout(page, DEFAULT_BLOCKS)
   const id = await connectionId(page, label)
   if (id) await page.request.delete(`/api/connections/${id}`, { data: {} })
   await page.close()
@@ -39,13 +44,14 @@ test('shows balance and month, and switching the month changes the numbers', asy
   const { points }: { points: { balance: string }[] } = await get(page, '/api/overview/balances?days=365')
   const [previous, current] = months.slice(-2) as [Month, Month]
 
+  await layout(page, [...DEFAULT_BLOCKS, { type: 'spent', width: 's' }, { type: 'months', width: 'l' }])
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await expect(page.getByTestId('balance-total')).toHaveText(euro(points.at(-1)!.balance))
   await expectTiles(page, current)
   await expect(page.getByRole('button', { name: 'Next month' })).toBeDisabled()
 
-  await page.getByTestId('balance-chart').focus()
+  await page.getByTestId('block-balance_history').getByTestId('balance-chart').focus()
   await page.keyboard.press('End')
   await expect(page.getByTestId('balance-tooltip')).toContainText(euro(points.at(-1)!.balance))
 
@@ -85,23 +91,25 @@ test('a category leads to its transactions, and Back returns to the month', asyn
 test('search and date filters work and survive a reload', async ({ page }) => {
   await page.goto('/transactions?category=bogus&from=2026-13-99')
   await page.waitForLoadState('networkidle')
-  await expect(page.getByRole('button', { name: 'Reset filters' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reset all' })).toHaveCount(0)
 
   await page.getByRole('searchbox').fill('demo kino')
   await expect(page).toHaveURL('/transactions?q=demo+kino')
-  const rows = page.locator('tbody tr')
+  const rows = page.getByTestId('tx-row')
   await expect(rows.first()).toContainText('Demo Kino')
   await expect(rows.filter({ hasNotText: 'Demo Kino' })).toHaveCount(0)
-  await page.getByLabel('From').fill('2020-01-01')
+  await page.getByRole('button', { name: /^Filter( \(\d+\))?$/ }).click()
+  await page.getByLabel('From', { exact: true }).fill('2020-01-01')
   await expect(page).toHaveURL(/from=2020-01-01/)
 
   await page.reload()
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('searchbox')).toHaveValue('demo kino')
-  await expect(page.getByLabel('From')).toHaveValue('2020-01-01')
+  await page.getByRole('button', { name: /^Filter( \(\d+\))?$/ }).click()
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue('2020-01-01')
   await expect(rows.filter({ hasNotText: 'Demo Kino' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await page.getByRole('button', { name: 'Reset all' }).click()
   await expect(page).toHaveURL('/transactions')
   await expect(page.getByRole('searchbox')).toHaveValue('')
 })
