@@ -8,4 +8,4 @@ Spec: [2026-12-23-m13-redesign-dashboard.md](../specs/2026-12-23-m13-redesign-da
 - [x] 4. Buchungen and its dialog
 - [x] 5. Budgets, Verträge, Prognose, Depot, Kapitalerträge
 - [x] 6. Konten, Kategorien, Verbindungen, dialogs, login, status
-- [ ] 7. Check: audit again, screenshots in both modes, all tests, README screenshots, user guide, DESIGN.md
+- [x] 7. Check: audit again, screenshots in both modes, all tests, README screenshots, user guide, DESIGN.md
